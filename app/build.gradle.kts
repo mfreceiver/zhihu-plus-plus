@@ -29,6 +29,26 @@ plugins {
 
 val signingKey = providers.environmentVariable("signingKey").orNull?.takeIf { it.isNotBlank() }
 
+// 密钥库在任务执行时解码到构建目录，不写入源码目录；配置缓存命中时配置脚本不运行，不能在配置阶段生成文件。
+val signingKeystoreFile = layout.buildDirectory.file("signing/zhihu.jks")
+if (signingKey != null) {
+    tasks.register("writeSigningKeystore") {
+        // 任务动作只捕获局部变量：引用脚本属性会带上脚本项目，配置缓存无法保存。
+        val keystoreFile = layout.buildDirectory.file("signing/zhihu.jks")
+        outputs.file(keystoreFile)
+        // 密钥只在执行时从环境变量读取，不进入配置缓存；每次都重写，避免换密钥后沿用旧文件。
+        outputs.upToDateWhen { false }
+        doLast {
+            val key = System.getenv("signingKey")?.takeIf { it.isNotBlank() } ?: error("signingKey is not set")
+            keystoreFile.get().asFile.apply {
+                parentFile.mkdirs()
+                writeBytes(Base64.decode(key))
+            }
+        }
+    }
+    tasks.matching { it.name.startsWith("validateSigning") }.configureEach { dependsOn("writeSigningKeystore") }
+}
+
 android {
     namespace = "com.github.zly2006.zhihu"
     compileSdk {
@@ -79,10 +99,7 @@ android {
     signingConfigs {
         if (signingKey != null) {
             register("env") {
-                storeFile =
-                    file("zhihu.jks").apply {
-                        writeBytes(Base64.decode(signingKey))
-                    }
+                storeFile = signingKeystoreFile.get().asFile
                 storePassword = System.getenv("keyStorePassword")
                 keyAlias = System.getenv("keyAlias")
                 keyPassword = System.getenv("keyPassword")
