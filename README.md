@@ -1,6 +1,6 @@
 # Zhihu++ · 注重隐私与无广告的知乎客户端
 
-[![Release](https://img.shields.io/github/v/release/zly2006/zhihu-plus-plus)](https://github.com/zly2006/zhihu-plus-plus/releases)
+[![Release](https://img.shields.io/github/v/release/mfreceiver/zhihu-plus-plus)](https://github.com/mfreceiver/zhihu-plus-plus/releases)
 [![License](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Android-lightgrey)
 
