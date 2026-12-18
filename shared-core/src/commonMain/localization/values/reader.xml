@@ -125,8 +125,6 @@
     <string name="no_licenses_description">The license manifest in this build contains no third-party components.</string>
     <string name="open_project_homepage">Open project homepage</string>
     <string name="close">Close</string>
-    <string name="sent_to_computer">Sent to your computer. Use the latest browser extension (v%1$s) to open it. If nothing happens, check that your computer browser is signed in to the same Zhihu account as your phone.</string>
-    <string name="send_to_computer_failed">Could not send to your computer. Check your sign-in and network connection, then retry.</string>
     <string name="view_blocklist">View blocklist rules</string>
     <string name="exported_to">Exported to %1$s</string>
     <string name="blocklist_download_requested">Requested browser download of zhihupp_blocklist.json</string>

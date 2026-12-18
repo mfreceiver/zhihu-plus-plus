@@ -22,13 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.github.zly2006.zhihu.markdown.RenderMarkdown
 import com.github.zly2006.zhihu.navigation.Article
-import com.github.zly2006.zhihu.ui.platform.rememberSystemUrlOpener
-
-@Composable
-actual fun rememberArticleBrowserOpener(): (Article) -> Unit {
-    val open = rememberSystemUrlOpener()
-    return { open(articleWebUrl(it)) }
-}
 
 actual val isLegacyWebViewSupported: Boolean = false
 

@@ -160,8 +160,6 @@
     <string name="enter_immersive">进入沉浸式</string>
     <string name="export_article_formats">导出文章 (Markdown、图片、HTML、PDF)</string>
     <string name="share_markdown_body">分享 Markdown 正文</string>
-    <string name="open_on_computer">在电脑打开</string>
-    <string name="open_in_browser">在浏览器中打开</string>
     <string name="report_help">将在应用内打开知乎举报页。如需登录，请使用当前知乎账号。</string>
     <string name="open_report_page">打开举报页</string>
     <string name="profile">个人主页</string>

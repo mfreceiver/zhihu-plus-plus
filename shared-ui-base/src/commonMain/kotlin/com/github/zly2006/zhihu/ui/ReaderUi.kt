@@ -102,9 +102,6 @@ expect fun QuestionDetailWebViewContent(
     html: String,
 )
 
-@Composable
-expect fun rememberArticleBrowserOpener(): (Article) -> Unit
-
 fun articleActionText(
     article: Article,
     questionId: Long,

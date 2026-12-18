@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Report
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Summarize
-import androidx.compose.material.icons.outlined.DesktopWindows
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,7 +51,6 @@ import com.github.zly2006.zhihu.navigation.Article
 import com.github.zly2006.zhihu.navigation.ArticleType
 import com.github.zly2006.zhihu.navigation.LocalNavigator
 import com.github.zly2006.zhihu.navigation.WriteAnswer
-import com.github.zly2006.zhihu.platform.platformName
 import com.github.zly2006.zhihu.reading.ReadingContentType
 import com.github.zly2006.zhihu.reading.ReadingPlaybackStatus
 import com.github.zly2006.zhihu.reading.ReadingQueueItem
@@ -74,7 +72,6 @@ import com.github.zly2006.zhihu.ui.components.ShareAction
 import com.github.zly2006.zhihu.ui.components.rememberAppBottomSheetState
 import com.github.zly2006.zhihu.ui.components.rememberShareActionExecutor
 import com.github.zly2006.zhihu.ui.platform.rememberWebViewUrlOpener
-import com.github.zly2006.zhihu.ui.rememberArticleBrowserOpener
 import com.github.zly2006.zhihu.ui.reportUrl
 import com.github.zly2006.zhihu.ui.state.rememberAccountCoroutineScope
 import com.github.zly2006.zhihu.viewmodel.ArticleViewModel
@@ -98,7 +95,6 @@ fun ArticleActionsMenu(
     onSetImmersiveDoubleTap: () -> Unit = {},
 ) {
     val environment = rememberPageEnvironment(allowGuestAccess = true)
-    val openArticleInBrowser = rememberArticleBrowserOpener()
     val openWebUrl = rememberWebViewUrlOpener()
     val executeShareAction = rememberShareActionExecutor()
     val coroutineScope = rememberAccountCoroutineScope()
@@ -323,13 +319,6 @@ fun ArticleActionsMenu(
             onClick = {
                 executeShareAction(ShareAction.DirectShare, article, viewModel.convertToMarkdown())
             },
-        )
-
-        MenuActionButton(
-            icon = Icons.Outlined.DesktopWindows,
-            text = if (platformName == "Android") ContentStrings.openOnComputer else ContentStrings.openInBrowser,
-            requiresUserActivation = true,
-            onClick = { openArticleInBrowser(article) },
         )
     }
 

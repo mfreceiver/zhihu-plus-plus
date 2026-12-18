@@ -24,7 +24,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -36,43 +35,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.fleeksoft.ksoup.Ksoup
-import com.github.zly2006.zhihu.i18n.ReaderStrings
 import com.github.zly2006.zhihu.navigation.Article
-import com.github.zly2006.zhihu.runtime.account.rememberZhihuAccountStore
-import com.github.zly2006.zhihu.runtime.platform.rememberUserMessageSink
 import com.github.zly2006.zhihu.ui.article.prepareContentDocument
 import com.github.zly2006.zhihu.ui.components.WebviewComp
 import com.github.zly2006.zhihu.ui.platform.filterUnsupportedProcessTextActions
-import com.github.zly2006.zhihu.util.OPEN_IN_BROWSER_PLUGIN_VERSION
-import com.github.zly2006.zhihu.util.OpenInBrowser
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 
 private const val WEBVIEW_ACTIVITY_CLASS = "com.github.zly2006.zhihu.WebviewActivity"
-
-@Composable
-actual fun rememberArticleBrowserOpener(): (Article) -> Unit {
-    val account = rememberZhihuAccountStore().client
-    val coroutineScope = rememberCoroutineScope()
-    val userMessages = rememberUserMessageSink()
-    return { article ->
-        coroutineScope.launch {
-            val sent = try {
-                OpenInBrowser.openUrlInBrowser(account, article)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                false
-            }
-            if (sent) {
-                userMessages.showMessage(ReaderStrings.sentToComputer(OPEN_IN_BROWSER_PLUGIN_VERSION))
-            } else {
-                userMessages.showShortMessage(ReaderStrings.sendToComputerFailed)
-            }
-        }
-    }
-}
 
 @Composable
 actual fun ArticleWebViewContent(

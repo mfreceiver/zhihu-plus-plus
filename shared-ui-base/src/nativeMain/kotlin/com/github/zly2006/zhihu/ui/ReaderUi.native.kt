@@ -25,13 +25,6 @@ import androidx.compose.ui.Modifier
 import com.github.zly2006.zhihu.navigation.Article
 import com.github.zly2006.zhihu.platform.platformName
 import com.github.zly2006.zhihu.ui.components.rememberNavEntryOnTop
-import com.github.zly2006.zhihu.ui.platform.rememberSystemUrlOpener
-
-@Composable
-actual fun rememberArticleBrowserOpener(): (Article) -> Unit {
-    val openSystemUrl = rememberSystemUrlOpener()
-    return { article -> openSystemUrl(articleWebUrl(article)) }
-}
 
 @Composable
 actual fun ArticleWebViewContent(

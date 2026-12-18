@@ -93,7 +93,6 @@ Cookie 持久化和账号状态共用 `shared-core` 的 `AccountSessionLock`。�
 - 商店信息放在 `fastlane/metadata/android/<语言>/`，`en-US` 必须存在，缺图的语言回落到 `en-US`。每次发版按新的 `app.versionCode` 补 `changelogs/<versionCode>.txt`（每种语言 500 字以内）。
 - F-Droid 用 `gradle.properties` 的 `app.versionName` / `app.versionCode` 与纯数字标签检查更新，改版本号的方式不要偏离这两行。
 - Release APK 不写入签名块里的依赖清单（`dependenciesInfo`），否则第三方源无法复核。
-- 扫描器会报 `misc/chrome-open-on-pc/` 下的扩展压缩包，可在元数据中 `scandelete`。
 - 本仓库不提供应用内更新：`shared-updater` 已关闭，应用不检查、下载或安装新版本，也不声明 `REQUEST_INSTALL_PACKAGES`。新版本通过重新安装同一密钥签名的 APK 更新，签名变更会导致无法覆盖安装。
 
 ## 比较发布包体积
