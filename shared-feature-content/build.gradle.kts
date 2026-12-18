@@ -15,15 +15,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-@file:OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
-
-import buildlogic.configureAppleTargets
-import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
-
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     id("zhihu.kmp-conventions")
-    id("zhihu.javafx")
     alias(libs.plugins.kotlin.plugin.compose)
     alias(libs.plugins.kotlin.plugin.serialization)
     alias(libs.plugins.android.kmp.library)
@@ -33,16 +27,8 @@ plugins {
 
 kotlin {
     android { namespace = "com.github.zly2006.zhihu.feature.content" }
-    jvm()
-    configureAppleTargets()
     applyDefaultHierarchyTemplate()
     sourceSets {
-        val markdownEditorMain = create("markdownEditorMain") { dependsOn(commonMain.get()) }
-        if (targets.withType<KotlinNativeTarget>().isNotEmpty()) {
-            nativeMain { dependsOn(markdownEditorMain) }
-        }
-        wasmJsMain { dependsOn(markdownEditorMain) }
-        jvmMain.get().dependsOn(markdownEditorMain)
         commonMain.dependencies {
             implementation(project(":shared-ui-base"))
             implementation(project(":shared-editor"))

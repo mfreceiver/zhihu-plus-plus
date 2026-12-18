@@ -15,8 +15,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import buildlogic.configureAppleTargets
-
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     id("zhihu.kmp-conventions")
@@ -29,18 +27,14 @@ plugins {
 
 kotlin {
     android { namespace = "com.github.zly2006.zhihu.feature.feed" }
-    jvm()
-    configureAppleTargets()
     applyDefaultHierarchyTemplate()
     sourceSets {
         val jvmAndAndroidMain = create("jvmAndAndroidMain") { dependsOn(commonMain.get()) }
         androidMain.get().dependsOn(jvmAndAndroidMain)
-        jvmMain.get().dependsOn(jvmAndAndroidMain)
         commonMain.dependencies {
             implementation(project(":shared-ui-base"))
             implementation(project(":shared-reading"))
             implementation(project(":shared-runtime"))
-            implementation(project(":shared-updater"))
             implementation(libs.jb.compose.runtime)
             implementation(libs.jb.compose.foundation)
             implementation(libs.material3)

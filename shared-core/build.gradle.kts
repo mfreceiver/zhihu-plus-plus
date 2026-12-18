@@ -16,7 +16,6 @@
  */
 
 import buildlogic.GenerateAppStrings
-import buildlogic.configureAppleTargets
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -39,18 +38,10 @@ kotlin {
             enable = false
         }
     }
-    jvm {
-    }
-
-    configureAppleTargets("SharedCore")
 
     applyDefaultHierarchyTemplate()
 
     sourceSets {
-        val nonAndroidMain = create("nonAndroidMain") { dependsOn(commonMain.get()) }
-        jvmMain.get().dependsOn(nonAndroidMain)
-        wasmJsMain.get().dependsOn(nonAndroidMain)
-        findByName("nativeMain")?.dependsOn(nonAndroidMain)
         commonMain { kotlin.srcDir(generateAppStrings.flatMap { it.outputDirectory }) }
         commonMain.dependencies {
             implementation(libs.jb.compose.runtime)

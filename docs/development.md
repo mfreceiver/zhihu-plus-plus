@@ -4,40 +4,35 @@
 
 - 使用正式版 Eclipse Temurin JDK 25，`JAVA_HOME` 与 IDE 的 Gradle JDK 指向同一完整安装。
   [Daemon 配置](../gradle/gradle-daemon-jvm.properties)固定主版本 25，不自动下载；Java/Kotlin 工具链及 JVM 字节码目标由[版本目录](../gradle/libs.versions.toml)的 `jvm` 统一为 25。
-- Android 仍由 D8/R8 转为 DEX，JDK 升级不改变 `minSdk`，也不表示 Android 提供全部 Java 25 API。
-  JVM 桌面运行、JNI 编译和 Compose 打包使用 daemon 所在 JDK；JVM 包携带裁剪后的 Java 25 运行时，用户无需另装 Java。macOS 正式发布使用 Native 应用包。
-- 打包另需 Python 3.11+ 和 Git。Android 需项目指定 SDK，Full 另需 NDK 与 Rust；Web 使用 Node.js 24（含 npm），Apple 目标需 macOS 与兼容的 Xcode。
+- Android 由 D8/R8 转为 DEX，JDK 升级不改变 `minSdk`，也不表示 Android 提供全部 Java 25 API。
+- 打包另需 Git。Android 需项目指定 SDK（版本见版本目录）；Lite 不含 ONNX、NDK 与 Rust，不需要 Node.js、Xcode 或 Python。
 - Kotlin 固定正式版 2.5.0；主工程、`build-logic`、Compose 编译插件及 serialization 编译插件共用版本目录。
   当前使用 Compose Multiplatform 1.13.0、KSP 2.3.15、kotlinx.serialization 1.13.0；[Compose 兼容规则](https://kotlinlang.org/docs/multiplatform/compose-compatibility-and-versioning.html#kotlin-compatibility)要求编译插件与 Kotlin 同版，不要求运行库跟随编号。
-  KSP 2 使用独立分析实现，不能按编号推断兼容；升级仍须实际编译 Room 生成代码及各端 serialization 消费者。
-- [Kotlin 2.5.0 官方兼容表](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html#version-compatibility)列 Gradle 8.14–9.8.1、AGP 8.8.2–9.4.1、Xcode 27.0。
-  仓库使用的 Gradle、AGP 和 runner Xcode 版本以版本目录与工作流为准；与官方兼容表不一致时仍需实际构建验证，不视为官方已保证，也不隐式降级。
-- Maven 与 npm 依赖版本只固定在版本目录，构建脚本引用别名，不写版本字面量；最终解析用目标变体的 `dependencyInsight` 核对，不互换 JetBrains 与 AndroidX 版本号。
-  应用版本、独立脚本和平台目标不是依赖，版本留在各自所有者；settings 的工具链解析插件在目录装载前解析，版本写在 `settings.gradle.kts`。
+  KSP 2 使用独立分析实现，不能按编号推断兼容；升级仍须实际编译 Room 生成代码及 Android 的 serialization 消费者。
+- [Kotlin 2.5.0 官方兼容表](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html#version-compatibility)列 Gradle 8.14–9.8.1、AGP 8.8.2–9.4.1。
+  仓库实际使用 Gradle 9.9.4 与 AGP 9.5.3，超出该表，已由 Android Lite Debug 构建验证；与官方兼容表不一致时仍需实际构建验证，不视为官方已保证，也不隐式降级。
+- Maven 依赖版本只固定在版本目录，构建脚本引用别名，不写版本字面量；最终解析用目标变体的 `dependencyInsight` 核对，不互换 JetBrains 与 AndroidX 版本号。
+  应用版本、独立脚本不是依赖，版本留在各自所有者；settings 的工具链解析插件在目录装载前解析，版本写在 `settings.gradle.kts`。
   具体工具版本和 CI 参数以[构建工作流](../.github/workflows/other-branches-test.yml)为准。
 
 ## 本地入口
 
-在仓库根目录执行；Windows 将 `./gradlew` 换为 `gradlew.bat`，桌面包在对应操作系统上构建。
+在仓库根目录执行；Windows 将 `./gradlew` 换为 `gradlew.bat`。
 
 | 目标 | 入口 |
 | --- | --- |
-| Android Lite / Full | 分别执行 `./gradlew :app:assembleLiteDebug`、`./gradlew :app:assembleFullDebug`，不得合成一次调用 |
-| JVM 桌面应用目录 | `./gradlew :desktopApp:createDistributable`；Windows MSI 输入用 `:desktopApp:createReleaseDistributable` |
-| macOS 原生 Debug 应用 | `./gradlew :macosApp:packageDebugMacosApp` |
-| Web / iOS | [Web 启动与分发](../webApp/README.md#启动)、[iOS Xcode 工程与构建](../iosApp/README.md#构建) |
+| Android Lite Debug APK | `./gradlew :app:assembleLiteDebug` |
+| Android Lite Release APK | `./gradlew :app:assembleLiteRelease` |
 
-Windows MSI 使用[仓库脚本](../.github/scripts/package-windows-msi.ps1)与 WiX 3，需同版、同系统与架构的官方 JMOD；CI 使用 `jdk+jmods`，普通 `packageMsi` 不代替 per-user 通知注册。
-MSIX 的 JNI 工具与签名条件见 [Windows 说明](../desktopApp/windows/README.md)。Linux 用 [AppImage 脚本](../.github/scripts/package-linux-appimage.py)打包 JRE、朗读客户端依赖和许可证，不安装或启动宿主语音服务。
 Android 静态协议取证可用 [H.d 字符串解码器](../tools/decode_zhihu_strings.py)：`python -I tools/decode_zhihu_strings.py <完整字面量>`，`--self-test` 运行离线自检；不执行 APK、不读取登录数据，适用版本见脚本。
 
 ## 依赖与所有权
 
 - 宿主或页面入口装配依赖，业务对象接收实际使用的能力；不在业务深处重新取得默认账号或存储。现有手动注入足以表达的依赖不再套容器或转发层。
-- 实现包体现模块所有权：`shared-runtime` 使用 `com.github.zly2006.zhihu.runtime` 下的 `account`、`data`、`environment`、`platform`、`storage.filter`、`storage.local`；`shared-export` 的实现统一在 `com.github.zly2006.zhihu.export`，`shared-updater` 统一在 `com.github.zly2006.zhihu.updater`。领域契约、持久化模型及共享协议不跟随实现迁包，跨模块使用显式 import，不借同包省略依赖或保留旧包转发。序列化路由、Room 生成类型、JNI/反射绑定与资源路径保持稳定。
-- `shared-domain/platform` 保留平台事实、业务能力契约及设置存储实现；`UserMessageSink`、URL/剪贴板接口不依赖窗口装配。URL 打开和剪贴板的 Compose 工厂归 `shared-ui-components/ui/platform`，内嵌网页导航与系统浏览器仍走各自原入口。窗口消息、保留型消息绑定、底层剪贴板操作及设置与通知的 Compose 工厂归 `shared-runtime`，页面环境和 UI 共用，不能让 runtime 反向依赖 UI。非 Android 的两组消息 Compose actual 由 `nonAndroidMain` 共用；Android 的 Context、主线程 Toast 回退和关闭语义独立保留，各端设置与剪贴板的真实差异不强行合并。
+- 实现包体现模块所有权：`shared-runtime` 使用 `com.github.zly2006.zhihu.runtime` 下的 `account`、`data`、`environment`、`platform`、`storage.filter`、`storage.local`；`shared-export` 的实现统一在 `com.github.zly2006.zhihu.export`，`shared-updater` 统一在 `com.github.zly2006.zhihu.updater`。领域契约、持久化模型及共享协议不跟随实现迁包，跨模块使用显式 import，不借同包省略依赖或保留旧包转发。序列化路由、Room 生成类型与资源路径保持稳定。
+- `shared-domain/platform` 保留平台事实、业务能力契约及设置存储实现；`UserMessageSink`、URL/剪贴板接口不依赖窗口装配。URL 打开和剪贴板的 Compose 工厂归 `shared-ui-components/ui/platform`，内嵌网页导航与系统浏览器仍走各自原入口。窗口消息、保留型消息绑定、底层剪贴板操作及设置与通知的 Compose 工厂归 `shared-runtime`，页面环境和 UI 共用，不能让 runtime 反向依赖 UI。Android 的 Context、主线程 Toast 回退和关闭语义由 `androidMain` 独立实现。
 - 文件导入与各端选择器由 `shared-runtime` 整体持有，编辑器复用同一入口；数据源仍延迟打开，大小限制、后台读取/关闭与取消反馈保持一致。设置 Compose 入口调用原平台存储工厂，保留 Context、`remember` 键和实例寿命，不复制存储或迁移文件格式。
-- `shared-storage-api` 定义存储模型与 DAO，`shared-local-db` 的各端打开工厂只返回存储契约；Room、SQLite 驱动和 IndexedDB 实现不进入消费者 API。`shared-runtime` 持有默认路径、实例与页面环境装配，`shared-domain` 只依赖存储契约。原子操作依赖由使用它的模块及源集直接声明。
+- `shared-storage-api` 定义存储模型与 DAO，`shared-local-db` 的打开工厂只返回存储契约；Room 与 SQLite 驱动实现不进入消费者 API。`shared-runtime` 持有默认路径、实例与页面环境装配，`shared-domain` 只依赖存储契约。原子操作依赖由使用它的模块及源集直接声明。
 - `shared-design-system` 不接入账号、数据库或设置存储；`shared-ui-components` 绑定账号展示投影、主题、访问导航和平台 UI，`shared-ui-base` 提供正文渲染及共享页面组件。页面与通知环境的跨端工厂均由 `shared-runtime` 装配，基础 UI 不实例化平台业务环境。评论界面、编辑和线程草稿由 `shared-feature-comments` 持有，编辑器专用查询不向其它功能暴露，`shared` 提供原位组合实现。通知和朗读复用评论协议，不依赖评论 UI 或其 ViewModel。domain 只导出业务转换所需的 Markdown parser/AST，渲染库由 UI 消费者直接声明；HTML 转换上下文按文档独立持有。
 - 首页状态所有者接收同一份 `SettingsStore` 与 `ContentFilterDatabase`，过滤读取、规则变化及远端历史同步复用它们。规则读取和观察的表范围由 `FeedFilterPolicy.kt` 维护；页面仅按可见性与 `RESUMED` 生命周期订阅冷流，构造 ViewModel 不启动订阅。
 - 主 tab、启动目的地和导航偏好的读取由 `shared` 的 `ZhihuMainPreferences` 持有，设置退出时原地重读，分栏偏好即时更新，不重建已加载导航状态。屏蔽规则导入／导出的 common 与平台 UI 接线属于 `shared-feature-settings` 内部能力；备份编解码和通用文件交付仍由底层共享，不把具体设置功能放进基础 UI。
@@ -46,17 +41,16 @@ Android 静态协议取证可用 [H.d 字符串解码器](../tools/decode_zhihu_
 - 详情内存缓存归请求客户端持有，关闭客户端时失效并释放；不会通过全局 Map 保留旧客户端或账号关系。只读缓存查询不伪装成返回空值的加载请求，过期按单调时钟计算。
 - 自己创建子 ViewModel 的业务所有者使用独立 `ViewModelStore` 完整清理；只取消 `viewModelScope` 不能替代 `onCleared` 和 closeable 释放。借入的访问状态不归账号子 store 销毁。
 - 内容详情通过 `ContentOpenEnvironment` 记录可回访历史及开阅事件。`LocalHistoryStorage` 显式接收文件与设置，runtime 装配默认实例，详情和历史页面复用同一来源；`LocalHistoryStorage.recordVisit` 在同一容错范围内取得存储并写入；初始化或保存失败不替换已加载正文，取消不吞掉。白名单、禁用记录与懒清理仍由历史存储负责，导航入口不代替详情成功时机。
-- 页面与导出环境绑定创建时的非空 client，游客也使用明确的 client，不用可空账号加裸 HTTP 后备路径。普通请求走账号请求入口，长流在所属 client 的操作范围内消费；切号取消旧任务，写请求不重放。文章导出由 `shared-export` 的 `rememberArticleExportEnvironment` 装配独立能力，收藏夹导出工厂和模板资源同属该模块；平台只借用 client，不复制账号或关闭借用客户端。可选 PDF/NLP 后端按现有平台源集隔离，独立替换或裁剪有实际消费者时再拆制品，不把依赖改为 `compileOnly` 转嫁缺失。
+- 页面与导出环境绑定创建时的非空 client，游客也使用明确的 client，不用可空账号加裸 HTTP 后备路径。普通请求走账号请求入口，长流在所属 client 的操作范围内消费；切号取消旧任务，写请求不重放。文章导出由 `shared-export` 的 `rememberArticleExportEnvironment` 装配独立能力，收藏夹导出工厂和模板资源同属该模块；平台只借用 client，不复制账号或关闭借用客户端。PDF 交付后端按 `androidMain` 源集隔离，独立替换或裁剪有实际消费者时再拆制品，不把依赖改为 `compileOnly` 转嫁缺失。
 - `AppLog` 统一承担诊断输出的异常边界，平台只实现日志出口；普通输出失败不改变业务结果，致命错误不吞掉，也不递归记录日志自身的失败。业务调用方不再嵌套防御日志异常。
 - 回答切换状态与 AIGC 传输由 `shared-runtime` 按客户端共享，随旧客户端释放；账号子 store 在 UI 主线程清理，不再为失效客户端装配业务模型。回答切换提交前核对当前客户端、来源和访问条目。
-- Android、JVM 与 Apple 使用 Room 3 和 SQLite 2.7 的异步连接及迁移 API，保留原数据库路径，通过版本迁移保留 Room 2 数据；Android 使用系统 `AndroidSQLiteDriver`，JVM / Apple 使用 `BundledSQLiteDriver`。Web 继续使用 IndexedDB：当前官方 SQLite Web 驱动的 Long 精度及 OPFS 部署要求尚不满足现有 ID 与 Pages 环境，不引入私有补丁，也不为未上线 Web 保留历史兼容层。本地内容数据库通过 `LocalDatabaseInitializationException` 区分初始化和业务读取失败，不匹配 Room 的错误文案。
+- Android 使用 Room 3 和 SQLite 2.7 的异步连接及迁移 API，保留原数据库路径，通过版本迁移保留 Room 2 数据，并使用系统 `AndroidSQLiteDriver`。本地内容数据库通过 `LocalDatabaseInitializationException` 区分初始化和业务读取失败，不匹配 Room 的错误文案。
 - 长连接响应在 Ktor `prepare…().execute {}` 范围内消费，不用普通请求先缓存全文再伪流式读取。显式 `Accept` 通过 `ContentTypeMergeStrategy.SkipIfPresent` 保留；摘要的内容与失败反馈均核对任务及账号归属，取消释放响应。
 - 收藏夹导出独立读取完整列表，自持游标、标题快照与条目，不驱动 UI 分页或修改刷新、随机浏览状态；循环游标或非终页缺失 next 时停止，不交付半份列表。同一页面只运行一个导出任务，取消后不接收旧进度，并复位自己的未完成状态。它不保证服务器并发增删下的强一致快照。
-- 图片保存／分享的接口、`expect/actual` 和 Compose 装配位于 `shared-ui-components/ui/platform`；入口显式传入 Client，独立图片窗口继续传递同一 Client，异步流程不重新读取 Store。Android WebView 图片菜单复用组合绑定的回调，不启动全局图片任务。文件获取、权限和交付属于原 Client 的操作范围；取消不显示成普通失败，系统交付前核对归属，Web 在面板最终点击时再次核对。
-- Android MediaStore/缓存交付、Apple 文件宿主与临时目录、Web 文件运行时由 `shared-runtime` 提供，普通图片与文章导出复用；`shared-export` 持有文章渲染与导出编排，不反向依赖 UI 组件。Android 的 HTML 资源读取、权限及文件交付，和 WebView 准备、位图捕获及清理，均由 `shared-export/androidMain` 实现；domain 只声明高层导出动作。模板水平内边距与图片视口用同一个值，Web 打印明确用标准视口，不受图片宽度偏好影响。桌面图片交付及文本分享/配色 JNI 桥归 UI 组件，原生类名和符号保持稳定。图片站点的无凭据下载、文件类型/预算校验及各平台文件保留策略不因模块迁移改变；账号操作只借用传输与共享引擎。
+- 图片保存／分享的接口、`expect/actual` 和 Compose 装配位于 `shared-ui-components/ui/platform`；入口显式传入 Client，独立图片窗口继续传递同一 Client，异步流程不重新读取 Store。Android WebView 图片菜单复用组合绑定的回调，不启动全局图片任务。文件获取、权限和交付属于原 Client 的操作范围；取消不显示成普通失败，系统交付前核对归属。
+- Android MediaStore/缓存交付由 `shared-runtime` 提供，普通图片与文章导出复用；`shared-export` 持有文章渲染与导出编排，不反向依赖 UI 组件。Android 的 HTML 资源读取、权限及文件交付，和 WebView 准备、位图捕获及清理，均由 `shared-export/androidMain` 实现；domain 只声明高层导出动作。模板水平内边距与图片视口用同一个值。图片站点的无凭据下载、文件类型/预算校验及文件保留策略不因模块迁移改变；账号操作只借用传输与共享引擎。
 - 图片与语音上传直接共用 `shared-editor/commonMain` 协议实现，整条申请、OSS 上传与轮询属于发起时的账号操作范围；平台差异只留在选图、录音和传输层。想法的话题推荐、远端草稿保存与发布由绑定原 Client 的 `ZhihuPinApi` 持有，wire DTO 与解析不向页面公开；页面只负责编辑快照、本地草稿、查询节流、反馈及导航，不增加写请求重试。
-- 剪贴板导出等待平台确认写入，再反馈成功与关闭弹层；失败保留原界面，取消不作为导出失败。朗读宿主和文章操作共用 `ReadingPlayerController`，不维护单篇朗读状态；首次播放才初始化引擎。Apple 语音查询不占用主线程，播放器控制与回调仍串行执行。
-- macOS 正式及离屏宿主各自导出依赖清单，`build-logic` 共用运行时资源复制与必备文件规则，统一保留 ORT/HanLP 原许可。打包使用携带生产任务依赖的目录，不跨宿主借用清单；入口、Info.plist 和签名校验仍按各宿主处理。
+- 剪贴板导出等待平台确认写入，再反馈成功与关闭弹层；失败保留原界面，取消不作为导出失败。朗读宿主和文章操作共用 `ReadingPlayerController`，不维护单篇朗读状态；首次播放才初始化引擎；播放器控制与回调串行执行。
 
 ### 账号域职责
 
@@ -84,14 +78,13 @@ Android 静态协议取证可用 [H.d 字符串解码器](../tools/decode_zhihu_
 
 Cookie 持久化和账号状态共用 `shared-core` 的 `AccountSessionLock`。旧 client 与详情缓存先在锁内失效，回调、任务取消和传输释放在最外层事务解锁后按登记顺序执行；Cookie 保存冲突、AIGC 和子 ViewModel 的释放同样经过此边界，不在内层解锁后假定已经退出事务。普通回调失败汇总固定诊断，Store 自有资源的关闭失败继续传播；已有业务异常不被释放异常覆盖。锁、嵌套深度和待释放队列共同维护一个不变量，不拆成独立协调器。
 
-首次关闭者完成本批释放后返回，并发重复关闭只确认已失效，不等待别的线程回调；共享 HTTP 引擎在客户端和 Store 观察者的释放批次全部结束后关闭，重入不能提前关闭引擎。登录、WebDAV 和更新模块可以借用 Store 引擎，不取得关闭权。匿名初始化在同一事务内登记初始化任务并创建对应传输，网络操作在锁外执行，避免关闭漏掉迟建资源。
+首次关闭者完成本批释放后返回，并发重复关闭只确认已失效，不等待别的线程回调；共享 HTTP 引擎在客户端和 Store 观察者的释放批次全部结束后关闭，重入不能提前关闭引擎。登录和 WebDAV 模块可以借用 Store 引擎，不取得关闭权。匿名初始化在同一事务内登记初始化任务并创建对应传输，网络操作在锁外执行，避免关闭漏掉迟建资源。
 
 ## Android 变体
 
-`app` 保留 `full` / `lite` flavor，最低 API 27，编译 SDK 从共享约定继承，以 [app 构建脚本](../app/build.gradle.kts)及共享约定为准；它不改变 targetSdk 或最低系统版本。
-Android KMP 每次只编译一套版本专属 actual，从 APK、bundle、install、compile 或单元测试任务名推断版本；Full/Lite 必须分两次 Gradle 调用。
-独立 KMP 任务可用 `-PzhihuAndroidVariant=lite` 或 `full`；未指定且任务名不含 flavor 时默认 Lite。非法值、混合任务及属性冲突均报错。
-共享 Android 代码放 `androidMain`，专属实现放 `androidFull` / `androidLite`。两种包型均从 `miuixThemeMain` 接入换肤实现。Debug APK 在 `app/build/outputs/apk/<flavor>/debug/`，Release 用相应 `assemble*Release`。
+`app` 只有 `lite` 一种 flavor（默认包型），applicationId 为 `cn.vectory.zhipp`，最低 API 27，编译 SDK 从共享约定继承，以 [app 构建脚本](../app/build.gradle.kts)及共享约定为准；它不改变 targetSdk 或最低系统版本。
+共享 Android 代码放 `androidMain`，Lite 专属实现放 `androidLite`，换肤实现从 `miuixThemeMain` 接入。Debug APK 在 `app/build/outputs/apk/lite/debug/`，Release 用 `:app:assembleLiteRelease`：提供 `signingKey`（Base64 编码的密钥库）、`keyStorePassword`、`keyAlias`、`keyPassword` 环境变量时生成签名包，否则不签名；密钥库和口令不提交。
+`zhihuAndroidVariant` 只接受 `lite`；未指定时默认 Lite，其他值报错。Full 的 flavor、`androidFull` 源集与 ONNX 依赖已随非 Android 平台一并关闭，相关目录仅保留在磁盘，不参与编译。
 
 需要更小的分发包时，用 Android SDK Build Tools 的 `zipalign -z -P 16 4 <未签名.apk> <压缩.apk>` 生成副本。用 `zipalign -c -P 16 4 <压缩.apk>` 检查对齐，正式签名放在压缩之后。
 
@@ -101,20 +94,17 @@ Android KMP 每次只编译一套版本专属 actual，从 APK、bundle、instal
 - F-Droid 用 `gradle.properties` 的 `app.versionName` / `app.versionCode` 与纯数字标签检查更新，改版本号的方式不要偏离这两行。
 - Release APK 不写入签名块里的依赖清单（`dependenciesInfo`），否则第三方源无法复核。
 - 扫描器会报 `misc/chrome-open-on-pc/` 下的扩展压缩包，可在元数据中 `scandelete`。
-- Android 默认关闭自动检查更新。正式版先向 `redenmc.com` 查询发布信息，失败时再查 GitHub Releases。Nightly 仅在手动检查时按设置查询 GitHub Releases。检查更新不会自动下载安装包。
+- 本仓库不提供应用内更新：`shared-updater` 已关闭，应用不检查、下载或安装新版本，也不声明 `REQUEST_INSTALL_PACKAGES`。新版本通过重新安装同一密钥签名的 APK 更新，签名变更会导致无法覆盖安装。
 
 ## 比较发布包体积
 
 - Android 用相同包型、ABI、签名状态和压缩方式的 Release APK 做对照。APK Analyzer 可定位 `classes*.dex`、`assets/`、`res/` 和 `lib/` 的变化。统计下载大小时取 ZIP 条目的压缩字节数，整包还包含目录、签名和对齐开销。
 - 分析 DEX 时，为每个 APK 配对同次 R8 构建的 `mapping.txt`。内联和类合并会改变字节的源码归属。估算某个功能的成本时只改变该功能，再比较两个完整 APK 的字节数。
-- iOS 用相同设备架构、包型和签名状态的 Release IPA 对照，分别量宿主可执行文件、随包资源和 IPA 下载大小。符号化使用同次归档的 dSYM。构建入口见 [iOS 构建说明](../iosApp/README.md#构建)。
 
 ## 依赖维护
 
 - 优先官方 Maven 和公开 API；HRM 使用官方发布构件，不依赖私有 Maven。
 - MIUIX 图标的二进制及元数据校验见 [verification-metadata.xml](../gradle/verification-metadata.xml)，依赖报告不代替制品校验。
-- Skiko 必须与所选 Compose 官方制品匹配，不单独强制版本或关闭兼容检查；宿主编译图和运行图分别核对。
-- ONNX Runtime 的 Android、Apple 与 JVM 依赖统一版本；JVM 制品不含 `osx-x64`，与 macOS 仅支持 Apple Silicon 一致。各端按官方方式关闭运行库遥测；升级时同步更新 `desktopApp/src/main/resources/META-INF/licenses/onnxruntime/` 下的声明。
 - Android 音视频与朗读通知使用平台 `MediaPlayer` / `MediaSession` / `MediaStyle`。
 - 上游原测试不替代应用消费者的验证，不修改原测试或 golden；应用 Markdown 的[缓存与布局契约](markdown-library-dependency.md#缓存与布局契约)独立保留。
 
@@ -130,22 +120,15 @@ Android KMP 每次只编译一套版本专属 actual，从 APK、bundle、instal
 
 | 入口／负责方 | 职责 |
 | --- | --- |
-| 应用回归 | 防止具体数据与凭据损失的最小用例：账号文件保存、换号后的请求归属、凭据边界、备份恢复与更新交付、Web 桥接和删除隔离；留在实际所有者模块，优先 common/JVM，不默认整套设备回归 |
-| PC PR | 编译桌面宿主与资源，复用应用 JVM 回归，不重复发布打包 |
-| Web PR | 相关改动构建 Wasm 生产目录，检查桥接及删除应用的停写、清理、重入；PR 不部署，Pages 独立手动发布 |
-| macOS PR | 原生专属测试与离屏交互，不重复 common-only 套件，不额外链接无人运行的宿主 |
-| Full/Rust/JNI | 相关源码、依赖或构建变更才触发，验证选定跨语言边界 |
-| 上游维护者 | 完整库套件及跨平台矩阵；应用 CI 不复制这套维护工作 |
-| Nightly／正式发布 | 产物、资源、签名及调试隔离，不重复格式检查或整套应用回归 |
+| 应用回归 | 防止具体数据与凭据损失的最小用例：账号文件保存、换号后的请求归属、凭据边界、备份恢复；留在实际所有者模块，优先 common，不默认整套设备回归 |
+| PR／Build Check | 编译 Android Lite Debug APK，PR 另检查格式；不重复发布打包，不运行设备测试 |
+| Release 构建 | 产物与签名隔离，不重复格式检查或整套应用回归 |
 
 ### 执行与门禁
 
-- 触发规则、平台版本及任务以 [PR 工作流](../.github/workflows/pr.yml)为准。聚合门禁保留 `android-instrument-tests` / `Mock Instrumented Tests` 名称以兼容分支保护，汇总所选检查，不运行应用设备测试。
-- 仅改工作流列为文档的路径时跳过重检查；可识别的平台专属改动只运行相关检查，其他路径按完整应用检查处理。格式检查与 APK 构建复用任务环境，无测试模块不启动空任务。
-- 门禁只接受选定任务成功、未选任务跳过；分类失败、缺报告、零用例或实际失败不能放行。系统故障与产品失败分别报告，不用自动关窗、忽略失败或重试掩盖。
-- Build Check 的 macOS 原生及 iOS 入口在编译成功后保存缓存，不与后续签验或归档校验绑定；编译失败或取消不保存当轮缓存。缓存不代表产物通过，后续校验失败仍阻止制品发布。
-- 消费者及来源校验不覆盖上游全部模块；普通 PR 不覆盖仅在 Release 打包或优化时出现的问题，未纳入回归的行为需定向验收。
-- PR 保留 Web 边界检查和显式选择的 [iOS Simulator 验收](../iosApp/README.md#手动构建与-ci-验收)，不被纯构建替代；iOS 设备 Release 的归档验收统一在打包流程执行。
+- 触发规则、平台版本及任务以 [PR 工作流](../.github/workflows/pr.yml)为准：仅改动工作流列为文档的路径时跳过构建，其余改动一律运行 `ktlintCheck` 与 `:app:assembleLiteDebug`。聚合门禁保留 `android-instrument-tests` / `Mock Instrumented Tests` 名称以兼容分支保护，汇总所选检查，不运行应用设备测试。
+- 门禁只接受选定任务成功、未选任务跳过；系统故障与产品失败分别报告，不用忽略失败或重试掩盖。
+- PR 只检查格式与 Debug 构建，不覆盖仅在 Release 打包或优化时出现的问题，未纳入回归的行为需定向验收。
 
 ### Kotlin 格式检查
 
@@ -156,31 +139,12 @@ Android KMP 每次只编译一套版本专属 actual，从 APK、bundle、instal
 ./gradlew :shared-ui-base:ktlintFormat  # 示例：只格式化报错的模块
 ```
 
-Windows 可用 `gradlew.bat`。模块统一应用 `zhihu.formatting`，根任务聚合手写源码和构建脚本；未注册的 Apple、Full/Lite 源码仍受检查，不要求当前宿主能编译这些目标。格式输入不关联 KSP 或 Compose 资源生成任务，也不检查生成文件。格式通过不等于平台编译或行为验收通过。
+Windows 可用 `gradlew.bat`。模块统一应用 `zhihu.formatting`，根任务聚合手写源码和构建脚本；未参与构建的源码目录仍受检查，不要求当前能编译这些目标。格式输入不关联 KSP 或 Compose 资源生成任务，也不检查生成文件。格式通过不等于 Android 编译或行为验收通过。
 
 ### 手动构建与打包
 
-Actions → **Build Check** → **Run workflow** 默认构建 Android Lite；仅构建、检查归档并上传 Actions 制品，不执行回归、启动应用或部署服务。需要全平台产物时显式选择 `all`。完整选项、命令及工具参数见[工作流](../.github/workflows/other-branches-test.yml)。
+Actions → **Build Check** → **Run workflow** 构建 Android Lite Debug APK，上传 Actions 制品，不执行回归、启动应用或部署服务。完整命令见[工作流](../.github/workflows/other-branches-test.yml)。
 
-| 目标族 | 选择与区别 |
-| --- | --- |
-| 全部 | `all` 覆盖下列所有平台、iOS 两种包型及 AIGC 源码检查 |
-| Android | `lite` / `full`：对应 Debug APK |
-| JVM 桌面 | `linux`：x64 AppImage（`desktop` 为兼容入口）；`windows`：x64 Release 目录、per-user MSI 与 unsigned MSIX |
-| Apple 原生 | `macos`：arm64 原生 Debug 归档；`ios` / `ios-device`：设备 Full/Lite arm64 Release unsigned IPA |
-| iOS 单包型 | `ios-device-full` / `ios-device-lite`；只检查设备归档，不执行 XCTest |
-| Web / 服务 | `web`：完整 Wasm 生产静态目录及资源检查；`aigc-server`：锁定依赖的 `cargo check`，不测试或部署 |
-
-macOS 原生打包（Build Check、PR Release 验收、Nightly 和正式发布）、`macosArm64Test`、离屏冒烟及 iOS 作业统一使用 Apple Silicon `xcode-27`。Kotlin 2.5.0 的[宿主分派实现](https://github.com/JetBrains/kotlin/blob/v2.5.0/native/utils/src/org/jetbrains/kotlin/konan/target/HostManager.kt)和[官方 Native 制品](https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-native-prebuilt/2.5.0/)已不提供 macOS Intel 宿主，不能继续用 Intel 交叉编译或只改 Xcode 选择。纯打包任务不启动应用；JVM macOS 仍可本地构建，不另设 CI 打包任务。
-
-Apple 编译作业使用标准 GitHub-hosted runner，只开一个 worker，限定本 job 的 Kotlin JVM 编译为 `in-process`，并以 `--no-daemon` 在阶段结束释放 Gradle；本地默认策略不变。构建堆、metaspace、超时与诊断参数以工作流和脚本为准，见 [iOS 构建说明](../iosApp/README.md#手动构建与-ci-验收)。预算检查不是峰值 RSS 证明：Native 链接及系统仍有额外占用，必须用完整构建和诊断检查 OOM，不能以 runner 分配成功或静态自检替代。
-
-iOS Simulator 的 Full 实际测试由 PR 手动验收执行，构建与测试阶段均使用 `xcode-27`，交接时校验一致的 Xcode 和 SDK。该标签不保证排队容量；Kotlin 2.5.0 / Xcode 27.1 及上述内存预算仍需实际 Apple CI 验证。不另打包 Full/Lite 模拟器归档；Lite 设备交付校验保留，但不覆盖 Lite 模拟器专属问题。
-
-Build Check 的 iOS IPA Full/Lite 串行，PR 的 macOS Debug/Release 也串行；PR 回归与 Build Check 打包职责不同，按需选择，不重复启动全量运行。runner 容量不足时优先重跑受阻任务，不把未运行记为通过。
-
-这些入口不发布 Release、Pages 或后端，也不取消 PR 已选行为检查。用户明确要求不回归时只选纯构建入口，记录“未执行回归”，不修改门禁或将未执行记为通过。
-unsigned MSIX / IPA 仍需适当签名才能安装，macOS ad-hoc 签名不等于公证；Web 须上传[完整静态资源](../webApp/README.md#生产构建与-github-pages)。
 文件存在、归档检查或构建成功不能证明启动、通知、录音、导出或账号写入可用；运行中任务标为“构建中”，不得预报成功。
 
 ### 清理与验证

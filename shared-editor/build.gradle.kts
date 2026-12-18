@@ -15,8 +15,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import buildlogic.configureAppleTargets
-
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     id("zhihu.kmp-conventions")
@@ -29,8 +27,6 @@ plugins {
 
 kotlin {
     android { namespace = "com.github.zly2006.zhihu.sharededitor" }
-    jvm()
-    configureAppleTargets()
     applyDefaultHierarchyTemplate()
     sourceSets {
         commonMain.dependencies {
@@ -44,7 +40,6 @@ kotlin {
             implementation(libs.ksoup)
             implementation(libs.markdown.parser)
         }
-        findByName("iosMain")?.dependencies { implementation(libs.jb.compose.ui) }
         androidMain.dependencies {
             implementation(libs.jb.compose.ui)
             implementation(libs.androidx.activity.compose)

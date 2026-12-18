@@ -89,8 +89,6 @@ import com.github.zly2006.zhihu.ui.state.rememberAccountUiState
 import com.github.zly2006.zhihu.ui.state.rememberVisitViewModelStoreOwner
 import com.github.zly2006.zhihu.ui.subscreens.DEFAULT_FAB_OPACITY
 import com.github.zly2006.zhihu.ui.subscreens.PREF_FAB_OPACITY
-import com.github.zly2006.zhihu.updater.SystemUpdateState
-import com.github.zly2006.zhihu.updater.rememberSystemUpdateState
 import com.github.zly2006.zhihu.util.AppLog
 import com.github.zly2006.zhihu.util.ZhihuFetchSignature
 import com.github.zly2006.zhihu.util.json
@@ -138,7 +136,6 @@ fun homePinAnnouncementReadKey(pinId: Long): String = "$HOME_PIN_ANNOUNCEMENT_RE
 internal class HomeScreenState : ViewModel() {
     val onlineNotifications = mutableStateOf(emptyMap<String, OnlineHomeNotification>())
     val authorPinAnnouncements = mutableStateOf(emptyList<HomePinAnnouncement>())
-    val dismissedUpdateVersion = mutableStateOf<String?>(null)
     var transactionsExpanded by mutableStateOf(false)
     private var guestLoginPrompted = false
 
@@ -212,8 +209,6 @@ fun HomeScreen(
             onConfirm = ::requestLoginNavigation,
         )
     }
-    val updateState by rememberSystemUpdateState().collectAsState()
-    val updateAnnouncement = updateState as? SystemUpdateState.UpdateAvailable
     val versionName = rememberAppVersionInfo().substringBefore(' ').takeIf { it.firstOrNull()?.isDigit() == true }
     val onlineNotificationRepository = remember(settings) { OnlineHomeNotificationRepository(settings) }
     val isDebuggable = rememberHomeIsDebuggable()
@@ -410,7 +405,6 @@ fun HomeScreen(
         homeState = homeState,
         showNewUiNotice = showNewUiNotice,
         dismissNewUiNotice = ::dismissNewUiNotice,
-        updateAnnouncement = updateAnnouncement,
         onlineNotificationRepository = onlineNotificationRepository,
         settings = settings,
         navigator = navigator,

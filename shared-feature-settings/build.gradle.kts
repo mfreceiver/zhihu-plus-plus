@@ -15,13 +15,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import buildlogic.configureAppleTargets
 import org.gradle.api.tasks.testing.Test
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     id("zhihu.kmp-conventions")
-    id("zhihu.javafx")
     alias(libs.plugins.kotlin.plugin.compose)
     alias(libs.plugins.kotlin.plugin.serialization)
     alias(libs.plugins.android.kmp.library)
@@ -34,14 +32,8 @@ kotlin {
         namespace = "com.github.zly2006.zhihu.feature.settings"
         androidResources { enable = true }
     }
-    jvm()
-    configureAppleTargets()
     applyDefaultHierarchyTemplate()
     sourceSets {
-        val nonAndroidMain = create("nonAndroidMain") { dependsOn(commonMain.get()) }
-        jvmMain { dependsOn(nonAndroidMain) }
-        wasmJsMain { dependsOn(nonAndroidMain) }
-        findByName("nativeMain")?.dependsOn(nonAndroidMain)
         commonMain.dependencies {
             implementation(project(":shared-ui-base"))
             implementation(project(":shared-ui-components"))
@@ -49,7 +41,6 @@ kotlin {
             implementation(project(":shared-editor"))
             implementation(project(":shared-reading"))
             implementation(project(":shared-runtime"))
-            implementation(project(":shared-updater"))
             implementation(libs.jb.compose.runtime)
             implementation(libs.jb.compose.foundation)
             implementation(libs.material3)
@@ -69,28 +60,12 @@ kotlin {
             implementation(libs.markdown.renderer)
             implementation(libs.aboutlibraries.compose.m3)
         }
-        wasmJsMain.dependencies {
-            npm("qrcode-generator", libs.versions.qrcodeGenerator.get())
-        }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.core.ktx)
             implementation(libs.androidx.webkit)
             implementation(libs.androidx.work.runtime)
             implementation(libs.zxing.core)
-        }
-        jvmMain.dependencies {
-            implementation(libs.dbus.java.core)
-            implementation(libs.zxing.core)
-        }
-        findByName("nativeMain")?.dependencies {
-            implementation(libs.atomicfu)
-        }
-        jvmTest.dependencies {
-            implementation(project(":shared-local-db"))
-            implementation(kotlin("test"))
-            implementation(libs.kotlinx.coroutines.test)
-            implementation(libs.ktor.client.mock)
         }
     }
 }

@@ -15,7 +15,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import buildlogic.AppendAndroidFullLicenses
 import com.mikepenz.aboutlibraries.plugin.AboutLibrariesTask
 import kotlin.io.encoding.Base64
 
@@ -51,7 +50,7 @@ android {
         .add(rootProject.file("shared-export/src/commonMain/resources").path)
 
     defaultConfig {
-        applicationId = "com.github.zly2006.zhplus"
+        applicationId = "cn.vectory.zhipp"
         minSdk = 27
         targetSdk = 35
         versionCode = property("app.versionCode").toString().toIntOrNull() ?: 1
@@ -60,13 +59,9 @@ android {
 
     flavorDimensions += "version"
     productFlavors {
-        create("full") {
-            dimension = "version"
-        }
         create("lite") {
             dimension = "version"
             isDefault = true
-            applicationIdSuffix = ".lite"
         }
     }
 
@@ -166,21 +161,6 @@ android {
                 )
         }
     }
-
-    androidComponents {
-        beforeVariants(selector().all()) { variantBuilder ->
-            val flavorName = variantBuilder.flavorName
-            if (variantBuilder.buildType == "release") {
-                val minify =
-                    when (flavorName) {
-                        "lite" -> true
-                        else -> false
-                    }
-                variantBuilder.isMinifyEnabled = minify
-                variantBuilder.shrinkResources = minify
-            }
-        }
-    }
 }
 
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
@@ -196,7 +176,6 @@ dependencies {
     implementation(project(":shared-ui-components"))
     implementation(project(":shared-ui-base"))
     implementation(project(":shared-reading"))
-    implementation(project(":shared-updater"))
     implementation(project(":shared-feature-settings"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.ktor.client.core.jvm)
@@ -234,13 +213,10 @@ dependencies {
     implementation(libs.compose.material.icons.extended)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.aboutlibraries.compose.m3)
-    "fullImplementation"(project(":sentence_embeddings"))
     debugImplementation(libs.compose.ui.tooling)
-
-    "fullImplementation"(libs.hanlp)
 }
 
-/** Android 将图表围栏显示为代码，两个包型均可省去解析、布局和绘图库。 */
+/** Android 仅保留 Lite 包型，图表围栏显示为代码，可省去解析、布局和绘图库。 */
 val diagramModules =
     setOf(
         "diagram-layout",
@@ -255,39 +231,6 @@ configurations.configureEach {
         diagramModules.forEach { exclude(group = "io.github.huarangmeng", module = it) }
     }
 }
-
-val androidFullLicenseManifest = layout.buildDirectory.file("generated/android-full-licenses/native.json")
-val prepareAndroidFullLicenseManifest =
-    tasks.register<Exec>("prepareAndroidFullLicenseManifest") {
-        // Cargo 构建已按锁文件取得依赖；许可扫描只读缓存，不编译或另行访问网络。
-        dependsOn(":sentence_embeddings:buildRustLib")
-        val script = layout.projectDirectory.file("tools/android_full_licenses.py")
-        val tokenizer = rootProject.layout.projectDirectory.dir("rs-hf-tokenizer")
-        val sentenceLicense = rootProject.layout.projectDirectory.file("sentence_embeddings/LICENSE")
-        val licenseSupplements = layout.projectDirectory.dir("third-party-licenses/android-full")
-        val python = providers.environmentVariable("ZHIHU_PYTHON").orElse("python3")
-        inputs.files(script, tokenizer.file("Cargo.toml"), tokenizer.file("Cargo.lock"), tokenizer.file("LICENSE"), sentenceLicense)
-        inputs.dir(licenseSupplements)
-        outputs.file(androidFullLicenseManifest)
-        commandLine(
-            python.get(),
-            "-I",
-            script.asFile.absolutePath,
-            "--manifest",
-            tokenizer.file("Cargo.toml").asFile.absolutePath,
-            "--sentence-license",
-            sentenceLicense.asFile.absolutePath,
-            "--license-supplements",
-            licenseSupplements.file("sources.json").asFile.absolutePath,
-            "--target",
-            "aarch64-linux-android",
-            "--target",
-            "x86_64-linux-android",
-            "--output",
-            androidFullLicenseManifest.get().asFile.absolutePath,
-        )
-    }
-
 androidComponents {
     onVariants(selector().withName("liteRelease")) { variant ->
         // 通用 APK 压缩各 ABI 的小型原生库，由系统在安装时解压所需的一份。
@@ -300,21 +243,5 @@ androidComponents {
     onVariants(selector().withFlavor("version" to "lite")) { variant ->
         // Lite 按需获取 KaTeX，不随包携带默认字体。
         variant.androidResources.ignoreAssetsPatterns.add("com.hrm.latex.fonts.katex.resources")
-    }
-    onVariants(selector().all()) { variant ->
-        val flavor = variant.productFlavors.single { it.first == "version" }.second
-        val capitalizedName = variant.name.replaceFirstChar(Char::uppercaseChar)
-        if (flavor == "full") {
-            tasks.named<AboutLibrariesTask>("prepareLibraryDefinitions$capitalizedName") {
-                dependsOn(prepareAndroidFullLicenseManifest)
-                inputs.file(androidFullLicenseManifest)
-                doLast(
-                    AppendAndroidFullLicenses(
-                        layout.buildDirectory.file("generated/aboutLibraries/${variant.name}/res/raw/aboutlibraries.json"),
-                        androidFullLicenseManifest,
-                    ),
-                )
-            }
-        }
     }
 }

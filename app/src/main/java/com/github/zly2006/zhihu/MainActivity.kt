@@ -98,7 +98,6 @@ import com.github.zly2006.zhihu.ui.navigation.AppNavHost
 import com.github.zly2006.zhihu.ui.navigation.rememberAppNavHost
 import com.github.zly2006.zhihu.ui.rememberZhihuMainTabsState
 import com.github.zly2006.zhihu.ui.subscreens.PREF_VOLUME_KEY_PAGE_TURN
-import com.github.zly2006.zhihu.updater.UpdateManager
 import com.github.zly2006.zhihu.util.ContinuousUsageReminderManager
 import com.github.zly2006.zhihu.util.EmojiManager
 import com.github.zly2006.zhihu.util.PowerSaveModeCompat
@@ -110,9 +109,7 @@ import com.github.zly2006.zhihu.viewmodel.filter.androidKeywordWeightExtractor
 import io.ktor.client.HttpClient
 import io.ktor.http.Url
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
@@ -325,21 +322,6 @@ class MainActivity : ComponentActivity() {
         }
         if (savedInstanceState == null) {
             telemetry(this, "start")
-        }
-
-        if (savedInstanceState == null) {
-            @OptIn(DelicateCoroutinesApi::class)
-            GlobalScope.launch {
-                try {
-                    UpdateManager.autoCheckForUpdate(
-                        this@MainActivity,
-                        androidZhihuAccountStore(this@MainActivity)
-                            .engine,
-                    )
-                } catch (e: Exception) {
-                    Log.e(TAG, "Failed to check for updates", e)
-                }
-            }
         }
     }
 

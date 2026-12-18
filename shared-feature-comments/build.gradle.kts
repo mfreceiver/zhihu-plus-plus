@@ -15,8 +15,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import buildlogic.configureAppleTargets
-
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     id("zhihu.kmp-conventions")
@@ -29,8 +27,6 @@ plugins {
 
 kotlin {
     android { namespace = "com.github.zly2006.zhihu.feature.comments" }
-    jvm()
-    configureAppleTargets()
     applyDefaultHierarchyTemplate()
     sourceSets {
         commonMain.dependencies {
@@ -61,12 +57,6 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.core.ktx)
-        }
-        jvmMain.dependencies {
-            // 录音只使用 FFmpeg；JavaCV 的默认传递依赖还包含 OpenCV 和各相机 SDK。
-            implementation("org.bytedeco:javacv:${libs.versions.javacv.get()}") { isTransitive = false }
-            implementation("org.bytedeco:ffmpeg:${libs.versions.ffmpeg.get()}") { isTransitive = false }
-            implementation("org.bytedeco:javacpp:${libs.versions.javacpp.get()}") { isTransitive = false }
         }
     }
 }

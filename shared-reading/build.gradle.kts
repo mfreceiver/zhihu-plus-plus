@@ -15,12 +15,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-@file:OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
-
-import buildlogic.configureAppleTargets
-import org.gradle.api.tasks.Exec
-import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
-
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     id("zhihu.kmp-conventions")
@@ -33,16 +27,8 @@ plugins {
 
 kotlin {
     android { namespace = "com.github.zly2006.zhihu.sharedreading" }
-    jvm()
-    configureAppleTargets()
     applyDefaultHierarchyTemplate()
     sourceSets {
-        val hostedReadingMain = create("hostedReadingMain") { dependsOn(commonMain.get()) }
-        jvmMain { dependsOn(hostedReadingMain) }
-        wasmJsMain { dependsOn(hostedReadingMain) }
-        if (targets.withType<KotlinNativeTarget>().isNotEmpty()) {
-            nativeMain { dependsOn(hostedReadingMain) }
-        }
         commonMain.dependencies {
             api(project(":shared-domain"))
             implementation(project(":shared-runtime"))
@@ -57,60 +43,5 @@ kotlin {
             implementation(libs.jb.compose.ui)
             implementation(libs.androidx.core.ktx)
         }
-    }
-}
-
-// 系统 helper 只由匹配宿主的官方工具链构建；其它 OS 不注册伪成功任务。
-val readingHostOs = System.getProperty("os.name").lowercase()
-if (readingHostOs.startsWith("windows") || readingHostOs.startsWith("linux")) {
-    val windows = readingHostOs.startsWith("windows")
-    val platform = if (windows) "windows" else "linux"
-    val executable = if (windows) "zhihu-reading-host.exe" else "zhihu-reading-host"
-    val cmake = providers.environmentVariable("CMAKE_COMMAND").orElse("cmake")
-    val source = layout.projectDirectory.dir("native/$platform")
-    val nativeBuild = layout.buildDirectory.dir("reading-host/$platform")
-    val configureReadingHost =
-        tasks.register<Exec>("configureReadingHost") {
-            inputs.file(source.file("CMakeLists.txt"))
-            outputs.file(nativeBuild.map { it.file("CMakeCache.txt") })
-            commandLine(cmake.get(), "-S", source.asFile.absolutePath, "-B", nativeBuild.get().asFile.absolutePath)
-            if (windows) args("-A", "x64") else args("-DCMAKE_BUILD_TYPE=Release")
-        }
-    tasks.register<Exec>("buildReadingHost") {
-        dependsOn(configureReadingHost)
-        inputs.dir(source)
-        inputs.file(nativeBuild.map { it.file("CMakeCache.txt") })
-        outputs.file(nativeBuild.map { it.file("out/$executable") })
-        commandLine(cmake.get(), "--build", nativeBuild.get().asFile.absolutePath, "--config", "Release")
-    }
-} else if (readingHostOs.contains("mac")) {
-    val output = layout.buildDirectory.file("reading-host/macos/zhihu-reading-host")
-    tasks.register<Exec>("buildReadingHost") {
-        inputs.file("native/macos/ReadingHost.swift")
-        outputs.file(output)
-        doFirst {
-            output
-                .get()
-                .asFile.parentFile
-                .mkdirs()
-        }
-        commandLine(
-            "xcrun",
-            "swiftc",
-            "-O",
-            "-target",
-            (if (System.getProperty("os.arch") in setOf("aarch64", "arm64")) "arm64" else "x86_64") + "-apple-macosx12.0",
-            "-framework",
-            "AppKit",
-            "-framework",
-            "AVFoundation",
-            "-framework",
-            "MediaPlayer",
-            layout.projectDirectory
-                .file("native/macos/ReadingHost.swift")
-                .asFile.absolutePath,
-            "-o",
-            output.get().asFile.absolutePath,
-        )
     }
 }

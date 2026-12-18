@@ -55,7 +55,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextOverflow
 import com.github.zly2006.zhihu.i18n.FeedStrings
 import com.github.zly2006.zhihu.i18n.ReaderStrings
 import com.github.zly2006.zhihu.navigation.Account
@@ -76,7 +75,6 @@ import com.github.zly2006.zhihu.ui.components.AppTextButton
 import com.github.zly2006.zhihu.ui.components.SettingItem
 import com.github.zly2006.zhihu.ui.components.SettingItemGroup
 import com.github.zly2006.zhihu.ui.state.AccountUiState
-import com.github.zly2006.zhihu.updater.SystemUpdateState
 
 @Composable
 internal fun AccountSettingSecuritySection(
@@ -353,65 +351,16 @@ internal fun AccountSettingContentSection(
 
 @Composable
 internal fun AccountSettingSystemSection(
-    updateState: SystemUpdateState,
     onOpenSystemSettings: () -> Unit,
 ) {
     SettingItemGroup(title = ReaderStrings.system) {
         SettingItem(
             title = { Text(ReaderStrings.systemUpdates) },
-            description = { SystemUpdateSummary(updateState) },
+            description = { Text(ReaderStrings.systemUpdatesDescription) },
             icon = { AppIcon(Icons.Default.Settings, null) },
             modifier = Modifier.testTag(ACCOUNT_SETTINGS_SYSTEM_TAG),
             onClick = onOpenSystemSettings,
         )
-    }
-}
-
-@Composable
-private fun SystemUpdateSummary(state: SystemUpdateState) {
-    when (state) {
-        is SystemUpdateState.UpdateAvailable -> {
-            Text(
-                ReaderStrings.updateAvailable(state.version),
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-
-        is SystemUpdateState.Web -> {
-            val candidate = state.snapshot.candidate
-            if (candidate == null) {
-                Text(ReaderStrings.systemUpdatesDescription)
-            } else {
-                Text(
-                    ReaderStrings.updateAvailable(candidate.versionName),
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
-
-        is SystemUpdateState.Downloading -> {
-            Text(ReaderStrings.updateDownloading(state.update.version))
-        }
-
-        is SystemUpdateState.Downloaded -> {
-            Text(
-                ReaderStrings.updateReady(state.update.version),
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-
-        is SystemUpdateState.Error -> {
-            Text(
-                ReaderStrings.updateFailed(state.message),
-                color = MaterialTheme.colorScheme.error,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        else -> {
-            Text(ReaderStrings.systemUpdatesDescription)
-        }
     }
 }
 

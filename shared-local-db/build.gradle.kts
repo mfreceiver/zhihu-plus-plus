@@ -15,10 +15,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import buildlogic.configureAppleTargets
-import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
-import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinWasmJsTargetDsl
-
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     id("zhihu.kmp-conventions")
@@ -37,13 +33,6 @@ kotlin {
         namespace = "com.github.zly2006.zhihu.shared.localdb"
         minSdk = 27
     }
-    jvm {
-    }
-
-    targets.named<KotlinWasmJsTargetDsl>("wasmJs") {
-        browser()
-    }
-    configureAppleTargets("SharedLocalDb")
     applyDefaultHierarchyTemplate()
 
     sourceSets {
@@ -56,8 +45,6 @@ kotlin {
                 }
             }
         androidMain.get().dependsOn(nonWebMain)
-        jvmMain.get().dependsOn(nonWebMain)
-        findByName("nativeMain")?.dependsOn(nonWebMain)
         commonMain.dependencies {
             api(project(":shared-storage-api"))
             implementation(libs.kotlinx.coroutines.core)
@@ -66,19 +53,9 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.sqlite.framework)
         }
-        jvmMain.dependencies {
-            implementation(libs.sqlite.bundled)
-        }
-        findByName("nativeMain")?.dependencies {
-            implementation(libs.sqlite.bundled)
-        }
     }
 }
 
 dependencies {
     add("kspAndroid", libs.room.compiler)
-    add("kspJvm", libs.room.compiler)
-    kotlin.targets.withType<KotlinNativeTarget>().forEach { target ->
-        add("ksp${target.name.replaceFirstChar(Char::uppercaseChar)}", libs.room.compiler)
-    }
 }

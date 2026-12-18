@@ -39,7 +39,7 @@ fi
 printf '构建 Lite debug APK。\n'
 ./gradlew :app:assembleLiteDebug --quiet
 apk=app/build/outputs/apk/lite/debug/app-lite-debug.apk
-package=com.github.zly2006.zhplus.lite
+package=cn.vectory.zhipp
 if [[ ! -f "$apk" ]]; then
     printf '找不到 APK：%s\n' "$apk" >&2
     exit 1

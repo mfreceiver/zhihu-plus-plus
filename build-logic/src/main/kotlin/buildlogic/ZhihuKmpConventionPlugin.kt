@@ -22,102 +22,42 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.tasks.testing.Test
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet
-import org.jetbrains.kotlin.gradle.targets.jvm.KotlinJvmTarget
 
-/** Android 未指定包型时使用 Lite。 */
-val Project.zhihuAndroidVariant: String
-    get() {
-        val explicitVariant = providers.gradleProperty("zhihuAndroidVariant").orNull?.lowercase()
-        require(explicitVariant == null || explicitVariant == "full" || explicitVariant == "lite") {
-            "zhihuAndroidVariant 只能为 full 或 lite"
-        }
-        val variantTaskPattern = Regex("^(?:assemble|bundle|install|test|connected|compile|verify)(Full|Lite)")
-        val requestedVariants = gradle.startParameter.taskNames
-            .mapNotNull { taskName ->
-                variantTaskPattern
-                    .find(taskName.substringAfterLast(':'))
-                    ?.groupValues
-                    ?.get(1)
-                    ?.lowercase()
-            }.toSet()
-        require(requestedVariants.size <= 1) {
-            "Android Full 和 Lite 任务必须分两次 Gradle 调用"
-        }
-        val requestedVariant = requestedVariants.singleOrNull()
-        require(explicitVariant == null || requestedVariant == null || explicitVariant == requestedVariant) {
-            "zhihuAndroidVariant=$explicitVariant 与请求的 Android $requestedVariant 任务冲突"
-        }
-        return explicitVariant ?: requestedVariant ?: "lite"
-    }
-
-/** iOS 默认完整构建，独立于 Android 的变体选择。 */
-val Project.zhihuIosVariant: String
-    get() {
-        val variant = providers
-            .gradleProperty("zhihuIosVariant")
-            .orElse("full")
-            .get()
-            .lowercase()
-        require(variant == "full" || variant == "lite") { "zhihuIosVariant must be full or lite" }
-        return variant
-    }
-
-/** Apple 编译与资源任务只在 Mac 注册；framework 名称沿用各模块的公开契约。 */
-fun KotlinMultiplatformExtension.configureAppleTargets(frameworkBaseName: String? = null) {
-    if (!System.getProperty("os.name").lowercase().contains("mac")) return
-    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
-        if (frameworkBaseName != null) {
-            target.binaries.framework {
-                baseName = frameworkBaseName
-                isStatic = true
-            }
-        }
-    }
-    macosArm64()
-}
-
-/** Android 每次只编译一种变体，无 flavor 的任务和 IDE 同步默认使用 Lite。 */
-fun KotlinSourceSet.configureAndroidVariant(miuixThemeMain: KotlinSourceSet? = null) {
-    kotlin.srcDir(if (project.zhihuAndroidVariant == "full") "src/androidFull/kotlin" else "src/androidLite/kotlin")
-    if (miuixThemeMain != null) dependsOn(miuixThemeMain)
-}
-
-/** iOS 每次只编译一种变体；Full/Lite 共用皮肤实现。 */
-fun KotlinSourceSet.configureIosVariant(miuixThemeMain: KotlinSourceSet? = null) {
-    val full = project.zhihuIosVariant == "full"
-    kotlin.srcDir(if (full) "src/iosFullMain/kotlin" else "src/iosLiteMain/kotlin")
-    if (miuixThemeMain != null) dependsOn(miuixThemeMain)
-}
-
-@OptIn(ExperimentalWasmDsl::class)
+/**
+ * 共享 KMP 模块的统一约定：本仓库只构建 Android Lite，
+ * 不再声明 JVM、Wasm、Apple 目标，也不接入 iOS 变体切换。
+ */
 @Suppress("UnstableApiUsage")
 class ZhihuKmpConventionPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         val versions = project.extensions.getByType(VersionCatalogsExtension::class.java).named("libs")
         val jvmVersion = versions.findVersion("jvm").get().requiredVersion
-        val compileSdk = versions
-            .findVersion("compileSdk")
-            .get()
-            .requiredVersion
-            .toInt()
-        val compileSdkMinor = versions
-            .findVersion("compileSdkMinor")
-            .get()
-            .requiredVersion
-            .toInt()
+        val compileSdk =
+            versions
+                .findVersion("compileSdk")
+                .get()
+                .requiredVersion
+                .toInt()
+        val compileSdkMinor =
+            versions
+                .findVersion("compileSdkMinor")
+                .get()
+                .requiredVersion
+                .toInt()
+
+        // 变体目录固定为 androidLite；显式请求其它包型时直接报错，避免静默得到 Lite 产物。
+        val requestedVariant = project.providers.gradleProperty("zhihuAndroidVariant").orNull
+        require(requestedVariant == null || requestedVariant.equals("lite", ignoreCase = true)) {
+            "仓库仅构建 Android Lite，不支持 zhihuAndroidVariant=$requestedVariant"
+        }
 
         project.plugins.withId("org.jetbrains.kotlin.multiplatform") {
             project.extensions.configure(KotlinMultiplatformExtension::class.java) { kmp ->
                 kmp.jvmToolchain(jvmVersion.toInt())
-                kmp.wasmJs { browser() }
                 kmp.compilerOptions.freeCompilerArgs.add("-Xexpect-actual-classes")
-                kmp.targets.withType(KotlinJvmTarget::class.java) { target ->
-                    target.compilerOptions.jvmTarget.set(JvmTarget.fromTarget(jvmVersion))
-                }
                 project.tasks.withType(Test::class.java).configureEach { task ->
                     // 测试的默认账户和数据库不得落到真实用户目录。
                     val home = project.layout.buildDirectory
@@ -146,4 +86,10 @@ class ZhihuKmpConventionPlugin : Plugin<Project> {
             }
         }
     }
+}
+
+/** Android 变体目录固定为 Lite；androidFull 不参与编译。 */
+fun KotlinSourceSet.configureAndroidVariant(miuixThemeMain: KotlinSourceSet? = null) {
+    kotlin.srcDir("src/androidLite/kotlin")
+    if (miuixThemeMain != null) dependsOn(miuixThemeMain)
 }

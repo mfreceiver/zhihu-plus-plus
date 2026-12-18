@@ -18,7 +18,6 @@
 package com.github.zly2006.zhihu.ui
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowCircleUp
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.runtime.Composable
@@ -40,7 +39,6 @@ import com.github.zly2006.zhihu.notification.HomeNotificationAction
 import com.github.zly2006.zhihu.notification.OnlineHomeNotificationRepository
 import com.github.zly2006.zhihu.platform.SettingsStore
 import com.github.zly2006.zhihu.ui.state.AccountLaunchedEffect
-import com.github.zly2006.zhihu.updater.SystemUpdateState
 import com.github.zly2006.zhihu.util.AppLog
 import com.github.zly2006.zhihu.viewmodel.PaginationEnvironment
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -121,13 +119,11 @@ internal fun buildHomeTransactions(
     homeState: HomeScreenState,
     showNewUiNotice: Boolean,
     dismissNewUiNotice: () -> Unit,
-    updateAnnouncement: SystemUpdateState.UpdateAvailable?,
     onlineNotificationRepository: OnlineHomeNotificationRepository,
     settings: SettingsStore,
     navigator: Navigator,
 ): List<HomeTransaction> {
     var onlineNotifications by homeState.onlineNotifications
-    var dismissedUpdateVersion by homeState.dismissedUpdateVersion
     var authorPinAnnouncements by homeState.authorPinAnnouncements
     return buildList {
         if (showNewUiNotice) {
@@ -143,20 +139,6 @@ internal fun buildHomeTransactions(
                     },
                     dismissText = FeedStrings.gotIt,
                     onDismiss = dismissNewUiNotice,
-                ),
-            )
-        }
-        updateAnnouncement?.takeIf { dismissedUpdateVersion != it.version }?.let { update ->
-            add(
-                HomeTransaction(
-                    key = "update:${update.version}",
-                    title = FeedStrings.updateAvailable(update.version, if (update.isNightly) " (Nightly)" else ""),
-                    content = FeedStrings.updateDescription,
-                    icon = Icons.Default.ArrowCircleUp,
-                    acceptText = FeedStrings.viewUpdate,
-                    onAccept = { navigator.onNavigate(Account.SystemAndUpdateSettings()) },
-                    dismissText = FeedStrings.later,
-                    onDismiss = { dismissedUpdateVersion = update.version },
                 ),
             )
         }

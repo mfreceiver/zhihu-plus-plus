@@ -15,16 +15,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-@file:OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
-
 import buildlogic.configureAndroidVariant
-import buildlogic.configureAppleTargets
-import buildlogic.configureIosVariant
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     id("zhihu.kmp-conventions")
-    id("zhihu.javafx")
     alias(libs.plugins.kotlin.plugin.compose)
     alias(libs.plugins.kotlin.plugin.serialization)
     alias(libs.plugins.android.kmp.library)
@@ -37,8 +32,6 @@ kotlin {
         namespace = "com.github.zly2006.zhihu.uicomponents"
         androidResources { enable = true }
     }
-    jvm()
-    configureAppleTargets()
     applyDefaultHierarchyTemplate()
     sourceSets {
         val miuixThemeMain =
@@ -50,19 +43,7 @@ kotlin {
                     implementation(libs.miuix.ui)
                 }
             }
-        val nonAndroidMain = create("nonAndroidMain") { dependsOn(commonMain.get()) }
         androidMain { configureAndroidVariant(miuixThemeMain) }
-        wasmJsMain {
-            dependsOn(miuixThemeMain)
-            dependsOn(nonAndroidMain)
-        }
-        jvmMain {
-            dependsOn(miuixThemeMain)
-            dependsOn(nonAndroidMain)
-        }
-        findByName("nativeMain")?.dependsOn(nonAndroidMain)
-        findByName("macosMain")?.dependsOn(miuixThemeMain)
-        findByName("iosMain")?.configureIosVariant(miuixThemeMain)
         commonMain.dependencies {
             api(project(":shared-design-system"))
             api(project(":shared-domain"))
@@ -89,7 +70,6 @@ kotlin {
             implementation(libs.miuix.blur)
             implementation(libs.miuix.material)
         }
-        jvmMain.dependencies { implementation(libs.dbus.java.core) }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.core.ktx)

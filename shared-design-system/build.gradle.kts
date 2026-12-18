@@ -15,11 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-@file:OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
-
 import buildlogic.configureAndroidVariant
-import buildlogic.configureAppleTargets
-import buildlogic.configureIosVariant
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -32,8 +28,6 @@ plugins {
 
 kotlin {
     android { namespace = "com.github.zly2006.zhihu.designsystem" }
-    jvm()
-    configureAppleTargets()
     applyDefaultHierarchyTemplate()
     sourceSets {
         val miuixThemeMain =
@@ -48,10 +42,6 @@ kotlin {
                 }
             }
         androidMain { configureAndroidVariant(miuixThemeMain) }
-        wasmJsMain { dependsOn(miuixThemeMain) }
-        jvmMain.get().dependsOn(miuixThemeMain)
-        findByName("macosMain")?.dependsOn(miuixThemeMain)
-        findByName("iosMain")?.configureIosVariant(miuixThemeMain)
         commonMain.dependencies {
             implementation(project(":shared-core"))
             implementation(libs.jb.compose.runtime)

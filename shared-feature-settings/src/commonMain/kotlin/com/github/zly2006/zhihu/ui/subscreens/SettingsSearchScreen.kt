@@ -93,7 +93,6 @@ import com.github.zly2006.zhihu.ui.components.rememberPageTurnTarget
 import com.github.zly2006.zhihu.ui.components.settingSkinIsMiuix
 import com.github.zly2006.zhihu.ui.isLegacyWebViewSupported
 import com.github.zly2006.zhihu.ui.rememberObservedSetting
-import com.github.zly2006.zhihu.updater.AUTO_CHECK_UPDATES_PREFERENCE_KEY
 import com.github.zly2006.zhihu.viewmodel.ANSWER_VOTEUP_THRESHOLD_PREFERENCE_KEY
 import com.github.zly2006.zhihu.viewmodel.ARTICLE_FOLLOWERS_THRESHOLD_PREFERENCE_KEY
 import com.github.zly2006.zhihu.viewmodel.ARTICLE_VOTEUP_THRESHOLD_PREFERENCE_KEY
@@ -367,14 +366,6 @@ private fun buildSettingsSearchEntries(sharedMainNavigationBarAvailable: Boolean
         ),
     )
 
-    add(SettingsSearchEntry("system.update", SettingsStrings.checkUpdates, SettingsSearchSection.System, SettingsStrings.searchSystemUpdateDescription, Account.SystemAndUpdateSettings(setting = "systemUpdate"), searchAliases(SettingsSearchStrings::systemUpdate)))
-    if (platformName == "Web") {
-        add(SettingsSearchEntry("system.webAppCache", SettingsStrings.webAppCache, SettingsSearchSection.System, SettingsStrings.webCacheScope, Account.SystemAndUpdateSettings(setting = "webAppCache"), searchAliases(SettingsSearchStrings::systemWebAppCache)))
-        add(SettingsSearchEntry("system.webDeleteApp", SettingsStrings.webDeleteTitle, SettingsSearchSection.System, SettingsStrings.webDeleteDescription, Account.SystemAndUpdateSettings(setting = "webDeleteApp"), searchAliases(SettingsSearchStrings::systemWebDeleteApp)))
-    }
-    add(SettingsSearchEntry("system.githubToken", "GitHub Token", SettingsSearchSection.System, SettingsStrings.searchGithubTokenDescription, Account.SystemAndUpdateSettings(setting = "githubToken"), searchAliases(SettingsSearchStrings::systemGithubToken)))
-    add(SettingsSearchEntry("system.autoCheckUpdates", SettingsStrings.autoCheckUpdates, SettingsSearchSection.System, autoCheckUpdatesDescription(browserPlatform = platformName == "Web"), Account.SystemAndUpdateSettings(setting = AUTO_CHECK_UPDATES_PREFERENCE_KEY)))
-    add(SettingsSearchEntry("system.checkNightlyUpdates", SettingsStrings.checkNightlyUpdates, SettingsSearchSection.System, SettingsStrings.searchNightlyDescription, Account.SystemAndUpdateSettings(setting = "checkNightlyUpdates"), searchAliases(SettingsSearchStrings::systemCheckNightlyUpdates)))
     add(SettingsSearchEntry("system.allowTelemetry", SettingsStrings.allowTelemetry, SettingsSearchSection.System, SettingsStrings.searchTelemetryDescription, Account.SystemAndUpdateSettings(setting = "allowTelemetry"), searchAliases(SettingsSearchStrings::systemAllowTelemetry)))
     add(SettingsSearchEntry("system.aigcMarking", SettingsStrings.aigcMarking, SettingsSearchSection.System, SettingsStrings.searchAigcDescription, Account.SystemAndUpdateSettings(setting = AIGC_MARKING_ENABLED_PREFERENCE_KEY), searchAliases(SettingsSearchStrings::systemAigcMarking)))
     add(SettingsSearchEntry("system.reminder", SettingsStrings.usageReminder, SettingsSearchSection.System, SettingsStrings.searchReminderDescription, Account.SystemAndUpdateSettings(setting = CONTINUOUS_USAGE_REMINDER_INTERVAL_MINUTES_KEY), searchAliases(SettingsSearchStrings::systemReminder)))

@@ -15,12 +15,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import buildlogic.configureAppleTargets
-
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     id("zhihu.kmp-conventions")
-    id("zhihu.javafx")
     alias(libs.plugins.kotlin.plugin.compose)
     alias(libs.plugins.kotlin.plugin.serialization)
     alias(libs.plugins.android.kmp.library)
@@ -30,8 +27,6 @@ plugins {
 
 kotlin {
     android { namespace = "com.github.zly2006.zhihu.export" }
-    jvm()
-    configureAppleTargets()
     applyDefaultHierarchyTemplate()
     sourceSets {
         commonMain.dependencies {
@@ -47,16 +42,6 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.jb.compose.ui)
             implementation(libs.androidx.core.ktx)
-        }
-        jvmMain.dependencies {
-            implementation(libs.openhtmltopdf.pdfbox)
-            implementation(libs.openhtmltopdf.svg.support)
-            implementation(libs.kotlinx.coroutines.swing)
-        }
-        wasmJsMain.dependencies {
-            npm("html2canvas-pro", libs.versions.html2canvasPro.get())
-            npm("katex", libs.versions.katex.get())
-            npm("fflate", libs.versions.fflate.get())
         }
     }
 }

@@ -86,9 +86,6 @@ import com.github.zly2006.zhihu.ui.subscreens.PREF_LINE_HEIGHT
 import com.github.zly2006.zhihu.ui.subscreens.defaultBottomBarSelectionKeys
 import com.github.zly2006.zhihu.ui.subscreens.normalizeBottomBarSelection
 import com.github.zly2006.zhihu.ui.subscreens.shouldShowAccountHistoryShortcut
-import com.github.zly2006.zhihu.updater.SystemUpdateState
-import com.github.zly2006.zhihu.updater.UpdateStep
-import com.github.zly2006.zhihu.updater.rememberSystemUpdateState
 import com.github.zly2006.zhihu.util.AppLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -212,8 +209,6 @@ private fun AccountSettingContent(
     val settings = rememberSettingsStore()
     val copyPlainText = rememberPlainTextClipboard()
     val userMessages = rememberUserMessageSink()
-    val systemUpdateState = rememberSystemUpdateState()
-    val updateState by systemUpdateState.collectAsState()
     val versionInfo = rememberAppVersionInfo()
     val readingPlayerSupported = isReadingPlayerSupported
     val launchQrScanner = rememberAccountQrScanAction()
@@ -267,24 +262,6 @@ private fun AccountSettingContent(
         }
         currentCoroutineContext().ensureActive()
         if (accountStore.client === accountClient) profileRefresh = refreshed
-    }
-
-    LaunchedEffect(updateState) {
-        if (accountStore.isBrowserPlatform) return@LaunchedEffect
-        when (val state = updateState) {
-            is SystemUpdateState.UpdateAvailable -> {
-                val versionType = if (state.isNightly) ReaderStrings.nightlyRelease else ReaderStrings.stableRelease
-                userMessages.showShortMessage(ReaderStrings.newReleaseAvailable(versionType, state.version))
-            }
-
-            is SystemUpdateState.Error -> {
-                if (state.step == UpdateStep.Check) {
-                    userMessages.showLongMessage(ReaderStrings.updateCheckFailed(state.message))
-                }
-            }
-
-            else -> {}
-        }
     }
 
     AppScaffold(
@@ -376,7 +353,6 @@ private fun AccountSettingContent(
                 )
 
                 AccountSettingSystemSection(
-                    updateState = updateState,
                     onOpenSystemSettings = { navigateAway(Account.SystemAndUpdateSettings()) },
                 )
 
