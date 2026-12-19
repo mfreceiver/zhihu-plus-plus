@@ -64,9 +64,9 @@ internal class ZhihuMainRouter(
                 verticalSwitchEntryIds = verticalSwitchEntryIds + replacement
                 paneState.replaceDetailOwner(previous, replacement)
                 coroutineScope.launch {
-                    delay(290L)
+                    delay(450L)
                     navHost.removeReplacedEntry(previous)
-                    verticalSwitchEntryIds = verticalSwitchEntryIds - previous - replacement
+                    verticalSwitchEntryIds = verticalSwitchEntryIds - previous
                 }
             } else {
                 verticalSwitchEntryIds = verticalSwitchEntryIds - previous
@@ -90,9 +90,9 @@ internal class ZhihuMainRouter(
             if (replacement != null && previous != replacement) {
                 verticalSwitchEntryIds = verticalSwitchEntryIds + replacement
                 coroutineScope.launch {
-                    delay(290L)
+                    delay(450L)
                     detailHost.removeReplacedEntry(previous)
-                    verticalSwitchEntryIds = verticalSwitchEntryIds - previous - replacement
+                    verticalSwitchEntryIds = verticalSwitchEntryIds - previous
                 }
             } else {
                 verticalSwitchEntryIds = verticalSwitchEntryIds - previous

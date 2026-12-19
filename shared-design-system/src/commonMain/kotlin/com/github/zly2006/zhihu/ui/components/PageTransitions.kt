@@ -24,9 +24,9 @@ import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 
-const val DEFAULT_PAGE_TRANSITION_PRESET = "aosp"
+const val DEFAULT_PAGE_TRANSITION_PRESET = "miuix"
 
-fun resolvePageTransitionPreset(preset: String): String = if (preset == "miuix") preset else DEFAULT_PAGE_TRANSITION_PRESET
+fun resolvePageTransitionPreset(preset: String): String = DEFAULT_PAGE_TRANSITION_PRESET
 
 fun appNavTransition(preset: String = DEFAULT_PAGE_TRANSITION_PRESET, enabled: Boolean = true): NavTransition = when {
     !enabled -> ImmediateNavTransition

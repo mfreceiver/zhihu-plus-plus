@@ -18,10 +18,9 @@
 package com.github.zly2006.zhihu.ui.components
 
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.PathEasing
 import androidx.compose.ui.graphics.GraphicsLayerScope
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.LayoutDirection
+import top.yukonga.miuix.kmp.nav.runtime.NavChange
 import top.yukonga.miuix.kmp.nav.transition.NavMotion
 import top.yukonga.miuix.kmp.nav.transition.NavRole
 import top.yukonga.miuix.kmp.nav.transition.NavSettlePhase
@@ -30,23 +29,12 @@ import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
 import top.yukonga.miuix.kmp.nav.transition.navGraphicsTransition
 
-private const val HORIZONTAL_TRANSITION_MILLIS = 300
-private const val HORIZONTAL_COMMIT_MILLIS = 260
-private const val HORIZONTAL_PARALLAX_FACTOR = 0.25f
+private const val HORIZONTAL_TRANSITION_MILLIS = 260
+private const val HORIZONTAL_COMMIT_MILLIS = 240
+private const val HORIZONTAL_PARALLAX_FACTOR = 0.2f
 
 private const val VERTICAL_TRANSITION_MILLIS = 260
 private const val VERTICAL_PARALLAX_FACTOR = 0.2f
-
-// 不在类加载时创建 Path，离屏宿主到绘制前才注册图形实现。
-private val HorizontalSlideEasing by lazy {
-    PathEasing(
-        Path().apply {
-            moveTo(0f, 0f)
-            cubicTo(0.05f, 0f, 0.133333f, 0.06f, 0.166666f, 0.4f)
-            cubicTo(0.208333f, 0.82f, 0.25f, 1f, 1f, 1f)
-        },
-    )
-}
 
 private fun GraphicsLayerScope.applyHorizontalSlide(scope: NavTransitionScope) {
     val depth = scope.relativeDepth
@@ -71,7 +59,7 @@ private fun GraphicsLayerScope.applyHorizontalSlide(scope: NavTransitionScope) {
         val rawProgress = commit?.let { gesture.progress } ?: if (closing) -depth else 1f - depth
         val progress = rawProgress.coerceIn(0f, 1f)
         val commitFraction = commit?.let {
-            HorizontalSlideEasing.transform((it.elapsedMillis / HORIZONTAL_COMMIT_MILLIS.toFloat()).coerceIn(0f, 1f))
+            FastOutSlowInEasing.transform((it.elapsedMillis / HORIZONTAL_COMMIT_MILLIS.toFloat()).coerceIn(0f, 1f))
         } ?: 0f
         val effective = (progress + (1f - progress) * commitFraction).coerceIn(0f, 1f)
         translationX = if (closing) {
@@ -89,28 +77,28 @@ private fun GraphicsLayerScope.applyHorizontalSlide(scope: NavTransitionScope) {
     }
 }
 
-/** 纯水平滑动转场：编程式跳转与侧滑返回共用，无缩放、无圆角卡片、无纵向偏移和遮罩。 */
+/** 平滑纯水平滑动转场：编程式跳转与侧滑返回共用，无缩放、无圆角卡片、无纵向偏移和遮罩。 */
 internal val SystemStyleNavTransition: NavTransition = navGraphicsTransition(
     motion = NavMotion(
-        programmatic = NavSettleSpec.Tween(HORIZONTAL_TRANSITION_MILLIS, HorizontalSlideEasing),
-        commit = NavSettleSpec.Tween(HORIZONTAL_COMMIT_MILLIS, HorizontalSlideEasing),
-        cancel = NavSettleSpec.Spring(stiffness = 1500f, dampingRatio = 1f),
+        programmatic = NavSettleSpec.Tween(HORIZONTAL_TRANSITION_MILLIS, FastOutSlowInEasing),
+        commit = NavSettleSpec.Tween(HORIZONTAL_COMMIT_MILLIS, FastOutSlowInEasing),
+        cancel = NavSettleSpec.Tween(200, FastOutSlowInEasing),
     ),
     scrim = { 0f },
 ) { scope ->
     applyHorizontalSlide(scope)
 }
 
-/** 回答切换专用纯垂直滑动转场（无横向位移、无回弹）；侧滑返回手势仍走纯水平滑动。 */
+/** 回答切换专用纯垂直滑动转场（无横向位移、无回弹）；返回与侧滑手势自动走纯水平滑动。 */
 internal val VerticalSlideNavTransition: NavTransition = navGraphicsTransition(
     motion = NavMotion(
         programmatic = NavSettleSpec.Tween(VERTICAL_TRANSITION_MILLIS, FastOutSlowInEasing),
-        commit = NavSettleSpec.Tween(HORIZONTAL_COMMIT_MILLIS, HorizontalSlideEasing),
-        cancel = NavSettleSpec.Spring(stiffness = 1500f, dampingRatio = 1f),
+        commit = NavSettleSpec.Tween(HORIZONTAL_COMMIT_MILLIS, FastOutSlowInEasing),
+        cancel = NavSettleSpec.Tween(200, FastOutSlowInEasing),
     ),
     scrim = { 0f },
 ) { scope ->
-    if (scope.gesture != null) {
+    if (scope.gesture != null || scope.change == NavChange.Pop) {
         applyHorizontalSlide(scope)
         return@navGraphicsTransition
     }

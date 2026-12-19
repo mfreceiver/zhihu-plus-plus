@@ -310,15 +310,14 @@ fun NavigationSettingsScreen(
 
         SettingItemGroup(title = SettingsStrings.backAndSharing) {
             var pageTransition by rememberSetting(settings, PAGE_TRANSITION_PREFERENCE_KEY, DEFAULT_PAGE_TRANSITION_PRESET)
-            val pageTransitionOptions = arrayOf("none" to SettingsStrings.noAnimation, "miuix" to SettingsStrings.slideTransition, "aosp" to "AOSP")
-            val selectedPreset = resolvePageTransitionPreset(pageTransition)
+            val pageTransitionOptions = arrayOf("none" to SettingsStrings.noAnimation, "miuix" to SettingsStrings.slideTransition)
             SettingItemSelect(
                 modifier = Modifier.testTag("navigation_settings_page_transition"),
                 title = { Text(SettingsStrings.pageTransition) },
                 options = pageTransitionOptions.map { it.second },
-                selectedIndex = if (predictiveBackEnabled) pageTransitionOptions.indexOfFirst { it.first == selectedPreset } else 0,
+                selectedIndex = if (predictiveBackEnabled) 1 else 0,
                 onSelect = { index ->
-                    if (index > 0) pageTransition = pageTransitionOptions[index].first
+                    if (index > 0) pageTransition = resolvePageTransitionPreset(pageTransitionOptions[index].first)
                     predictiveBackEnabled = index > 0
                 },
                 settingKey = PAGE_TRANSITION_PREFERENCE_KEY,
