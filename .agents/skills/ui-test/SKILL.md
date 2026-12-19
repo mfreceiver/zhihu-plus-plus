@@ -8,7 +8,7 @@ license: CC BY-NC-SA 4.0
 
 ## 环境
 
-仅使用获准的 AVD，设备边界见 [协作说明](../../../CLAUDE.md#构建与验证)。明确 `ANDROID_SERIAL`；远端 ADB 和脚本在同一远端环境运行，没有可用环境就报告阻塞。
+仅使用获准的 AVD，设备边界见 [协作说明](../../../AGENTS.md#构建与验证)。明确 `ANDROID_SERIAL`；远端 ADB 和脚本在同一远端环境运行，没有可用环境就报告阻塞。
 
 构建与安装见 [Android 部署](../launch-on-device/SKILL.md)。登录数据只在获准后恢复；不要把登录页截图当成业务页验证。
 

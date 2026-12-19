@@ -110,6 +110,6 @@ rg '<组件名或 preference key>' app shared* desktopApp macosApp iosApp webApp
 
 ## 验证与参考
 
-按[测试与 CI 职责](development.md#测试与-ci-职责)选最小检查，仅覆盖受影响的平台、皮肤与交互。设备操作和独立可用性评审的入口见[协作说明](../CLAUDE.md#构建与验证)，一次页面验收不自动变成永久测试。
+按[测试与 CI 职责](development.md#测试与-ci-职责)选最小检查，仅覆盖受影响的平台、皮肤与交互。设备操作和独立可用性评审的入口见[协作说明](../AGENTS.md#构建与验证)，一次页面验收不自动变成永久测试。
 
 原生规范查看 [Miuix](https://github.com/compose-miuix-ui/miuix) 和 [Material Components](https://github.com/material-components/material-components-android) 的对应版本；变体见 [KMP Android 构建](development.md#android-变体)。

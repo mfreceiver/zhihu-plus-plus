@@ -8,7 +8,7 @@ license: CC BY-NC-SA 4.0
 
 ## 使用
 
-仅在用户要求部署时执行，使用获准的 AVD；设备边界见 [协作说明](../../../CLAUDE.md#构建与验证)。在项目根目录运行，ADB 在 PATH 中，连接状态应为 `device`。
+仅在用户要求部署时执行，使用获准的 AVD；设备边界见 [协作说明](../../../AGENTS.md#构建与验证)。在项目根目录运行，ADB 在 PATH 中，连接状态应为 `device`。
 
 ```bash
 adb devices

@@ -135,7 +135,7 @@ Zhihu++ 独创的本地推荐算法把内容推荐完全放在本地进行，独
 
 ## 开发
 
-- 协作约定与构建、验证边界见 [CLAUDE.md](CLAUDE.md)
+- 协作约定与构建、验证边界见 [AGENTS.md](AGENTS.md)
 - 构建环境、变体与测试职责见 [开发说明](docs/development.md)
 - 平台能力与验收边界见 [平台能力](docs/platform-capabilities.md)
 
