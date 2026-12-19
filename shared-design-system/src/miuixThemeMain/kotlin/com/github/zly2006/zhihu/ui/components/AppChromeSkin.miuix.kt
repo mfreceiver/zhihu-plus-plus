@@ -65,10 +65,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.LayoutDirection
 import com.github.zly2006.zhihu.i18n.WidgetsStrings
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
 import com.github.zly2006.zhihu.theme.LocalAppTheme
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
@@ -205,6 +207,7 @@ internal actual fun MiuixPageTitleBar(
     backTag: String?,
     containerColor: Color,
     multilineTitle: Boolean,
+    expandedTitleStyle: TextStyle?,
     onTitleClick: (() -> Unit)?,
     onExpandedTitleClick: (() -> Unit)?,
     onTitleDoubleClick: (() -> Unit)?,
@@ -256,37 +259,48 @@ internal actual fun MiuixPageTitleBar(
         modifier.then(if (!hasTitleAction && titleTag != null) Modifier.testTag(titleTag) else Modifier),
         propagateMinConstraints = true,
     ) {
-        if (useGlass) {
-            val backdrop = miuixGlassBackdrop()
-            GlassTopAppBar(
-                title = title,
-                largeTitle = title,
-                subtitle = subtitle.orEmpty(),
-                modifier = if (backdrop == null) titleMeasure.background(containerColor) else titleMeasure,
-                backdrop = backdrop,
-                style = GlassDefaults.style(LocalAppTheme.current.isDarkTheme),
-                progressiveBlur = true,
-                bandBrush = GlassTopAppBarDefaults.bandBrush(containerColor),
-                contentModifier = foreground,
-                scrollBehavior = scrollState?.state,
-                navigationIcon = navigation,
-                actions = actionRow,
-            )
+        val topBarContent: @Composable () -> Unit = {
+            if (useGlass) {
+                val backdrop = miuixGlassBackdrop()
+                GlassTopAppBar(
+                    title = title,
+                    largeTitle = title,
+                    subtitle = subtitle.orEmpty(),
+                    modifier = if (backdrop == null) titleMeasure.background(containerColor) else titleMeasure,
+                    backdrop = backdrop,
+                    style = GlassDefaults.style(LocalAppTheme.current.isDarkTheme),
+                    progressiveBlur = true,
+                    bandBrush = GlassTopAppBarDefaults.bandBrush(containerColor),
+                    contentModifier = foreground,
+                    scrollBehavior = scrollState?.state,
+                    navigationIcon = navigation,
+                    actions = actionRow,
+                )
+            } else {
+                MiuixNativeTopBar(
+                    title = title,
+                    modifier = titleMeasure.appGlassBlur(shape = RectangleShape, tint = containerColor.copy(alpha = 0.30f)),
+                    color = appGlassContainerColor(containerColor),
+                    titleColor = LocalAppSkinTokens.current.onSurface,
+                    largeTitle = title,
+                    largeTitleColor = LocalAppSkinTokens.current.onSurface,
+                    subtitle = subtitle.orEmpty(),
+                    subtitleColor = LocalAppSkinTokens.current.onSurfaceVariantSummary,
+                    scrollBehavior = scrollState?.state,
+                    titlePadding = if (multilineTitle) AppDimens.PageHorizontalPadding else TopAppBarDefaults.TitlePadding,
+                    navigationIcon = navigation,
+                    actions = actionRow,
+                )
+            }
+        }
+        if (expandedTitleStyle != null) {
+            val baseTextStyles = MiuixTheme.textStyles
+            val scaledTextStyles = remember(baseTextStyles, expandedTitleStyle) {
+                baseTextStyles.copy(title1 = expandedTitleStyle)
+            }
+            MiuixTheme(colors = MiuixTheme.colorScheme, textStyles = scaledTextStyles, content = topBarContent)
         } else {
-            MiuixNativeTopBar(
-                title = title,
-                modifier = titleMeasure.appGlassBlur(shape = RectangleShape, tint = containerColor.copy(alpha = 0.30f)),
-                color = appGlassContainerColor(containerColor),
-                titleColor = LocalAppSkinTokens.current.onSurface,
-                largeTitle = title,
-                largeTitleColor = LocalAppSkinTokens.current.onSurface,
-                subtitle = subtitle.orEmpty(),
-                subtitleColor = LocalAppSkinTokens.current.onSurfaceVariantSummary,
-                scrollBehavior = scrollState?.state,
-                titlePadding = if (multilineTitle) AppDimens.PageHorizontalPadding else TopAppBarDefaults.TitlePadding,
-                navigationIcon = navigation,
-                actions = actionRow,
-            )
+            topBarContent()
         }
         if (hasTitleAction) {
             MiuixTitleHitArea(

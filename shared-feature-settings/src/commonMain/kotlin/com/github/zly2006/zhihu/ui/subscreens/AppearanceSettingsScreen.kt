@@ -214,30 +214,7 @@ fun AppearanceSettingsScreen(
         },
     ) {
         SettingItemGroup(title = SettingsStrings.theme) {
-            val themeStyles = ThemeStyle.entries
-
-            // 弹层退出与换皮同帧会向已销毁的 NavigationEventDispatcher 注册 BackHandler，故不用弹层选择器。
-            SettingItem(
-                title = { Text(SettingsStrings.interfaceSkin) },
-                description = { Text(if (isMiuixSkin) SettingsStrings.miuixSkinDescription else SettingsStrings.materialSkinDescription) },
-                settingKey = THEME_STYLE_PREFERENCE_KEY,
-                bottomAction = {
-                    AppSegmentedControl(
-                        options = themeStyles.map(ThemeStyle::displayName),
-                        selectedIndex = themeStyles.indexOf(currentThemeStyle),
-                        onSelect = { index ->
-                            val style = themeStyles[index]
-                            settings.putString(THEME_STYLE_PREFERENCE_KEY, style.name)
-                            userMessages.showShortMessage(SettingsStrings.skinChanged(style.displayName))
-                        },
-                        modifier = Modifier
-                            .padding(top = AppDimens.Space8)
-                            .fillMaxWidth()
-                            .testTag("appearance_theme_style_select"),
-                    )
-                },
-            )
-
+            // 仅保留 Miuix 皮肤，不再提供皮肤切换选项。
             if (isMiuixSkin) {
                 val miuixStyles = MiuixStyle.entries
                 SettingItem(

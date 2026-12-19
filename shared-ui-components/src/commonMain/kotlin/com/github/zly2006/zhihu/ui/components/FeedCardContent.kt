@@ -37,7 +37,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Article
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.QuestionAnswer
+import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,6 +76,7 @@ import com.github.zly2006.zhihu.navigation.Account
 import com.github.zly2006.zhihu.navigation.LocalNavigator
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
 import com.github.zly2006.zhihu.ui.subscreens.rememberReadingTextPreferences
+import com.github.zly2006.zhihu.util.formatCompactCount
 import com.github.zly2006.zhihu.viewmodel.QUALITY_FILTER_MODE_PREFERENCE_KEY
 
 /**
@@ -94,6 +98,7 @@ internal fun FeedCardMenuBox(
         onDismissRequest = { onShowMenuChange(false) },
         contentDescription = WidgetsStrings.moreOptions,
         menuModifier = Modifier.testTag("feed_card_more_menu"),
+        compact = true,
     ) {
         menuItems { onShowMenuChange(false) }
         AppDropdownMenuItem(
@@ -226,7 +231,19 @@ internal fun FeedCardContent(
         PinFeedImages(images = visiblePinImages, modifier = Modifier.padding(top = AppDimens.Space8))
         val customDetails = detailsContent.takeIf { prominentMetadata == null && !item.isFiltered }
         val details = if (prominentMetadata == null && customDetails == null) item.displayDetails else ""
-        val hasDetails = details.isNotEmpty() || customDetails != null
+        val targetCounts: Pair<Int, Int>? = if (prominentMetadata == null && customDetails == null && !item.isFiltered) {
+            when (val target = item.feed?.target) {
+                is Feed.AnswerTarget -> target.voteupCount to target.commentCount
+                is Feed.ArticleTarget -> target.voteupCount to target.commentCount
+                is Feed.PinTarget -> target.likeCount to target.commentCount
+                is Feed.VideoTarget -> target.voteCount to target.commentCount
+                else -> null
+            }
+        } else {
+            null
+        }
+        val hasStats = targetCounts != null && (targetCounts.first >= 0 || targetCounts.second >= 0)
+        val hasDetails = details.isNotEmpty() || customDetails != null || hasStats
         val rawAuthor = item.rawAuthor
         val avatarSrc = (item.avatarSrc ?: rawAuthor?.avatarUrl)?.takeIf(String::isNotBlank)
         val authorName = (item.authorName ?: rawAuthor?.name)
@@ -234,13 +251,14 @@ internal fun FeedCardContent(
             ?.takeUnless { it.isBlank() || it == "loading..." }
         val hasAuthorLine = avatarSrc != null || authorName != null
         if (hasDetails || hasAuthorLine) {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth().padding(top = AppDimens.Space8),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(AppDimens.ContentMetadataSpacing),
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(AppDimens.ContentMetadataSpacing),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppDimens.Space8),
                 ) {
                     if (hasAuthorLine) {
                         val authorDestination = item.authorDestination
@@ -249,19 +267,23 @@ internal fun FeedCardContent(
                             ?: ContentStrings.unknownAuthor
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = if (authorDestination != null) {
-                                Modifier
-                                    .heightIn(min = AppDimens.TouchTarget)
-                                    .semantics { contentDescription = authorLabel }
-                                    .clickable(
-                                        interactionSource = null,
-                                        indication = contentClickFeedback(RoundedCornerShape(AppDimens.SmallCornerRadius)),
-                                        onClickLabel = ReaderStrings.viewContentAuthor,
-                                        role = Role.Button,
-                                    ) { navigator.onNavigate(authorDestination.copy()) }
-                            } else {
-                                Modifier
-                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = AppDimens.TouchTarget)
+                                .then(
+                                    if (authorDestination != null) {
+                                        Modifier
+                                            .semantics { contentDescription = authorLabel }
+                                            .clickable(
+                                                interactionSource = null,
+                                                indication = contentClickFeedback(RoundedCornerShape(AppDimens.SmallCornerRadius)),
+                                                onClickLabel = ReaderStrings.viewContentAuthor,
+                                                role = Role.Button,
+                                            ) { navigator.onNavigate(authorDestination.copy()) }
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
                         ) {
                             if (avatarSrc != null) {
                                 AsyncImage(
@@ -271,12 +293,12 @@ internal fun FeedCardContent(
                                 )
                             }
                             if (authorName != null) {
-                                if (avatarSrc != null) Spacer(Modifier.width(AppDimens.Space8))
+                                if (avatarSrc != null) Spacer(Modifier.width(AppDimens.Space6))
                                 Text(
                                     text = authorName,
                                     style = if (isMiuix) LocalAppSkinTokens.current.footnote1 else MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 2,
+                                    maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false),
                                 )
@@ -287,40 +309,90 @@ internal fun FeedCardContent(
                                 AuthorBadge(authorBadge, compact = true)
                             }
                         }
+                    } else {
+                        Spacer(Modifier.weight(1f))
                     }
-                    if (customDetails != null) {
-                        customDetails()
-                    } else if (details.isNotEmpty()) {
-                        Text(
-                            text = item.feed.plainSearchText(details),
-                            style = if (isMiuix) LocalAppSkinTokens.current.footnote2 else MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                    if (hasStats) {
+                        val (votes, comments) = targetCounts
+                        val statStyle = if (isMiuix) LocalAppSkinTokens.current.footnote2 else MaterialTheme.typography.labelSmall
+                        val statColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(AppDimens.Space8),
+                        ) {
+                            if (votes >= 0) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    AppIcon(
+                                        imageVector = Icons.Outlined.ThumbUp,
+                                        contentDescription = ContentStrings.upvote,
+                                        tint = statColor,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Text(
+                                        text = formatCompactCount(votes),
+                                        style = statStyle,
+                                        color = statColor,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                            if (comments >= 0) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    AppIcon(
+                                        imageVector = Icons.Outlined.ChatBubbleOutline,
+                                        contentDescription = ContentStrings.comments,
+                                        tint = statColor,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Text(
+                                        text = formatCompactCount(comments),
+                                        style = statStyle,
+                                        color = statColor,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (hasDetails) {
+                        if (showTypeIcon && !item.isFiltered) {
+                            val target = item.feed?.target
+                            val (icon, label, tag) = when (target) {
+                                is Feed.AnswerTarget -> Triple(Icons.Outlined.QuestionAnswer, ContentStrings.answer, "feed_type_icon_answer")
+                                is Feed.ArticleTarget -> Triple(Icons.Outlined.Article, ContentStrings.article, "feed_type_icon_article")
+                                is Feed.PinTarget -> Triple(Icons.Outlined.Lightbulb, ContentStrings.pin, "feed_type_icon_pin")
+                                else -> Triple(null, null, null)
+                            }
+                            if (icon != null && label != null && tag != null) {
+                                AppIcon(
+                                    imageVector = icon,
+                                    contentDescription = label,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier
+                                        .size(14.dp)
+                                        .testTag(tag),
+                                )
+                            }
+                        }
+                        moreMenu()
                     }
                 }
-                if (hasDetails) {
-                    if (showTypeIcon && !item.isFiltered) {
-                        val target = item.feed?.target
-                        val (icon, label, tag) = when (target) {
-                            is Feed.ArticleTarget -> Triple(Icons.Outlined.Article, ContentStrings.article, "feed_type_icon_article")
-                            is Feed.PinTarget -> Triple(Icons.Outlined.Lightbulb, ContentStrings.pin, "feed_type_icon_pin")
-                            else -> Triple(null, null, null)
-                        }
-                        if (icon != null && label != null && tag != null) {
-                            AppIcon(
-                                imageVector = icon,
-                                contentDescription = label,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier
-                                    .padding(end = AppDimens.Space4)
-                                    .size(AppDimens.IconSizeSmall)
-                                    .testTag(tag),
-                            )
-                        }
-                    }
-                    moreMenu()
+                if (customDetails != null) {
+                    customDetails()
+                } else if (!hasStats && details.isNotEmpty()) {
+                    Text(
+                        text = item.feed.plainSearchText(details),
+                        style = if (isMiuix) LocalAppSkinTokens.current.footnote2 else MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

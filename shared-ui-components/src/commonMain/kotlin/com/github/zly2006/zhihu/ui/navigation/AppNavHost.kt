@@ -121,6 +121,14 @@ class AppNavHost internal constructor(
         return true
     }
 
+    /** 仅在转场结束后静默移除被替换的旧条目，避免影响当前栈顶或根页。 */
+    fun removeReplacedEntry(id: String) {
+        val index = entries.indexOfFirst { (it as AppNavEntry).id == id }
+        if (index > 0 && index < entries.lastIndex) {
+            entries.removeAt(index)
+        }
+    }
+
     fun popToRoot() {
         while (entries.size > 1) entries.removeAt(entries.lastIndex)
     }

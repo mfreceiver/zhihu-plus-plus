@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.text.TextStyle
 
 @Composable
 expect fun AppOverlayHost(content: @Composable () -> Unit)
@@ -73,6 +74,7 @@ internal expect fun MiuixPageTitleBar(
     backTag: String?,
     containerColor: Color,
     multilineTitle: Boolean,
+    expandedTitleStyle: TextStyle? = null,
     onTitleClick: (() -> Unit)?,
     onExpandedTitleClick: (() -> Unit)?,
     onTitleDoubleClick: (() -> Unit)?,

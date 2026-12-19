@@ -47,7 +47,7 @@ data class ThemeSnapshot(
             ThemeMode.DARK -> true
             ThemeMode.SYSTEM -> systemDark
         },
-        style = styleOverride ?: themeStyle,
+        style = ThemeStyle.MIUIX,
     )
 }
 

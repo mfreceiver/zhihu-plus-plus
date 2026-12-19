@@ -168,6 +168,7 @@ fun AppPageTitleBar(
             // 顶栏使用调用方页面底色，避免分组页与顶栏断层。
             containerColor = colors?.containerColor ?: LocalAppSkinTokens.current.surfaceContainer,
             multilineTitle = multilineTitle,
+            expandedTitleStyle = expandedTitleStyle,
             onTitleClick = onTitleClick,
             onExpandedTitleClick = onExpandedTitleClick,
             onTitleDoubleClick = onTitleDoubleClick,

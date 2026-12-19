@@ -17,12 +17,16 @@
 
 package com.github.zly2006.zhihu.ui
 
+import com.github.zly2006.zhihu.navigation.Article
 import com.github.zly2006.zhihu.navigation.NavDestination
 import com.github.zly2006.zhihu.navigation.Question
 import com.github.zly2006.zhihu.navigation.Video
 import com.github.zly2006.zhihu.navigation.isDetailPaneDestination
 import com.github.zly2006.zhihu.navigation.readingDestinationOrNull
 import com.github.zly2006.zhihu.ui.navigation.AppNavHost
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * 主栈与详情栏之间的路由：决定一个目的地进主栈还是进详情栏，以及打开前要不要先退栈。
@@ -34,6 +38,7 @@ internal class ZhihuMainRouter(
     private val paneState: ZhihuMainPaneState,
     private val layout: ZhihuMainPaneLayout,
     private val navigationCoordinator: ZhihuMainNavigationCoordinator,
+    private val coroutineScope: CoroutineScope? = null,
 ) {
     /** 打开到详情栈，并记下此刻的主栈顶；两栈按这份记录还原打开顺序。 */
     fun openListDetail(destination: NavDestination) {
@@ -45,6 +50,19 @@ internal class ZhihuMainRouter(
 
     fun replaceFromMainPane(destination: NavDestination) {
         val previous = navHost.topEntryId
+        if (destination is Article && previous != null && coroutineScope != null) {
+            // 先 push 触发与时间线进入回答一致的原生转场动画，动画结束后静默移除旧回答条目。
+            navigationCoordinator.navigate(destination, targetHost = navHost)
+            val replacement = navHost.topEntryId
+            if (replacement != null && previous != replacement) {
+                paneState.replaceDetailOwner(previous, replacement)
+                coroutineScope.launch {
+                    delay(420L)
+                    navHost.removeReplacedEntry(previous)
+                }
+            }
+            return
+        }
         navHost.back()
         navigationCoordinator.navigate(destination, targetHost = navHost)
         val replacement = navHost.topEntryId
@@ -54,6 +72,18 @@ internal class ZhihuMainRouter(
     }
 
     fun replaceFromDetailPane(destination: NavDestination) {
+        val previous = detailHost.topEntryId
+        if (destination is Article && previous != null && coroutineScope != null) {
+            openListDetail(destination)
+            val replacement = detailHost.topEntryId
+            if (replacement != null && previous != replacement) {
+                coroutineScope.launch {
+                    delay(420L)
+                    detailHost.removeReplacedEntry(previous)
+                }
+            }
+            return
+        }
         detailHost.back()
         openListDetail(destination)
     }

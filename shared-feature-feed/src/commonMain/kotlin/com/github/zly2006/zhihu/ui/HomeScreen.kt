@@ -227,7 +227,7 @@ fun HomeScreen(
     )
 
     var showNewUiNotice by remember {
-        mutableStateOf(!settings.getBoolean(NEW_UI_NOTICE_PREFERENCE_KEY, false))
+        mutableStateOf(false)
     }
 
     fun dismissNewUiNotice() {

@@ -143,25 +143,7 @@ internal fun LoginWelcomeStage(
                     Spacer(Modifier.height(if (onBack == null) AppDimens.LoginHeroTopSpacing else AppDimens.Space16))
                     Text(
                         text = AccountStrings.loginBeforeStart,
-                        modifier = Modifier.semantics { heading() }.then(
-                            if (isDebuggable) {
-                                Modifier.pointerInput(Unit) {
-                                    detectTapGestures(
-                                        onLongPress = {
-                                            overrideStyle(
-                                                if (theme.style == ThemeStyle.MIUIX) {
-                                                    ThemeStyle.MATERIAL_EXPRESSIVE
-                                                } else {
-                                                    ThemeStyle.MIUIX
-                                                },
-                                            )
-                                        },
-                                    )
-                                }
-                            } else {
-                                Modifier
-                            },
-                        ),
+                        modifier = Modifier.semantics { heading() },
                         style = if (miuix) {
                             LocalAppSkinTokens.current.title2.copy(fontWeight = FontWeight.SemiBold)
                         } else {

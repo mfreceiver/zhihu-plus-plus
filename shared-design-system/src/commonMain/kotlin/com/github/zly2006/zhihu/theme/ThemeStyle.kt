@@ -29,9 +29,9 @@ enum class ThemeStyle(
     ;
 
     companion object {
-        val Default: ThemeStyle = MATERIAL_EXPRESSIVE
+        val Default: ThemeStyle = MIUIX
 
-        fun fromName(name: String?): ThemeStyle = entries.firstOrNull { it.name == name } ?: Default
+        fun fromName(name: String?): ThemeStyle = MIUIX
     }
 }
 

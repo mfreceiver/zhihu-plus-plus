@@ -38,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
@@ -218,8 +219,9 @@ fun ZhihuMain(
         while (paneState.detailOwnerEntryId?.let(navHost::containsEntry) == false && detailHost.back()) { }
         paneState.pruneDetailOwners()
     }
-    val router = remember(navHost, detailHost, paneState, panes, navigationCoordinator) {
-        ZhihuMainRouter(navHost, detailHost, paneState, panes, navigationCoordinator)
+    val routerScope = rememberCoroutineScope()
+    val router = remember(navHost, detailHost, paneState, panes, navigationCoordinator, routerScope) {
+        ZhihuMainRouter(navHost, detailHost, paneState, panes, navigationCoordinator, routerScope)
     }
 
     val isReadingPlayerExpanded = readingPlayerState.hasSession &&
