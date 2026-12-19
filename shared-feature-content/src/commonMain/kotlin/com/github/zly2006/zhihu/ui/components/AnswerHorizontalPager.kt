@@ -54,6 +54,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -63,6 +64,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.github.zly2006.zhihu.i18n.ContentStrings
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
@@ -74,19 +76,27 @@ import kotlin.math.roundToInt
  *
  * 主内容水平偏移，相邻回答的预览内容由调用方通过 [previousContent] / [nextContent] 提供，并从侧边露出。
  * 使用 tanh 阻尼、震动反馈、spring 回弹。
+ *
+ * 达到门槛并松手后正文停在偏移位置交给整页转场；切换最终没有发生时由 [onNavigatePrevious] /
+ * [onNavigateNext] 收到的回调把正文复位，未提交的手势由容器自己复位。
+ *
+ * @param onNavigatePrevious 发起切换到上一个回答；参数用于切换失败或被拒绝时复位正文。
+ * @param onNavigateNext 发起切换到下一个回答；参数用于切换失败或被拒绝时复位正文。
  */
 @Composable
 fun AnswerHorizontalOverscroll(
     canGoPrevious: Boolean,
     canGoNext: Boolean,
-    onNavigatePrevious: () -> Unit,
-    onNavigateNext: () -> Unit,
+    onNavigatePrevious: (onAborted: () -> Unit) -> Unit,
+    onNavigateNext: (onAborted: () -> Unit) -> Unit,
     previousContent: (@Composable () -> Unit)?,
     nextContent: (@Composable () -> Unit)?,
     answerSwitchSensitivity: Float = DEFAULT_ANSWER_SWITCH_SENSITIVITY,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val logicalSign = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
     val window = LocalWindowInfo.current
     val tokens = LocalAppSkinTokens.current
 
@@ -106,16 +116,20 @@ fun AnswerHorizontalOverscroll(
             .testTag("answer_horizontal_overscroll")
             .clipToBounds()
             .onSizeChanged { containerWidthPx = it.width.toFloat() }
-            .pointerInput(canGoPrevious, canGoNext, overscrollOffset, window.isWindowFocused) {
+            .pointerInput(canGoPrevious, canGoNext, overscrollOffset, window.isWindowFocused, logicalSign) {
                 if (!window.isWindowFocused) return@pointerInput
                 detectAnswerSwipe(
                     orientation = Orientation.Horizontal,
                     pass = PointerEventPass.Main,
-                    onDrag = { delta -> overscrollOffset.dragBy(delta, canGoPrevious, canGoNext) },
+                    // 转为逻辑 X：Modifier.offset 与转场均会随 RTL 镜像，避免拖拽选篇与视觉方向相反。
+                    onDrag = { delta -> overscrollOffset.dragBy(delta * logicalSign, canGoPrevious, canGoNext) },
                     onFinish = { released ->
-                        val offset = overscrollOffset.finish(released && window.isWindowFocused)
-                        if (offset > 0 && canGoPrevious) currentNavigatePrevious()
-                        if (offset < 0 && canGoNext) currentNavigateNext()
+                        // 只有该方向确有相邻回答才算提交，其余情况由 finish 当场复位。
+                        val offset = overscrollOffset.finish(released && window.isWindowFocused) { shift ->
+                            if (shift > 0f) canGoPrevious else canGoNext
+                        }
+                        if (offset > 0) currentNavigatePrevious { overscrollOffset.reboundToRest() }
+                        if (offset < 0) currentNavigateNext { overscrollOffset.reboundToRest() }
                     },
                 )
             },

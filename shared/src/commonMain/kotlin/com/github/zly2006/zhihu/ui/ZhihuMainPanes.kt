@@ -88,8 +88,7 @@ internal fun ZhihuMainDetailPane(
     selectedContentDestination: NavDestination?,
     navTransition: NavTransition,
     navEffects: NavDisplayEffects,
-    answerSwitchTransition: NavTransition = navTransition,
-    verticalSwitchEntryIds: Set<String> = emptySet(),
+    answerSwitchState: AnswerSwitchTransitionState? = null,
     swipeBack: NavSwipeDirection,
     reloadBottomBarPreferences: () -> Unit,
     blocklistSettingsNlpContent: @Composable (onNavigateBack: () -> Unit) -> Unit,
@@ -115,16 +114,15 @@ internal fun ZhihuMainDetailPane(
         AppNavDisplay(
             navHost = detailHost,
             modifier = paneModifier.clipToBounds().testTag("detail_pane"),
-            onBack = detailHost::onBack,
+            onBack = {
+                answerSwitchState?.flushPendingReplaced(detailHost)
+                detailHost.onBack()
+            },
             transition = navTransition,
             effects = if (layout.showDetailStackListDetail) navEffects.copy(enableCornerClip = false, dimAmount = 0f) else navEffects,
             interactiveEntryId = if (layout.showDetailStackListDetail) layout.stacks.detailListEntry?.id else null,
             entryTransition = { entry, base ->
-                val effectiveBase = if (entry.id in verticalSwitchEntryIds) {
-                    answerSwitchTransition
-                } else {
-                    base
-                }
+                val effectiveBase = answerSwitchState?.specFor(entry.id)?.toNavTransition() ?: base
                 if (layout.showDetailStackListDetail) {
                     val entryIndex = detailHost.pageEntries.indexOfFirst { it.id == entry.id }
                     val isRight = entryIndex < 0 || entryIndex >= layout.stacks.detailDetailStartIndex

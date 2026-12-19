@@ -92,6 +92,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.atanh
 import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.tanh
@@ -100,13 +101,19 @@ import kotlin.math.tanh
  * 上下 overscroll 切换回答容器。
  * 当内容滚动到顶部/底部边界后继续滑动，显示预览卡片并提供切换。
  * 预览卡片固定在正文视口边缘，正文移开时露出卡片；页面栏位不跟随位移。
+ *
+ * 达到门槛并松手后正文停在偏移位置交给整页转场；切换最终没有发生时由 [onNavigatePrevious] /
+ * [onNavigateNext] 收到的回调把正文复位，未提交的手势由容器自己复位。
+ *
+ * @param onNavigatePrevious 发起切换到上一个回答；参数用于切换失败或被拒绝时复位正文。
+ * @param onNavigateNext 发起切换到下一个回答；参数用于切换失败或被拒绝时复位正文。
  */
 @Composable
 fun AnswerVerticalOverscroll(
     previousAnswer: CachedAnswerContent?,
     nextAnswer: CachedAnswerContent?,
-    onNavigatePrevious: () -> Unit,
-    onNavigateNext: () -> Unit,
+    onNavigatePrevious: (onAborted: () -> Unit) -> Unit,
+    onNavigateNext: (onAborted: () -> Unit) -> Unit,
     isAtTop: () -> Boolean,
     isAtBottom: () -> Boolean,
     scrollState: ScrollState,
@@ -202,9 +209,12 @@ fun AnswerVerticalOverscroll(
                         nestedScrollConnection.touchDelta = 0f
                         val commit = released && window.isWindowFocused
                         nestedScrollConnection.consumeTouchFling = commit && !isContentNonScrollable && overscrollOffset.raw != 0f
-                        val offset = overscrollOffset.finish(commit)
-                        if (offset > 0 && currentCanGoPrevious) currentOnNavigatePrevious()
-                        if (offset < 0 && currentCanGoNext) currentOnNavigateNext()
+                        // 只有该方向确有相邻回答才算提交，其余情况由 finish 当场复位。
+                        val offset = overscrollOffset.finish(commit) { shift ->
+                            if (shift > 0f) currentCanGoPrevious else currentCanGoNext
+                        }
+                        if (offset > 0) currentOnNavigatePrevious { overscrollOffset.reboundToRest() }
+                        if (offset < 0) currentOnNavigateNext { overscrollOffset.reboundToRest() }
                     },
                 )
             },
@@ -463,6 +473,10 @@ internal class AnswerOverscrollState(
         rebound?.cancel()
         rebound = null
         val wasReady = isDragging && atThreshold
+        // 正文还在复位或停在已提交的偏移上时，从可见位置继续跟随手指，避免跳回零点。
+        if (raw == 0f && value != 0f) {
+            raw = maxPx * DAMPING_FACTOR * atanh((value / maxPx).coerceIn(-0.99f, 0.99f))
+        }
         raw += delta
         if ((raw > 0f && !previous) || (raw < 0f && !next)) raw = 0f
         isDragging = true
@@ -471,23 +485,43 @@ internal class AnswerOverscrollState(
         return true
     }
 
-    /** 返回非零位移仅代表确实释放且超出门槛，导航是否成功不影响复位。 */
-    fun finish(released: Boolean): Float {
+    /**
+     * 手势结束。[released] 为真实松手，[shouldCommit] 判断沿当前偏移的方向能否发起切换。
+     *
+     * 返回非零偏移表示已提交切换：正文停在原处交给整页转场，不再叠加回弹；调用方必须在切换失败、
+     * 被拒绝或最终没有换页时调用 [reboundToRest]。未松手、未达门槛或该方向不能切换时在此直接复位。
+     */
+    fun finish(released: Boolean, shouldCommit: (offset: Float) -> Boolean): Float {
         if (!isDragging) return 0f
         isDragging = false
         raw = 0f
         val offset = value
-        if (released && offset != 0f) {
-            rebound = scope.launch {
-                animate(
-                    offset,
-                    0f,
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-                ) { v, _ -> value = v }
-            }
-        } else {
-            value = 0f
+        if (released && abs(offset) >= thresholdPx && shouldCommit(offset)) return offset
+        reboundToRest(if (released) Spring.DampingRatioMediumBouncy else Spring.DampingRatioLowBouncy)
+        return 0f
+    }
+
+    /**
+     * 把正文平滑复位到原位；已在原位时不产生动画。
+     *
+     * [dampingRatio] 越小过冲越少。手势被取消或切换最终没有发生时从较大的偏移复位，默认取较低过冲，
+     * 避免正文越过原位、露出另一侧的预览。
+     */
+    fun reboundToRest(dampingRatio: Float = Spring.DampingRatioLowBouncy) {
+        // 手指仍按住时偏移由这次手势接管，复位留给手势结束处理，避免动画与拖动互相覆盖。
+        if (isDragging) return
+        rebound?.cancel()
+        val offset = value
+        if (offset == 0f) {
+            rebound = null
+            return
         }
-        return if (released && abs(offset) >= thresholdPx) offset else 0f
+        rebound = scope.launch {
+            animate(
+                offset,
+                0f,
+                animationSpec = spring(dampingRatio = dampingRatio, stiffness = Spring.StiffnessMedium),
+            ) { v, _ -> value = v }
+        }
     }
 }

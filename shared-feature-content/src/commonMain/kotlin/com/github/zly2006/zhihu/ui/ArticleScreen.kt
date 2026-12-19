@@ -78,6 +78,7 @@ import com.github.zly2006.zhihu.export.rememberArticleExportEnvironment
 import com.github.zly2006.zhihu.i18n.ContentStrings
 import com.github.zly2006.zhihu.markdown.LocalOnSegmentCommentsVisibleChange
 import com.github.zly2006.zhihu.markdown.rememberMarkdownSearchState
+import com.github.zly2006.zhihu.navigation.AnswerSwitchAxis
 import com.github.zly2006.zhihu.navigation.Article
 import com.github.zly2006.zhihu.navigation.ArticleType
 import com.github.zly2006.zhihu.navigation.LocalNavigator
@@ -263,9 +264,9 @@ fun ArticleScreen(
         scrollState = scrollState,
         enabled = pageTurnActive,
         maxScrollValue = effectiveScrollMaxValue,
-        onPageUpAtStart = (answerNavigationState::navigateToPrevious)
+        onPageUpAtStart = ({ answerNavigationState.navigateToPrevious() })
             .takeIf { article.type == ArticleType.Answer && preferences.pageTurnSwitchAnswer },
-        onPageDownAtEnd = (answerNavigationState::navigateToNext)
+        onPageDownAtEnd = ({ answerNavigationState.navigateToNext() })
             .takeIf { article.type == ArticleType.Answer && preferences.pageTurnSwitchAnswer },
         titleBarScrollState = if (isImmersiveMode) null else scrollBehavior,
         showFabInViewport = true,
@@ -393,12 +394,19 @@ fun ArticleScreen(
         fallback = rememberBottomBarAvoidingBringIntoViewSpec(obscuredBottomPx, obscuredTopPx),
     )
     AccountLaunchedEffect(article.type, article.id, viewModel, environment, answerNavigationState) {
+        val seededAuxiliary = if (!viewModel.hasLoaded || sharedData?.pendingNavigator != null) {
+            answerNavigationState.prepareArticle(environment)
+        } else {
+            false
+        }
+        // 缓存注入会补齐 hasLoaded，之后再判断是否仍需加载，已呈现缓存的页面不重复拉取详情。
         val needsLoad = !viewModel.hasLoaded || viewModel.loadError != null
-        if (!viewModel.hasLoaded || sharedData?.pendingNavigator != null) answerNavigationState.prepareArticle(environment)
         if (needsLoad) {
             viewModel.loadArticle(environment)
-            viewModel.loadCollections(environment)
-            viewModel.aigc.loadFlagStatus(environment)
+            if (!seededAuxiliary) {
+                viewModel.loadCollections(environment)
+                viewModel.aigc.loadFlagStatus(environment)
+            }
         }
     }
 
@@ -546,8 +554,12 @@ fun ArticleScreen(
                     AnswerVerticalOverscroll(
                         previousAnswer = nav?.previousAnswer?.takeIf { !showActionsMenu },
                         nextAnswer = nav?.nextAnswer?.takeIf { !showActionsMenu },
-                        onNavigatePrevious = answerNavigationState::navigateToPrevious,
-                        onNavigateNext = answerNavigationState::navigateToNext,
+                        onNavigatePrevious = { onAborted ->
+                            answerNavigationState.navigateToPrevious(AnswerSwitchAxis.Vertical, onAborted)
+                        },
+                        onNavigateNext = { onAborted ->
+                            answerNavigationState.navigateToNext(AnswerSwitchAxis.Vertical, onAborted)
+                        },
                         isAtTop = { scrollState.value == 0 },
                         isAtBottom = { scrollState.value >= effectiveScrollMaxValue },
                         scrollState = scrollState,
@@ -565,8 +577,12 @@ fun ArticleScreen(
                 AnswerHorizontalOverscroll(
                     canGoPrevious = nav?.previousAnswer != null,
                     canGoNext = nav?.nextAnswer != null,
-                    onNavigatePrevious = answerNavigationState::navigateToPrevious,
-                    onNavigateNext = answerNavigationState::navigateToNext,
+                    onNavigatePrevious = { onAborted ->
+                        answerNavigationState.navigateToPrevious(AnswerSwitchAxis.Horizontal, onAborted)
+                    },
+                    onNavigateNext = { onAborted ->
+                        answerNavigationState.navigateToNext(AnswerSwitchAxis.Horizontal, onAborted)
+                    },
                     previousContent = nav?.previousAnswer?.let { cached ->
                         { CachedAnswerPreview(cached, previous = true) }
                     },
@@ -643,7 +659,7 @@ fun ArticleScreen(
                             initiallyOnLeft = direction == LayoutDirection.Rtl,
                             shape = if (miuix) CircleShape else null,
                         ) {
-                            if (answerNavigationState.navigatingToNextAnswer) {
+                            if (answerNavigationState.isSwitchingAnswer) {
                                 AppSpinner(size = 30.dp)
                             } else {
                                 AppIcon(

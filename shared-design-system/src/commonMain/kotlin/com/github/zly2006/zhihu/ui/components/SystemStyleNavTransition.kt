@@ -31,10 +31,8 @@ import top.yukonga.miuix.kmp.nav.transition.navGraphicsTransition
 
 private const val HORIZONTAL_TRANSITION_MILLIS = 260
 private const val HORIZONTAL_COMMIT_MILLIS = 240
+private const val HORIZONTAL_CANCEL_MILLIS = 200
 private const val HORIZONTAL_PARALLAX_FACTOR = 0.2f
-
-private const val VERTICAL_TRANSITION_MILLIS = 260
-private const val VERTICAL_PARALLAX_FACTOR = 0.2f
 
 private fun GraphicsLayerScope.applyHorizontalSlide(scope: NavTransitionScope) {
     val depth = scope.relativeDepth
@@ -82,19 +80,21 @@ internal val SystemStyleNavTransition: NavTransition = navGraphicsTransition(
     motion = NavMotion(
         programmatic = NavSettleSpec.Tween(HORIZONTAL_TRANSITION_MILLIS, FastOutSlowInEasing),
         commit = NavSettleSpec.Tween(HORIZONTAL_COMMIT_MILLIS, FastOutSlowInEasing),
-        cancel = NavSettleSpec.Tween(200, FastOutSlowInEasing),
+        cancel = NavSettleSpec.Tween(HORIZONTAL_CANCEL_MILLIS, FastOutSlowInEasing),
     ),
     scrim = { 0f },
 ) { scope ->
     applyHorizontalSlide(scope)
 }
 
-/** 回答切换专用纯垂直滑动转场（无横向位移、无回弹）；返回与侧滑手势自动走纯水平滑动。 */
-internal val VerticalSlideNavTransition: NavTransition = navGraphicsTransition(
+private fun createAnswerSwitchTransition(
+    vertical: Boolean,
+    next: Boolean,
+): NavTransition = navGraphicsTransition(
     motion = NavMotion(
-        programmatic = NavSettleSpec.Tween(VERTICAL_TRANSITION_MILLIS, FastOutSlowInEasing),
+        programmatic = NavSettleSpec.Tween(ANSWER_SWITCH_TRANSITION_MILLIS, FastOutSlowInEasing),
         commit = NavSettleSpec.Tween(HORIZONTAL_COMMIT_MILLIS, FastOutSlowInEasing),
-        cancel = NavSettleSpec.Tween(200, FastOutSlowInEasing),
+        cancel = NavSettleSpec.Tween(HORIZONTAL_CANCEL_MILLIS, FastOutSlowInEasing),
     ),
     scrim = { 0f },
 ) { scope ->
@@ -107,15 +107,36 @@ internal val VerticalSlideNavTransition: NavTransition = navGraphicsTransition(
         alpha = 0f
         return@navGraphicsTransition
     }
-    val height = scope.layoutSize.height.toFloat()
     scaleX = 1f
     scaleY = 1f
-    translationX = 0f
     alpha = 1f
     clip = false
-    translationY = when {
-        depth > 0f -> -height * VERTICAL_PARALLAX_FACTOR * depth
-        depth < 0f -> -height * depth
-        else -> 0f
+    val sign = if (next) -1f else 1f
+    if (vertical) {
+        translationX = 0f
+        translationY = sign * scope.layoutSize.height.toFloat() * depth
+    } else {
+        val dir = if (scope.layoutDirection == LayoutDirection.Rtl) -1f else 1f
+        translationX = sign * dir * scope.layoutSize.width.toFloat() * depth
+        translationY = 0f
     }
 }
+
+private val VerticalNextAnswerSwitchTransition = createAnswerSwitchTransition(vertical = true, next = true)
+private val VerticalPreviousAnswerSwitchTransition = createAnswerSwitchTransition(vertical = true, next = false)
+private val HorizontalNextAnswerSwitchTransition = createAnswerSwitchTransition(vertical = false, next = true)
+private val HorizontalPreviousAnswerSwitchTransition = createAnswerSwitchTransition(vertical = false, next = false)
+
+/** 按轴向与方向返回缓存的回答切换无缝翻页转场；手势与返回统一回退纯水平滑动。 */
+internal fun answerSwitchNavTransition(
+    vertical: Boolean = true,
+    next: Boolean = true,
+): NavTransition = when {
+    vertical && next -> VerticalNextAnswerSwitchTransition
+    vertical -> VerticalPreviousAnswerSwitchTransition
+    next -> HorizontalNextAnswerSwitchTransition
+    else -> HorizontalPreviousAnswerSwitchTransition
+}
+
+/** 回答切换默认垂直下一篇转场；返回与侧滑手势自动走纯水平滑动。 */
+internal val VerticalSlideNavTransition: NavTransition = VerticalNextAnswerSwitchTransition

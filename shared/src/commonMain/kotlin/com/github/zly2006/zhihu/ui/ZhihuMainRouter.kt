@@ -17,19 +17,138 @@
 
 package com.github.zly2006.zhihu.ui
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateMapOf
+import com.github.zly2006.zhihu.navigation.AnswerSwitchAxis
+import com.github.zly2006.zhihu.navigation.AnswerSwitchDirection
 import com.github.zly2006.zhihu.navigation.Article
+import com.github.zly2006.zhihu.navigation.ArticleType
 import com.github.zly2006.zhihu.navigation.NavDestination
 import com.github.zly2006.zhihu.navigation.Question
 import com.github.zly2006.zhihu.navigation.Video
 import com.github.zly2006.zhihu.navigation.isDetailPaneDestination
 import com.github.zly2006.zhihu.navigation.readingDestinationOrNull
+import com.github.zly2006.zhihu.ui.components.ANSWER_SWITCH_TRANSITION_MILLIS
+import com.github.zly2006.zhihu.ui.components.appAnswerSwitchTransition
 import com.github.zly2006.zhihu.ui.navigation.AppNavHost
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.nav.transition.NavTransition
+
+private const val ANSWER_SWITCH_CLEANUP_BUFFER_MILLIS = 60L
+private const val ANSWER_SWITCH_CLEANUP_DELAY_MILLIS =
+    ANSWER_SWITCH_TRANSITION_MILLIS + ANSWER_SWITCH_CLEANUP_BUFFER_MILLIS
+
+/** 单次回答切换的转场规格，按访问条目 ID 跨 Router 重建保留。 */
+internal data class AnswerSwitchSpec(
+    /** 切换方向：上一篇或下一篇。 */
+    val direction: AnswerSwitchDirection,
+    /** 切换轴向：垂直或水平。 */
+    val axis: AnswerSwitchAxis,
+    /** 所属切换事务序号，避免旧延迟任务误删新事务标记。 */
+    val transactionId: Long,
+)
+
+internal fun AnswerSwitchSpec.toNavTransition(): NavTransition =
+    appAnswerSwitchTransition(
+        vertical = axis == AnswerSwitchAxis.Vertical,
+        next = direction == AnswerSwitchDirection.Next,
+    )
+
+/**
+ * 脱离分栏布局重建的回答切换转场与待清理栈状态。
+ * 持有每个导航宿主的待清理旧条目集合与延迟任务，保证快速连滑与任意时刻返回都一致。
+ */
+internal class AnswerSwitchTransitionState(
+    private val coroutineScope: CoroutineScope,
+) {
+    private class HostCleanupState {
+        val pendingReplacedIds = LinkedHashSet<String>()
+        val activeSpecIds = LinkedHashSet<String>()
+        var cleanupJob: Job? = null
+    }
+
+    private val specs = mutableStateMapOf<String, AnswerSwitchSpec>()
+    private val cleanupByHost = mutableMapOf<AppNavHost, HostCleanupState>()
+    private var nextTransactionId: Long = 0L
+
+    private fun hostState(host: AppNavHost): HostCleanupState =
+        cleanupByHost.getOrPut(host) { HostCleanupState() }
+
+    fun specFor(entryId: String): AnswerSwitchSpec? = specs[entryId]
+
+    /** 立即取消延迟任务并静默移除指定宿主上已非栈顶/根页的待清理旧条目，同时清空其转场规格。 */
+    fun flushPendingReplaced(host: AppNavHost) {
+        val state = cleanupByHost[host] ?: return
+        state.cleanupJob?.cancel()
+        state.cleanupJob = null
+        if (state.pendingReplacedIds.isNotEmpty()) {
+            val ids = state.pendingReplacedIds.toList()
+            state.pendingReplacedIds.clear()
+            for (id in ids) {
+                host.removeReplacedEntry(id)
+            }
+        }
+        if (state.activeSpecIds.isNotEmpty()) {
+            val specIds = state.activeSpecIds.toList()
+            state.activeSpecIds.clear()
+            for (id in specIds) {
+                specs.remove(id)
+            }
+        }
+    }
+
+    /** 执行回答切换：先清理历史残留，再打开目标并登记对齐转场时长的延迟清理。 */
+    fun performSwitch(
+        host: AppNavHost,
+        previous: String,
+        direction: AnswerSwitchDirection,
+        axis: AnswerSwitchAxis,
+        openReplacement: () -> Unit,
+        onReplaced: (previousId: String, replacementId: String) -> Unit = { _, _ -> },
+    ) {
+        flushPendingReplaced(host)
+        val state = hostState(host)
+        val transactionId = ++nextTransactionId
+        val spec = AnswerSwitchSpec(
+            direction = direction,
+            axis = axis,
+            transactionId = transactionId,
+        )
+        specs[previous] = spec
+        state.activeSpecIds.add(previous)
+        try {
+            openReplacement()
+        } finally {
+            val replacement = host.topEntryId
+            if (replacement != null && replacement != previous) {
+                specs[replacement] = spec
+                state.activeSpecIds.add(replacement)
+                state.pendingReplacedIds.add(previous)
+                state.cleanupJob = coroutineScope.launch {
+                    delay(ANSWER_SWITCH_CLEANUP_DELAY_MILLIS)
+                    if (state.pendingReplacedIds.remove(previous)) {
+                        host.removeReplacedEntry(previous)
+                    }
+                    if (specs[previous]?.transactionId == transactionId) {
+                        specs.remove(previous)
+                        state.activeSpecIds.remove(previous)
+                    }
+                    if (specs[replacement]?.transactionId == transactionId) {
+                        specs.remove(replacement)
+                        state.activeSpecIds.remove(replacement)
+                    }
+                    state.cleanupJob = null
+                }
+                onReplaced(previous, replacement)
+            } else if (specs[previous]?.transactionId == transactionId) {
+                specs.remove(previous)
+                state.activeSpecIds.remove(previous)
+            }
+        }
+    }
+}
 
 /**
  * 主栈与详情栏之间的路由：决定一个目的地进主栈还是进详情栏，以及打开前要不要先退栈。
@@ -41,11 +160,8 @@ internal class ZhihuMainRouter(
     private val paneState: ZhihuMainPaneState,
     private val layout: ZhihuMainPaneLayout,
     private val navigationCoordinator: ZhihuMainNavigationCoordinator,
-    private val coroutineScope: CoroutineScope? = null,
+    private val answerSwitchState: AnswerSwitchTransitionState,
 ) {
-    /** 正在进行回答间纯垂直切换的条目 ID；完成后清空，不影响后续返回时间线的水平转场。 */
-    var verticalSwitchEntryIds: Set<String> by mutableStateOf(emptySet())
-        private set
     /** 打开到详情栈，并记下此刻的主栈顶；两栈按这份记录还原打开顺序。 */
     fun openListDetail(destination: NavDestination) {
         val owner = navHost.topEntryId
@@ -54,25 +170,67 @@ internal class ZhihuMainRouter(
         if (detailHost.topEntryId != previousDetailTop) paneState.detailOwnerEntryId = owner
     }
 
-    fun replaceFromMainPane(destination: NavDestination) {
+    /** 主栈返回前先清理待移除的旧回答条目，保证返回目标稳定。 */
+    fun backFromMainPane(): Boolean {
+        answerSwitchState.flushPendingReplaced(navHost)
+        return navHost.back()
+    }
+
+    /** 详情栈返回前先清理待移除的旧回答条目，保证返回目标稳定。 */
+    fun backFromDetailPane(): Boolean {
+        answerSwitchState.flushPendingReplaced(detailHost)
+        return detailHost.back()
+    }
+
+    private fun isAnswerEntry(host: AppNavHost): Boolean {
+        val top = host.top
+        return top is Article && top.type == ArticleType.Answer
+    }
+
+    /** 主栈回答间切换专用入口：仅在源与目标均为 Answer 时启用方向性连续转场。 */
+    fun switchAnswerFromMainPane(
+        destination: NavDestination,
+        direction: AnswerSwitchDirection,
+        axis: AnswerSwitchAxis,
+    ) {
         val previous = navHost.topEntryId
-        if (destination is Article && previous != null && coroutineScope != null) {
-            verticalSwitchEntryIds = verticalSwitchEntryIds + previous
-            navigationCoordinator.navigate(destination, targetHost = navHost)
-            val replacement = navHost.topEntryId
-            if (replacement != null && previous != replacement) {
-                verticalSwitchEntryIds = verticalSwitchEntryIds + replacement
-                paneState.replaceDetailOwner(previous, replacement)
-                coroutineScope.launch {
-                    delay(450L)
-                    navHost.removeReplacedEntry(previous)
-                    verticalSwitchEntryIds = verticalSwitchEntryIds - previous
-                }
-            } else {
-                verticalSwitchEntryIds = verticalSwitchEntryIds - previous
-            }
+        if (isAnswerEntry(navHost) && destination is Article && destination.type == ArticleType.Answer && previous != null) {
+            answerSwitchState.performSwitch(
+                host = navHost,
+                previous = previous,
+                direction = direction,
+                axis = axis,
+                openReplacement = { navigationCoordinator.navigate(destination, targetHost = navHost) },
+                onReplaced = { oldId, newId -> paneState.replaceDetailOwner(oldId, newId) },
+            )
             return
         }
+        replaceFromMainPane(destination)
+    }
+
+    /** 详情栈回答间切换专用入口：仅在源与目标均为 Answer 时启用方向性连续转场。 */
+    fun switchAnswerFromDetailPane(
+        destination: NavDestination,
+        direction: AnswerSwitchDirection,
+        axis: AnswerSwitchAxis,
+    ) {
+        val previous = detailHost.topEntryId
+        if (isAnswerEntry(detailHost) && destination is Article && destination.type == ArticleType.Answer && previous != null) {
+            answerSwitchState.performSwitch(
+                host = detailHost,
+                previous = previous,
+                direction = direction,
+                axis = axis,
+                openReplacement = { openListDetail(destination) },
+            )
+            return
+        }
+        replaceFromDetailPane(destination)
+    }
+
+    fun replaceFromMainPane(destination: NavDestination) {
+        answerSwitchState.flushPendingReplaced(navHost)
+        val previous = navHost.topEntryId
         navHost.back()
         navigationCoordinator.navigate(destination, targetHost = navHost)
         val replacement = navHost.topEntryId
@@ -82,23 +240,7 @@ internal class ZhihuMainRouter(
     }
 
     fun replaceFromDetailPane(destination: NavDestination) {
-        val previous = detailHost.topEntryId
-        if (destination is Article && previous != null && coroutineScope != null) {
-            verticalSwitchEntryIds = verticalSwitchEntryIds + previous
-            openListDetail(destination)
-            val replacement = detailHost.topEntryId
-            if (replacement != null && previous != replacement) {
-                verticalSwitchEntryIds = verticalSwitchEntryIds + replacement
-                coroutineScope.launch {
-                    delay(450L)
-                    detailHost.removeReplacedEntry(previous)
-                    verticalSwitchEntryIds = verticalSwitchEntryIds - previous
-                }
-            } else {
-                verticalSwitchEntryIds = verticalSwitchEntryIds - previous
-            }
-            return
-        }
+        answerSwitchState.flushPendingReplaced(detailHost)
         detailHost.back()
         openListDetail(destination)
     }
@@ -110,7 +252,7 @@ internal class ZhihuMainRouter(
         if (onlyIfReading && current == null) return
         if (current == destination) {
             // 手动点当前朗读项时揭开窄屏的问题覆盖页。自动跟读和分栏不改变问题栈。
-            if (!onlyIfReading && panes.hasMainReadingListContext && !panes.isLargeLandscape) detailHost.back()
+            if (!onlyIfReading && panes.hasMainReadingListContext && !panes.isLargeLandscape) backFromDetailPane()
             return
         }
         if (destination is Question && current?.isDetailPaneDestination() == true) {
@@ -138,19 +280,43 @@ internal class ZhihuMainRouter(
         val current = currentLayout()
         val opensInDetailHost = (destination is Question && current.stacks.currentDestination?.isDetailPaneDestination() == true) ||
             (current.useSecondaryContentNavigation && destination.opensInDetailPane())
-        if (opensInDetailHost) openListDetail(destination) else navigationCoordinator.navigate(destination, targetHost = navHost)
+        if (opensInDetailHost) {
+            answerSwitchState.flushPendingReplaced(detailHost)
+            openListDetail(destination)
+        } else {
+            answerSwitchState.flushPendingReplaced(navHost)
+            navigationCoordinator.navigate(destination, targetHost = navHost)
+        }
     }
 
     /** 详情栏里的页面发起的导航。 */
     fun navigateFromDetailPane(destination: NavDestination) {
         val current = currentLayout()
         when {
-            !current.isLargeLandscape || current.showDetailStackListDetail -> openListDetail(destination)
-            current.hasMainReadingListContext && destination.isDetailPaneDestination() -> navigationCoordinator.navigate(destination, targetHost = navHost)
-            destination is Question && current.hasMainReadingListContext -> openListDetail(destination)
-            destination is Video && current.hasMainReadingListContext -> navigationCoordinator.navigate(destination, targetHost = navHost)
-            destination is Video || destination.opensInDetailPane() -> openListDetail(destination)
-            else -> navigationCoordinator.navigate(destination, targetHost = navHost)
+            !current.isLargeLandscape || current.showDetailStackListDetail -> {
+                answerSwitchState.flushPendingReplaced(detailHost)
+                openListDetail(destination)
+            }
+            current.hasMainReadingListContext && destination.isDetailPaneDestination() -> {
+                answerSwitchState.flushPendingReplaced(navHost)
+                navigationCoordinator.navigate(destination, targetHost = navHost)
+            }
+            destination is Question && current.hasMainReadingListContext -> {
+                answerSwitchState.flushPendingReplaced(detailHost)
+                openListDetail(destination)
+            }
+            destination is Video && current.hasMainReadingListContext -> {
+                answerSwitchState.flushPendingReplaced(navHost)
+                navigationCoordinator.navigate(destination, targetHost = navHost)
+            }
+            destination is Video || destination.opensInDetailPane() -> {
+                answerSwitchState.flushPendingReplaced(detailHost)
+                openListDetail(destination)
+            }
+            else -> {
+                answerSwitchState.flushPendingReplaced(navHost)
+                navigationCoordinator.navigate(destination, targetHost = navHost)
+            }
         }
     }
 }

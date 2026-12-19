@@ -351,6 +351,7 @@ class ArticleViewModel(
             segmentInfos = cached.segmentInfos
         }
         voteUpCount = cached.voteUpCount
+        votersTotal = cached.voteUpCount
         commentCount = cached.commentCount
         createdAt = cached.createdAt
         updatedAt = cached.updatedAt
@@ -358,6 +359,11 @@ class ArticleViewModel(
         endorsements = cached.endorsements
         hasLoaded = httpClient == null || cached.exportSourceContent != null || cached.content.isNotBlank()
         if (hasLoaded) previewHtml = null
+    }
+
+    /** 缓存注入路径已完成回答导航登记与预取时调用，避免后续手动刷新重复附着。 */
+    fun markAnswerNavigationAttached() {
+        answerNavigationAttached = true
     }
 
     val isFavorited: Boolean

@@ -83,7 +83,6 @@ import com.github.zly2006.zhihu.ui.components.LocalAppGlassEnabled
 import com.github.zly2006.zhihu.ui.components.LocalAppOverlayBlurController
 import com.github.zly2006.zhihu.ui.components.LocalNavHostLifecycleOwner
 import com.github.zly2006.zhihu.ui.components.appNavSwipeDismiss
-import com.github.zly2006.zhihu.ui.components.appAnswerSwitchTransition
 import com.github.zly2006.zhihu.ui.components.appNavTransition
 import com.github.zly2006.zhihu.ui.components.resolvePageTransitionPreset
 import com.github.zly2006.zhihu.ui.navigation.AppNavDisplay
@@ -144,7 +143,6 @@ fun ZhihuMain(
         getBoolean(APP_BLUR_PREFERENCE_KEY, false)
     }
     val navTransition = appNavTransition()
-    val answerSwitchTransition = appAnswerSwitchTransition()
     val navEffects = navDisplayEffects(aospStyle = false)
     val overlayBlurController = remember { AppOverlayBlurController() }
     val overlayBlurRadius by animateDpAsState(
@@ -214,8 +212,11 @@ fun ZhihuMain(
         paneState.pruneDetailOwners()
     }
     val routerScope = rememberCoroutineScope()
-    val router = remember(navHost, detailHost, paneState, panes, navigationCoordinator, routerScope) {
-        ZhihuMainRouter(navHost, detailHost, paneState, panes, navigationCoordinator, routerScope)
+    val answerSwitchState = remember(navHost, detailHost, routerScope) {
+        AnswerSwitchTransitionState(routerScope)
+    }
+    val router = remember(navHost, detailHost, paneState, panes, navigationCoordinator, answerSwitchState) {
+        ZhihuMainRouter(navHost, detailHost, paneState, panes, navigationCoordinator, answerSwitchState)
     }
 
     val isReadingPlayerExpanded = readingPlayerState.hasSession &&
@@ -262,8 +263,9 @@ fun ZhihuMain(
 
     val mainPaneNavigator = Navigator(
         onNavigate = navigateWithWebPageOpener(openWebPage, router::navigateFromMainPane),
-        onNavigateBack = navHost::back,
+        onNavigateBack = { router.backFromMainPane() },
         onReplace = router::replaceFromMainPane,
+        onSwitchAnswer = router::switchAnswerFromMainPane,
     )
 
     val platformUriHandler = LocalUriHandler.current
@@ -341,16 +343,12 @@ fun ZhihuMain(
                                             readingUi.isExpandedByUser = false
                                         }
                                     },
-                                    onBack = navHost::onBack,
+                                    onBack = { router.backFromMainPane() },
                                     transition = navTransition,
                                     effects = if (panes.isLargeLandscape) navEffects.copy(enableCornerClip = false, dimAmount = 0f) else navEffects,
                                     interactiveEntryId = if (panes.showMainStackListDetail && currentDestination != Login) stacks.mainListEntry?.id else null,
                                     entryTransition = { entry, base ->
-                                        val effectiveBase = if (entry.id in router.verticalSwitchEntryIds) {
-                                            answerSwitchTransition
-                                        } else {
-                                            base
-                                        }
+                                        val effectiveBase = answerSwitchState.specFor(entry.id)?.toNavTransition() ?: base
                                         if (panes.isLargeLandscape) {
                                             val entryIndex = navHost.pageEntries.indexOfFirst { it.id == entry.id }
                                             val isRight = entry.destination != Login &&
@@ -460,14 +458,14 @@ fun ZhihuMain(
                                     detailHost = detailHost,
                                     navigator = Navigator(
                                         onNavigate = navigateWithWebPageOpener(openWebPage, router::navigateFromDetailPane),
-                                        onNavigateBack = detailHost::back,
+                                        onNavigateBack = { router.backFromDetailPane() },
                                         onReplace = router::replaceFromDetailPane,
+                                        onSwitchAnswer = router::switchAnswerFromDetailPane,
                                     ),
                                     selectedContentDestination = panes.selectedContentDestination,
                                     navTransition = navTransition,
                                     navEffects = navEffects,
-                                    answerSwitchTransition = answerSwitchTransition,
-                                    verticalSwitchEntryIds = router.verticalSwitchEntryIds,
+                                    answerSwitchState = answerSwitchState,
                                     swipeBack = swipeBack,
                                     reloadBottomBarPreferences = reloadBottomBarPreferences,
                                     blocklistSettingsNlpContent = blocklistSettingsNlpContent,

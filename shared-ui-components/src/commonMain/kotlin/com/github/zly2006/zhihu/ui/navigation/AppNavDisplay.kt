@@ -44,6 +44,7 @@ import com.github.zly2006.zhihu.ui.components.appNavTransition
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
+import top.yukonga.miuix.kmp.nav.transition.NavMotion
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
@@ -197,39 +198,78 @@ fun AppNavDisplay(
     }
 
     @Composable
-    fun scoped(base: NavTransition): NavTransition = if (entryTransition == null) {
+    fun scoped(
+        base: NavTransition,
+        matchesEntry: (AppNavEntry) -> Boolean = { true },
+    ): NavTransition = if (entryTransition == null) {
         base
     } else {
-        remember(base, entryTransition, activeEntryId) {
+        remember(base, entryTransition, activeEntryId, matchesEntry) {
             object : NavTransition by base {
+                private fun resolveTransition(entry: AppNavEntry?): NavTransition =
+                    if (entry == null) base else entryTransition(entry, base)
+
+                private fun resolveTopMatchingEntry(): AppNavEntry? =
+                    navHost.entries.asReversed()
+                        .asSequence()
+                        .map { it as AppNavEntry }
+                        .firstOrNull(matchesEntry)
+
+                private fun resolveEntry(scope: NavTransitionScope): AppNavEntry? {
+                    /** 尺寸变化或退场重建 scope 后，同一层仍须读取原条目的实时深度。 */
+                    scopedEntries[scope]?.let { return it }
+                    scopedEntries.entries
+                        .singleOrNull { it.key.relativeDepth == scope.relativeDepth }
+                        ?.value
+                        ?.takeIf(matchesEntry)
+                        ?.let { return it }
+                    val entries = navHost.entries
+                    if (entries.isEmpty()) return null
+                    if (scope.relativeDepth < 0f) return resolveTopMatchingEntry()
+                    /** 首次组合 DisposableEffect 尚未注册时，按未登记条目回退匹配，避免首帧错向。 */
+                    val registeredIds = scopedEntries.values.mapTo(HashSet()) { it.id }
+                    return entries.asReversed()
+                        .asSequence()
+                        .map { it as AppNavEntry }
+                        .firstOrNull { it.id !in registeredIds && matchesEntry(it) }
+                }
+
+                override val motion: NavMotion
+                    get() = resolveTransition(resolveTopMatchingEntry()).motion
+
+                override fun scrimFraction(scope: NavTransitionScope): Float =
+                    resolveTransition(resolveEntry(scope)).scrimFraction(scope)
+
                 override val opaqueDepth: Float
-                    get() = if (activeEntryId == null) {
-                        base.opaqueDepth
-                    } else {
-                        maxOf(
-                            base.opaqueDepth,
-                            scopedEntries.entries
-                                .firstOrNull { it.value.id == activeEntryId }
-                                ?.key
-                                ?.relativeDepth
-                                ?: (navHost.pageEntries.count() - navHost.pageEntries.indexOfFirst { it.id == activeEntryId } - 1).coerceAtLeast(1).toFloat(),
-                        )
+                    get() {
+                        val entryOpaqueDepth = resolveTransition(resolveTopMatchingEntry()).opaqueDepth
+                        return if (activeEntryId == null) {
+                            entryOpaqueDepth
+                        } else {
+                            maxOf(
+                                entryOpaqueDepth,
+                                scopedEntries.entries
+                                    .firstOrNull { it.value.id == activeEntryId }
+                                    ?.key
+                                    ?.relativeDepth
+                                    ?: (navHost.pageEntries.count() - navHost.pageEntries.indexOfFirst { it.id == activeEntryId } - 1).coerceAtLeast(1).toFloat(),
+                            )
+                        }
                     }
 
                 override fun Modifier.transformEntry(scope: NavTransitionScope): Modifier {
-                    /** 尺寸变化或退场重建 scope 后，同一层仍须读取原条目的实时深度。 */
-                    val entry = scopedEntries[scope] ?: scopedEntries.entries
-                        .singleOrNull { it.key.relativeDepth == scope.relativeDepth }
-                        ?.value
-                    val applied = if (entry == null) base else entryTransition(entry, base)
+                    val applied = resolveTransition(resolveEntry(scope))
                     return with(applied) { transformEntry(scope) }
                 }
             }
         }
     }
-    val hostTransition = scoped(transition)
-    val readingTransition = scoped(reading?.transition ?: transition)
-    val searchingTransition = scoped(searching?.transition ?: transition)
+    val hostMatcher = remember { { _: AppNavEntry -> true } }
+    val readingMatcher = remember { { entry: AppNavEntry -> entry is AppNavEntry.Reading } }
+    val searchingMatcher = remember { { entry: AppNavEntry -> entry is AppNavEntry.Searching } }
+    val hostTransition = scoped(transition, hostMatcher)
+    val readingTransition = scoped(reading?.transition ?: transition, readingMatcher)
+    val searchingTransition = scoped(searching?.transition ?: transition, searchingMatcher)
     NavDisplay(
         backStack = navHost.entries,
         modifier = modifier,

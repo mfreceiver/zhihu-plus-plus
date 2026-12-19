@@ -54,6 +54,12 @@ data class AnswerNavigatorPage<T>(
     val nextUrl: String,
 )
 
+/** 下一个回答的切换目标；[cached] 为已预取的正文，目标来自尚未预取的队列时为 null。 */
+data class NextAnswerResult(
+    val article: Article,
+    val cached: CachedAnswerContent?,
+)
+
 fun <T> answerNavigatorPageFromJson(
     response: JsonObject,
     decodeItems: (JsonElement) -> List<T>,
@@ -183,6 +189,14 @@ abstract class AnswerNavigator(
             nextAnswerContent
         }
 
+    /** 历史中紧邻当前回答的前一条，只读取不移动位置。 */
+    val historyPreviousAnswer: CachedAnswerContent?
+        get() = answerHistory.getOrNull(currentAnswerIndex - 1)
+
+    /** 历史中紧邻当前回答的后一条，只读取不移动位置。 */
+    val historyNextAnswer: CachedAnswerContent?
+        get() = answerHistory.getOrNull(currentAnswerIndex + 1)
+
     /** 将当前回答推入历史，截断前向分支。 */
     fun pushAnswer(cached: CachedAnswerContent) {
         val articleId = cached.article.id
@@ -229,10 +243,33 @@ abstract class AnswerNavigator(
     var previousAnswerContent: CachedAnswerContent? by mutableStateOf(null)
 
     /**
-     * 用户触发"下一个回答"时调用。返回导航目标 [Article]，
-     * 若已无更多回答则返回 null。
+     * 持锁准备下一目标并交由 [trySwitch] 同步发起换页；仅在换页成功后执行 [beforeCommit] 与队列消费，
+     * 避免锁释放窗口内队列变化或目标页提前写回历史。
      */
-    abstract suspend fun loadNext(): Article?
+    suspend fun loadAndSwitchNext(
+        beforeCommit: () -> Unit,
+        trySwitch: (NextAnswerResult) -> Boolean,
+        didSwitch: () -> Boolean = { false },
+    ): Boolean = queueMutex.withLock {
+        ensureOwnerActive()
+        val target = peekNextResultLocked() ?: return@withLock false
+        var switched = false
+        try {
+            switched = trySwitch(target)
+        } finally {
+            if (switched || didSwitch()) {
+                beforeCommit()
+                consumeNextLocked(target)
+            }
+        }
+        switched
+    }
+
+    /** 持锁调用：返回下一目标及其预取正文，不提前出队。 */
+    protected abstract suspend fun peekNextResultLocked(): NextAnswerResult?
+
+    /** 持锁调用：宿主确认切换到 [result] 后消费对应预取缓存与队列头。 */
+    protected abstract fun consumeNextLocked(result: NextAnswerResult)
 
     /**
      * 在后台预取下一个回答的内容，填充 [nextAnswerContent]。
@@ -247,15 +284,35 @@ abstract class AnswerNavigator(
         previousAnswerContent = loadCandidate(candidate)
     }
 
-    suspend fun loadPrevious(): CachedAnswerContent? = queueMutex.withLock {
+    /**
+     * 持锁加载上一候选并交由 [trySwitch] 同步发起换页；仅在换页成功后执行 [beforeCommit]、
+     * 消费候选并插入历史开头，避免锁释放窗口内插队或目标页提前截断历史。
+     */
+    suspend fun loadAndSwitchPrevious(
+        beforeCommit: () -> Unit,
+        trySwitch: (CachedAnswerContent) -> Boolean,
+        didSwitch: () -> Boolean = { false },
+    ): Boolean = queueMutex.withLock {
         ensureOwnerActive()
-        val candidate = previousCandidate() ?: return@withLock null
+        val candidate = previousCandidate() ?: return@withLock false
         val cached = previousAnswerContent ?: loadCandidate(candidate)
         ensureOwnerActive()
-        if (cached == null) return@withLock null
-        previousAnswerContent = null
-        consumePrevious()
-        insertPrevious(cached)
+        if (cached == null) return@withLock false
+        if (previousAnswerContent == null) previousAnswerContent = cached
+        var switched = false
+        try {
+            switched = trySwitch(cached)
+        } finally {
+            if (switched || didSwitch()) {
+                beforeCommit()
+                if (previousAnswerContent?.article?.id == cached.article.id) {
+                    previousAnswerContent = null
+                }
+                consumePrevious()
+                insertPrevious(cached)
+            }
+        }
+        switched
     }
 
     protected suspend fun loadCandidate(article: Article): CachedAnswerContent? = try {
@@ -279,7 +336,7 @@ abstract class AnswerNavigator(
     /**
      * 返回当前导航位置之后的回答，不消费切换队列。
      *
-     * 实现可以在快照前补充来源队列，但必须保持之后 [loadNext] 的顺序不变。已经访问过、
+     * 实现可以在快照前补充来源队列，但必须保持之后 [loadAndSwitchNext] 的顺序不变。已经访问过、
      * 但由当前位置返回后又成为前向历史的回答必须排在来源队列之前。
      */
     open suspend fun remainingAnswersSnapshot(
@@ -298,7 +355,7 @@ abstract class AnswerNavigator(
     }
 
     /**
-     * 将 [cached] 插入 history 开头并返回，供 [loadPrevious] 实现共用。
+     * 将 [cached] 插入 history 开头并返回，供 [loadAndSwitchPrevious] 实现共用。
      * 插入到索引 0 后，[currentAnswerIndex] 仍为 0，恰好指向新条目。
      */
     protected fun insertPrevious(cached: CachedAnswerContent): CachedAnswerContent {
@@ -460,17 +517,20 @@ class QuestionAnswerNavigator(
         }
     }
 
-    override suspend fun loadNext(): Article? = queueMutex.withLock {
-        ensureOwnerActive()
-        val prefetched = nextAnswerContent
-        if (prefetched != null) {
-            nextAnswerContent = null
-            destinations.removeFirstOrNull()
-            return@withLock prefetched.article
-        }
+    override suspend fun peekNextResultLocked(): NextAnswerResult? {
+        nextAnswerContent?.let { return NextAnswerResult(it.article, it) }
         ensureDestinationsLocked(-1L, 1)
         ensureOwnerActive()
-        destinations.removeFirstOrNull()
+        return destinations.firstOrNull()?.let { NextAnswerResult(it, null) }
+    }
+
+    override fun consumeNextLocked(result: NextAnswerResult) {
+        if (nextAnswerContent?.article?.id == result.article.id) {
+            nextAnswerContent = null
+        }
+        if (destinations.firstOrNull()?.id == result.article.id) {
+            destinations.removeFirstOrNull()
+        }
     }
 
     override suspend fun prefetchNext(currentArticleId: Long) = queueMutex.withLock {
@@ -583,22 +643,23 @@ class CollectionAnswerNavigator(
         nextAnswerContent = loadCandidate(article)
     }
 
-    override suspend fun loadNext(): Article? = queueMutex.withLock {
-        ensureOwnerActive()
-        val cached = nextAnswerContent
-        if (cached != null) {
-            nextAnswerContent = null
-            prefetchedArticle = null
-            return@withLock cached.article
-        }
-        val prefetched = prefetchedArticle
-        if (prefetched != null) {
-            prefetchedArticle = null
-            return@withLock prefetched
-        }
+    override suspend fun peekNextResultLocked(): NextAnswerResult? {
+        nextAnswerContent?.let { return NextAnswerResult(it.article, it) }
+        prefetchedArticle?.let { return NextAnswerResult(it, null) }
         ensureQueueLocked(1)
         ensureOwnerActive()
-        queue.removeFirstOrNull()
+        return queue.firstOrNull()?.let { NextAnswerResult(it, null) }
+    }
+
+    override fun consumeNextLocked(result: NextAnswerResult) {
+        if (nextAnswerContent?.article?.id == result.article.id) {
+            nextAnswerContent = null
+        }
+        if (prefetchedArticle?.id == result.article.id) {
+            prefetchedArticle = null
+        } else if (queue.firstOrNull()?.id == result.article.id) {
+            queue.removeFirstOrNull()
+        }
     }
 }
 
@@ -701,25 +762,26 @@ class PaginationInfoNavigator(
         }
     }
 
-    override suspend fun loadNext(): Article? = queueMutex.withLock {
-        ensureOwnerActive()
-        val prefetched = nextAnswerContent
-        if (prefetched != null) {
-            nextAnswerContent = null
-            // prefetchNext 使用 firstOrNull() 不弹出队列，此处消费时统一弹出
-            val dequeued = nextQueue.removeFirstOrNull()
-            if (dequeued != null && dequeued != prefetched.article.id) {
-                AppLog.w(
-                    "PaginationInfoNavigator",
-                    "Queue head $dequeued != prefetched ${prefetched.article.id}, possible state mismatch",
-                )
-            }
-            return@withLock prefetched.article
-        }
+    override suspend fun peekNextResultLocked(): NextAnswerResult? {
+        nextAnswerContent?.let { return NextAnswerResult(it.article, it) }
         ensureNextQueueLocked(1)
         ensureOwnerActive()
-        val id = nextQueue.removeFirstOrNull() ?: return@withLock null
-        Article(id = id, type = ArticleType.Answer)
+        return nextQueue.firstOrNull()?.let { NextAnswerResult(Article(id = it, type = ArticleType.Answer), null) }
+    }
+
+    override fun consumeNextLocked(result: NextAnswerResult) {
+        if (nextAnswerContent?.article?.id == result.article.id) {
+            nextAnswerContent = null
+        }
+        // prefetchNext 使用 firstOrNull() 不弹出队列，此处确认切换时统一弹出
+        val dequeued = nextQueue.removeFirstOrNull()
+        if (dequeued != null && dequeued != result.article.id) {
+            nextQueue.addFirst(dequeued)
+            AppLog.w(
+                "PaginationInfoNavigator",
+                "Queue head $dequeued != committed ${result.article.id}, possible state mismatch",
+            )
+        }
     }
 
     // currentArticleId 未使用：队列来自 API，无需过滤当前回答

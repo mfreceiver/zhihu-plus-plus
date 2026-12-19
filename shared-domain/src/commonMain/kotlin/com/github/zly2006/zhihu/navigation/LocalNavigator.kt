@@ -19,6 +19,18 @@ package com.github.zly2006.zhihu.navigation
 
 import androidx.compose.runtime.compositionLocalOf
 
+/** 回答切换方向：上一篇或下一篇。 */
+enum class AnswerSwitchDirection {
+    Previous,
+    Next,
+}
+
+/** 回答切换轴向：垂直或水平。 */
+enum class AnswerSwitchAxis {
+    Vertical,
+    Horizontal,
+}
+
 /** 由当前导航宿主持有的页面打开、返回与替换入口。 */
 data class Navigator(
     val onNavigate: (NavDestination) -> Unit,
@@ -27,6 +39,14 @@ data class Navigator(
     val onReplace: (NavDestination) -> Unit = { destination ->
         onNavigateBack()
         onNavigate(destination)
+    },
+    /** 回答间切换专用入口，显式携带方向与轴向以驱动连续转场并避免普通替换误用回答动画。 */
+    val onSwitchAnswer: (
+        destination: NavDestination,
+        direction: AnswerSwitchDirection,
+        axis: AnswerSwitchAxis,
+    ) -> Unit = { destination, _, _ ->
+        onReplace(destination)
     },
 )
 
