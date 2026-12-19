@@ -18,6 +18,7 @@
 package com.github.zly2006.zhihu.ui.components
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.unit.LayoutDirection
 import top.yukonga.miuix.kmp.nav.runtime.NavChange
@@ -140,3 +141,28 @@ internal fun answerSwitchNavTransition(
 
 /** 回答切换默认垂直下一篇转场；返回与侧滑手势自动走纯水平滑动。 */
 internal val VerticalSlideNavTransition: NavTransition = VerticalNextAnswerSwitchTransition
+
+/**
+ * 静默移除被替换旧回答条目时使用：0ms 对齐栈顶索引且不产生任何位移，
+ * 避免 `[Timeline, A, B] -> [Timeline, B]` 触发 `NavChange.ReplaceAll` 导致页面左偏后回弹。
+ * 返回与侧滑手势仍回退纯水平滑动。
+ */
+internal val SilentStackCleanupNavTransition: NavTransition = navGraphicsTransition(
+    motion = NavMotion(
+        programmatic = NavSettleSpec.Tween(0, LinearEasing),
+        commit = NavSettleSpec.Tween(HORIZONTAL_COMMIT_MILLIS, FastOutSlowInEasing),
+        cancel = NavSettleSpec.Tween(HORIZONTAL_CANCEL_MILLIS, FastOutSlowInEasing),
+    ),
+    scrim = { 0f },
+) { scope ->
+    if (scope.gesture != null || scope.change == NavChange.Pop) {
+        applyHorizontalSlide(scope)
+        return@navGraphicsTransition
+    }
+    scaleX = 1f
+    scaleY = 1f
+    translationX = 0f
+    translationY = 0f
+    alpha = if (scope.role == NavRole.Outgoing) 0f else 1f
+    clip = false
+}

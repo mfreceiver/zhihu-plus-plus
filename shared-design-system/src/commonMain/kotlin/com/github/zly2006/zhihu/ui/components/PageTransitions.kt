@@ -47,6 +47,9 @@ fun appAnswerSwitchTransition(
 fun appAnswerSwitchTransition(enabled: Boolean = true): NavTransition =
     VerticalSlideNavTransition
 
+/** 回答替换动画完成后静默移除旧条目时使用，避免触发栈收缩视差位移。 */
+fun appSilentStackCleanupTransition(): NavTransition = SilentStackCleanupNavTransition
+
 fun appNavSwipeDismiss(isRtl: Boolean): NavSwipeDirection =
     if (isRtl) NavSwipeDirection.RightToLeft else NavSwipeDirection.LeftToRight
 

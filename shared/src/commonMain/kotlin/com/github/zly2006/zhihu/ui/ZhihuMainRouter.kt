@@ -18,6 +18,7 @@
 package com.github.zly2006.zhihu.ui
 
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.withFrameNanos
 import com.github.zly2006.zhihu.navigation.AnswerSwitchAxis
 import com.github.zly2006.zhihu.navigation.AnswerSwitchDirection
 import com.github.zly2006.zhihu.navigation.Article
@@ -29,6 +30,7 @@ import com.github.zly2006.zhihu.navigation.isDetailPaneDestination
 import com.github.zly2006.zhihu.navigation.readingDestinationOrNull
 import com.github.zly2006.zhihu.ui.components.ANSWER_SWITCH_TRANSITION_MILLIS
 import com.github.zly2006.zhihu.ui.components.appAnswerSwitchTransition
+import com.github.zly2006.zhihu.ui.components.appSilentStackCleanupTransition
 import com.github.zly2006.zhihu.ui.navigation.AppNavHost
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -48,13 +50,19 @@ internal data class AnswerSwitchSpec(
     val axis: AnswerSwitchAxis,
     /** 所属切换事务序号，避免旧延迟任务误删新事务标记。 */
     val transactionId: Long,
+    /** 转场完成后静默移除旧条目阶段：0ms 对齐栈顶索引，不产生位移。 */
+    val silentCleanup: Boolean = false,
 )
 
 internal fun AnswerSwitchSpec.toNavTransition(): NavTransition =
-    appAnswerSwitchTransition(
-        vertical = axis == AnswerSwitchAxis.Vertical,
-        next = direction == AnswerSwitchDirection.Next,
-    )
+    if (silentCleanup) {
+        appSilentStackCleanupTransition()
+    } else {
+        appAnswerSwitchTransition(
+            vertical = axis == AnswerSwitchAxis.Vertical,
+            next = direction == AnswerSwitchDirection.Next,
+        )
+    }
 
 /**
  * 脱离分栏布局重建的回答切换转场与待清理栈状态。
@@ -128,9 +136,16 @@ internal class AnswerSwitchTransitionState(
                 state.pendingReplacedIds.add(previous)
                 state.cleanupJob = coroutineScope.launch {
                     delay(ANSWER_SWITCH_CLEANUP_DELAY_MILLIS)
+                    // 先切为 0ms 静默转场并等待一帧，确保 NavDisplay 对齐栈顶时不走水平视差。
+                    val silentSpec = spec.copy(silentCleanup = true)
+                    if (specs[previous]?.transactionId == transactionId) specs[previous] = silentSpec
+                    if (specs[replacement]?.transactionId == transactionId) specs[replacement] = silentSpec
+                    withFrameNanos { }
                     if (state.pendingReplacedIds.remove(previous)) {
                         host.removeReplacedEntry(previous)
                     }
+                    withFrameNanos { }
+                    withFrameNanos { }
                     if (specs[previous]?.transactionId == transactionId) {
                         specs.remove(previous)
                         state.activeSpecIds.remove(previous)
