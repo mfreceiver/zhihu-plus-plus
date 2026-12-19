@@ -83,7 +83,7 @@ Cookie 持久化和账号状态共用 `shared-core` 的 `AccountSessionLock`。�
 ## Android 变体
 
 `app` 只有 `lite` 一种 flavor（默认包型），applicationId 为 `cn.vectory.zhipp`，最低 API 27，编译 SDK 从共享约定继承，以 [app 构建脚本](../app/build.gradle.kts)及共享约定为准；它不改变 targetSdk 或最低系统版本。
-共享 Android 代码放 `androidMain`，Lite 专属实现放 `androidLite`，换肤实现从 `miuixThemeMain` 接入。Debug APK 在 `app/build/outputs/apk/lite/debug/`，Release 用 `:app:assembleLiteRelease`：提供 `signingKey`（Base64 编码的密钥库）、`keyStorePassword`、`keyAlias`、`keyPassword` 环境变量时生成签名包，否则不签名；密钥库和口令不提交。
+共享 Android 代码放 `androidMain`，Lite 专属实现放 `androidLite`，换肤实现从 `miuixThemeMain` 接入。Debug APK 在 `app/build/outputs/apk/lite/debug/`，Release 用 `:app:assembleLiteRelease`：提供 `signingKey`（Base64 编码的密钥库）、`keyStorePassword`、`keyAlias`、`keyPassword` 环境变量时生成签名包，否则不签名；密钥库和口令不提交。本地发版时从 `pass` 读取 `android/release-shared/{store-file,store-password,key-alias,key-password}` 无回显注入上述环境变量（其中 `signingKey` 对 `store-file` 指向的文件做 `base64 -w0` 编码），打包后用 `apksigner verify --print-certs` 核对与上一正式版签名证书指纹一致再发布 GitHub Release。
 `zhihuAndroidVariant` 只接受 `lite`；未指定时默认 Lite，其他值报错。Full 的 flavor、`androidFull` 源集与 ONNX 依赖已随非 Android 平台一并关闭，相关目录仅保留在磁盘，不参与编译。
 
 需要更小的分发包时，用 Android SDK Build Tools 的 `zipalign -z -P 16 4 <未签名.apk> <压缩.apk>` 生成副本。用 `zipalign -c -P 16 4 <压缩.apk>` 检查对齐，正式签名放在压缩之后。

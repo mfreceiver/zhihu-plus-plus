@@ -42,7 +42,7 @@
 ## 构建与验证
 
 - **按改动选择最小验证范围，只保留值得长期回归的测试。** 文档和注释核对内容、引用与 diff；代码按需编译受影响的模块和目标。不默认打包、安装、全仓格式化或新增测试。长期回归的准入和清理见[测试与 CI 职责](docs/development.md#测试与-ci-职责)，修复问题或允许 mock 不等于必须新增永久用例。
-- 构建环境见[开发说明](docs/development.md#构建环境)；Android 只有 Lite 一种[变体](docs/development.md#android-变体)，Debug APK 由 `./gradlew :app:assembleLiteDebug` 生成；Release 用 `:app:assembleLiteRelease`，签名只经 `signingKey`、`keyStorePassword`、`keyAlias`、`keyPassword` 环境变量提供，密钥库和口令不写入仓库。
+- 构建环境见[开发说明](docs/development.md#构建环境)；Android 只有 Lite 一种[变体](docs/development.md#android-变体)，Debug APK 由 `./gradlew :app:assembleLiteDebug` 生成；Release 用 `:app:assembleLiteRelease`，签名只经 `signingKey`、`keyStorePassword`、`keyAlias`、`keyPassword` 环境变量提供（本地发版从 `pass` 的 `android/release-shared/{store-file,store-password,key-alias,key-password}` 无回显注入），密钥库和口令不写入仓库。
 - 设备验证只用获准且匹配的 AVD，不用真机；明确 `ANDROID_SERIAL`，未指定时仅接受唯一连接设备。不自行创建 AVD、下载系统镜像、重启共享 ADB 或清应用数据。按需使用 [Android 部署](.agents/skills/launch-on-device/SKILL.md)或 [UI 测试](.agents/skills/ui-test/SKILL.md)。
 - UI 检查从实际入口开始，按当前语义定位并等待目标状态，不以固定延时代替业务终态。布局看目标截图，真实窗口和输入法不能用离屏回调替代。独立文案与操作评估使用[界面可用性评审](.agents/skills/ui-usability-review/SKILL.md)。
 - 登录、设备、网络和 CI 阻塞如实报告。获准触发的 CI 跟踪至终态，本地结果不报成远端通过；未验证的范围明确说明。
