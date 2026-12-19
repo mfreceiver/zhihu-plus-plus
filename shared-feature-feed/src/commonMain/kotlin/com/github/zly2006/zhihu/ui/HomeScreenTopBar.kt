@@ -17,11 +17,17 @@
 
 package com.github.zly2006.zhihu.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -29,17 +35,19 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import com.github.zly2006.zhihu.i18n.FeedStrings
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
@@ -47,7 +55,6 @@ import com.github.zly2006.zhihu.ui.components.AppBadge
 import com.github.zly2006.zhihu.ui.components.AppDimens
 import com.github.zly2006.zhihu.ui.components.AppIcon
 import com.github.zly2006.zhihu.ui.components.AppIconButton
-import com.github.zly2006.zhihu.ui.components.AppSearchBar
 import com.github.zly2006.zhihu.ui.components.appGlassBlur
 import com.github.zly2006.zhihu.ui.components.appGlassContainerColor
 import com.github.zly2006.zhihu.ui.components.settingSkinIsMiuix
@@ -105,40 +112,68 @@ internal fun HomeScreenTopBar(
     onSearchClick: () -> Unit,
     onAccountClick: () -> Unit,
     pageBackground: Color,
+    visible: Boolean = true,
+    modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            // 固定顶栏采样下方滚动内容以呈现磨砂效果。
-            .then(
-                Modifier.appGlassBlur(
-                    shape = RectangleShape,
-                    tint = (
-                        if (settingSkinIsMiuix()) {
-                            LocalAppSkinTokens.current.surfaceContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainer
-                        }
-                    ).copy(alpha = 0.30f),
-                ),
-            ).background(appGlassContainerColor(pageBackground))
+    val isMiuix = settingSkinIsMiuix()
+    val tint = (
+        if (isMiuix) {
+            LocalAppSkinTokens.current.surfaceContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        }
+    ).copy(alpha = 0.55f)
+    val outline = (
+        if (isMiuix) {
+            LocalAppSkinTokens.current.outline
+        } else {
+            MaterialTheme.colorScheme.outlineVariant
+        }
+    ).copy(alpha = 0.4f)
+    val searchLabel = FeedStrings.search
+
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier
             .statusBarsPadding()
-            .testTag(HOME_TOP_ACTIONS_TAG)
-            .padding(top = AppDimens.Space8, bottom = AppDimens.Space4)
-            .padding(horizontal = AppDimens.PageHorizontalPadding),
-        horizontalArrangement = Arrangement.spacedBy(AppDimens.Space8),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(top = AppDimens.Space8, end = AppDimens.PageHorizontalPadding),
+        enter = slideInVertically(tween(200)) { -it } + fadeIn(tween(150)),
+        exit = slideOutVertically(tween(200)) { -it } + fadeOut(tween(150)),
     ) {
-        AppSearchBar(
-            hint = FeedStrings.search,
-            onClick = onSearchClick,
-            modifier = Modifier.weight(1f).testTag(HOME_SEARCH_BUTTON_TAG),
-        )
-        HomeAccountAvatarAction(
-            avatarUrl = avatarUrl,
-            unreadCount = unreadCount,
-            showUnreadBadge = showUnreadBadge,
-            onClick = onAccountClick,
-        )
+        Surface(
+            modifier = Modifier
+                .appGlassBlur(shape = CircleShape, tint = tint)
+                .testTag(HOME_TOP_ACTIONS_TAG),
+            shape = CircleShape,
+            color = appGlassContainerColor(pageBackground).copy(alpha = 0.82f),
+            border = BorderStroke(1.dp, outline),
+            shadowElevation = 6.dp,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = AppDimens.Space4),
+                horizontalArrangement = Arrangement.spacedBy(AppDimens.Space4),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppIconButton(
+                    onClick = onSearchClick,
+                    modifier = Modifier
+                        .size(AppDimens.TouchTarget)
+                        .testTag(HOME_SEARCH_BUTTON_TAG)
+                        .semantics { contentDescription = searchLabel },
+                ) {
+                    AppIcon(
+                        Icons.Outlined.Search,
+                        contentDescription = null,
+                        modifier = Modifier.size(AppDimens.IconSizeMedium),
+                    )
+                }
+                HomeAccountAvatarAction(
+                    avatarUrl = avatarUrl,
+                    unreadCount = unreadCount,
+                    showUnreadBadge = showUnreadBadge,
+                    onClick = onAccountClick,
+                )
+            }
+        }
     }
 }

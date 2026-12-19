@@ -50,7 +50,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import com.github.zly2006.zhihu.ui.subscreens.rememberReadingTextPreferences
 import coil3.compose.AsyncImage
 import com.github.zly2006.zhihu.data.OfficialBadge
 import com.github.zly2006.zhihu.i18n.ContentStrings
@@ -115,9 +117,26 @@ internal fun ArticleContentTitle(
     onOpenQuestion: (() -> Unit)?,
     onTitleDoubleClick: () -> Unit,
 ) {
+    val titleFontScale = rememberReadingTextPreferences().titleFontScalePercent
+    val baseStyle = skin.title2
+    val scaledStyle = if (titleFontScale == 100) {
+        baseStyle
+    } else {
+        val scaledFontSize = if (baseStyle.fontSize == TextUnit.Unspecified) {
+            TextUnit.Unspecified
+        } else {
+            baseStyle.fontSize * titleFontScale / 100f
+        }
+        val scaledLineHeight = if (baseStyle.lineHeight == TextUnit.Unspecified) {
+            TextUnit.Unspecified
+        } else {
+            baseStyle.lineHeight * titleFontScale / 100f
+        }
+        baseStyle.copy(fontSize = scaledFontSize, lineHeight = scaledLineHeight)
+    }
     Text(
         text = title,
-        style = skin.title2,
+        style = scaledStyle,
         fontWeight = FontWeight.SemiBold,
         color = skin.onSurface,
         modifier = Modifier

@@ -130,15 +130,7 @@ internal fun AccountSettingDisplaySection(
             modifier = Modifier.testTag("accountSettings.readingLayout"),
             onClick = { onNavigate(Account.ReadingSettings()) },
         )
-        if (readingPlayerSupported) {
-            SettingItem(
-                title = { Text(ReaderStrings.readingPlayback) },
-                description = { Text(ReaderStrings.readingPlaybackDescription) },
-                icon = { AppIcon(Icons.AutoMirrored.Filled.VolumeUp, null) },
-                modifier = Modifier.testTag(ACCOUNT_SETTINGS_READING_TAG),
-                onClick = { onNavigate(Account.ReadingPlaybackSettings()) },
-            )
-        }
+        // 朗读功能入口暂时屏蔽，彻底移除 :shared-reading 作为长期待办。
     }
 }
 

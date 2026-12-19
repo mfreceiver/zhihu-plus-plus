@@ -100,6 +100,7 @@ internal fun MainTabsPager(
     scrollToTopTrigger: Int,
     innerPadding: PaddingValues,
     showHomeTopActions: Boolean,
+    homeTopBarVisible: Boolean = true,
 ) {
     val accountStore = rememberZhihuAccountStore()
     val notificationSettings = rememberNotificationSettingsStore()
@@ -120,6 +121,7 @@ internal fun MainTabsPager(
                         scrollToTopTrigger = scrollToTopTrigger,
                         innerPadding = innerPadding,
                         showTopActions = showHomeTopActions,
+                        topBarVisible = homeTopBarVisible,
                         isActive = active,
                         onUnreadCountChange = { sharedUnreadCount = it },
                         accountSheet = { visible, dismiss, unreadCount, showBadge ->

@@ -86,7 +86,7 @@ fun ExportDialogComponent(
         val settings = rememberSettingsStore()
         val commentCount = rememberSliderState(value = 3f, steps = 9, trackRange = 0f..10f)
         var isExporting by remember { mutableStateOf(false) }
-        var includeAppAttribution by remember { mutableStateOf(true) }
+        var includeAppAttribution by remember { mutableStateOf(false) }
         var imageWidth by remember(settings) {
             mutableStateOf(ArticleExportImageWidth.fromSetting(settings.getStringOrNull(ARTICLE_EXPORT_IMAGE_WIDTH_KEY)))
         }
@@ -206,31 +206,6 @@ fun ExportDialogComponent(
                         },
                         enabled = !isExporting,
                     )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth().toggleable(
-                            value = includeAppAttribution,
-                            enabled = !isExporting,
-                            role = Role.Checkbox,
-                            onValueChange = { includeAppAttribution = it },
-                        ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        AppCheckbox(
-                            checked = includeAppAttribution,
-                            onCheckedChange = null,
-                            modifier = Modifier.clearAndSetSemantics { },
-                            enabled = !isExporting,
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = ContentStrings.exportProjectFooter,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
 
                     if (isExporting) {
                         Row(

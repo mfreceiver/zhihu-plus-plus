@@ -204,27 +204,6 @@ internal fun ArticleActionBar(
         commentsTag = "article_comments",
         commentCount = viewModel.commentCount,
         onComments = onShowComments,
-        aboveDock = {
-            AnimatedVisibility(
-                visible = playbackStatus == ReadingPlaybackStatus.Playing,
-                modifier = Modifier.align(Alignment.End).padding(bottom = AppDimens.Space8),
-            ) {
-                AppFloatingToolbar {
-                    AppIconButton(
-                        onClick = {
-                            if (readingPlayer?.state?.value?.hasSession == true) readingPlayer.stop()
-                            userMessages.showMessage(ContentStrings.readingStopped)
-                        },
-                        enabled = playbackStatus != null &&
-                            playbackStatus != ReadingPlaybackStatus.Error &&
-                            playbackStatus != ReadingPlaybackStatus.Initializing,
-                        modifier = Modifier.size(AppDimens.TouchTarget).testTag("article_stop_tts"),
-                    ) {
-                        AppIcon(Icons.AutoMirrored.Filled.VolumeOff, contentDescription = ContentStrings.stopReading)
-                    }
-                }
-            }
-        },
         moreActions = { actionContentColor ->
             AppIconButton(
                 onClick = onShowCollectionDialog,

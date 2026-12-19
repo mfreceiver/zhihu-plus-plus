@@ -55,7 +55,7 @@ data class ArticleExportFooterData(
     val exportEpochMillis: Long = Clock.System.now().toEpochMilliseconds(),
     val createdEpochSeconds: Long = 0L,
     val updatedEpochSeconds: Long = 0L,
-    val includeAppAttribution: Boolean = true,
+    val includeAppAttribution: Boolean = false,
     val githubUrl: String = ARTICLE_EXPORT_GITHUB_URL,
 )
 
@@ -343,7 +343,7 @@ private fun buildArticleExportFooterPlaceholders(footerData: ArticleExportFooter
         publishedDate = publishedDate,
         editedDate = editedDate,
         editedDateClass = if (editedDate.isBlank()) "export-footer-line is-hidden" else "export-footer-line",
-        appAttributionClass = if (footerData.includeAppAttribution) "export-credit" else "export-credit is-hidden",
+        appAttributionClass = "export-credit is-hidden",
         githubUrl = footerData.githubUrl,
     )
 }

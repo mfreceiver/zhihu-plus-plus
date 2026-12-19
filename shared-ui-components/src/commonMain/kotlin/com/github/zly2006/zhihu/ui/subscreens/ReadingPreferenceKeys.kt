@@ -22,6 +22,8 @@ import com.github.zly2006.zhihu.runtime.platform.rememberSettingsStore
 import com.github.zly2006.zhihu.ui.rememberObservedSettings
 
 const val PREF_FONT_SIZE = "contentFontSize"
+const val PREF_TITLE_FONT_SCALE = "contentTitleFontScale"
+const val DEFAULT_TITLE_FONT_SCALE_PERCENT = 100
 const val PREF_LINE_HEIGHT = "contentLineHeight"
 const val PREF_FAB_OPACITY = "fabOpacity"
 const val DEFAULT_FAB_OPACITY = 100
@@ -41,9 +43,10 @@ data class ReadingTextPreferences(
     val fontSizePercent: Int,
     val lineHeightPercent: Int,
     val blockSpacingPercent: Int,
+    val titleFontScalePercent: Int = DEFAULT_TITLE_FONT_SCALE_PERCENT,
 )
 
-private val textKeys = setOf(PREF_FONT_SIZE, PREF_LINE_HEIGHT)
+private val textKeys = setOf(PREF_FONT_SIZE, PREF_LINE_HEIGHT, PREF_TITLE_FONT_SCALE)
 private val documentKeys = textKeys + PREF_BLOCK_SPACING
 
 @Composable
@@ -55,5 +58,6 @@ fun rememberReadingTextPreferences(includeBlockSpacing: Boolean = false): Readin
         fontSizePercent = getInt(PREF_FONT_SIZE, 100),
         lineHeightPercent = getInt(PREF_LINE_HEIGHT, 160),
         blockSpacingPercent = if (includeBlockSpacing) getInt(PREF_BLOCK_SPACING, 100) else 100,
+        titleFontScalePercent = getInt(PREF_TITLE_FONT_SCALE, DEFAULT_TITLE_FONT_SCALE_PERCENT),
     )
 }.value

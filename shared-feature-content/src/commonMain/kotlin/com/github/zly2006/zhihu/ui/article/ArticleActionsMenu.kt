@@ -166,28 +166,6 @@ fun ArticleActionsMenu(
 
     @Composable
     fun Content() {
-        val readingPlayer = rememberReadingPlayerController()
-        val readingState = readingPlayer?.state?.value
-        val readingSettings = rememberSettingsStore()
-        val readingItem = ReadingQueueItem(
-            contentType = when (article.type) {
-                ArticleType.Answer -> ReadingContentType.Answer
-                ArticleType.Article -> ReadingContentType.Article
-            },
-            id = article.id,
-            title = viewModel.title,
-            author = viewModel.authorName,
-            questionId = viewModel.questionId.takeIf { it > 0 },
-            bodyHtml = viewModel.content.takeIf(String::isNotBlank),
-            publishedAt = viewModel.createdAt,
-            updatedAt = viewModel.updatedAt,
-            voteUpCount = viewModel.voteUpCount,
-            commentCount = viewModel.commentCount,
-        )
-        val (readingPreferences, readingPlaybackSpeed) = readingSettings.readBatch {
-            loadReadingPreferences(this) to loadReadingPlaybackSpeed(this)
-        }
-        val hasReadingSession = readingState?.hasSession == true
         val navigator = LocalNavigator.current
         val accounts by rememberZhihuAccountStore().accountsState.collectAsState()
         if (viewModel.httpClient != null) {
@@ -215,48 +193,6 @@ fun ArticleActionsMenu(
             )
         }
         MenuActionButton(
-            icon = {
-                when {
-                    hasReadingSession -> AppIcon(Icons.AutoMirrored.Filled.VolumeOff, contentDescription = null)
-                    readingState?.status == ReadingPlaybackStatus.Initializing -> AppSpinner(modifier = Modifier.height(24.dp))
-                    else -> AppIcon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null)
-                }
-            },
-            text = when {
-                hasReadingSession -> ContentStrings.stopReading
-                readingPlayer != null -> ContentStrings.startContinuousReading
-                else -> ContentStrings.startReading
-            },
-            enabled = readingPlayer != null && (hasReadingSession || readingItem.hasReadableFields(readingPreferences)),
-            onClick = {
-                if (readingPlayer != null) {
-                    if (hasReadingSession) {
-                        readingPlayer.stop()
-                    } else {
-                        coroutineScope.launch {
-                            val queue = articleReadingQueue(
-                                article,
-                                readingItem,
-                                viewModel,
-                                readingPreferences.queueLimit,
-                                answerQueueFallbackProvider,
-                                environment::openedAnswerIds,
-                            )
-                            readingPlayer.start(
-                                ReadingStartRequest(
-                                    queue = queue,
-                                    preferences = readingPreferences,
-                                    sourceId = article.readingQueueSourceId,
-                                    playbackSpeed = readingPlaybackSpeed,
-                                ),
-                            )
-                        }
-                    }
-                }
-            },
-        )
-
-        MenuActionButton(
             icon = Icons.Filled.Share,
             text = ContentStrings.share,
             requiresUserActivation = true,
@@ -279,12 +215,6 @@ fun ArticleActionsMenu(
             icon = Icons.Filled.Flag,
             text = ContentStrings.flagAiContent,
             onClick = onAigcFlagRequest,
-        )
-
-        MenuActionButton(
-            icon = Icons.Filled.Report,
-            text = ContentStrings.report,
-            onClick = { showReportConfirm = true },
         )
 
         MenuActionButton(
@@ -311,15 +241,6 @@ fun ArticleActionsMenu(
             text = ContentStrings.exportArticleFormats,
             onClick = onExportRequest,
         )
-
-        MenuActionButton(
-            icon = Icons.Filled.Share,
-            text = ContentStrings.shareMarkdownBody,
-            requiresUserActivation = true,
-            onClick = {
-                executeShareAction(ShareAction.DirectShare, article, viewModel.convertToMarkdown())
-            },
-        )
     }
 
     ArticleActionsMenuHost(
@@ -328,19 +249,4 @@ fun ArticleActionsMenu(
         sheetState = sheetState,
         content = { Content() },
     )
-
-    if (showReportConfirm) {
-        AppAlertDialog(
-            onDismissRequest = { showReportConfirm = false },
-            title = { Text(ContentStrings.report) },
-            text = { Text(ContentStrings.reportHelp) },
-            confirmButton = {
-                AppTextButton(ContentStrings.openReportPage, {
-                    showReportConfirm = false
-                    openWebUrl(reportUrl(article.id.toString(), if (article.type == ArticleType.Article) "article" else "answer"))
-                })
-            },
-            dismissButton = { AppTextButton(ContentStrings.cancel, { showReportConfirm = false }) },
-        )
-    }
 }

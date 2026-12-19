@@ -87,6 +87,7 @@ private const val DEFAULT_BLOCK_SPACING_PERCENT = 100
 val READING_LAYOUT_SETTINGS_KEYS: Set<String> = setOf(
     "fontScale",
     PREF_FONT_SIZE,
+    PREF_TITLE_FONT_SCALE,
     PREF_LINE_HEIGHT,
     PREF_BLOCK_SPACING,
     "contentAndHome",
@@ -118,6 +119,7 @@ fun ReadingSettingsScreen(
     LaunchedEffect(storedFontSize) {
         if (storedFontSize != fontSize) storedFontSize = fontSize
     }
+    var titleFontScale by rememberSetting(settings, PREF_TITLE_FONT_SCALE, DEFAULT_TITLE_FONT_SCALE_PERCENT)
     var lineHeight by rememberSetting(settings, PREF_LINE_HEIGHT, DEFAULT_LINE_HEIGHT_PERCENT)
     var blockSpacing by rememberSetting(settings, PREF_BLOCK_SPACING, DEFAULT_BLOCK_SPACING_PERCENT)
     var answerSwitchMode by rememberSetting(settings, ANSWER_SWITCH_MODE_PREFERENCE_KEY, defaultAnswerSwitchMode)
@@ -164,6 +166,7 @@ fun ReadingSettingsScreen(
                 title = {
                     ReadingTypographyPreview(
                         fontSize = fontSize,
+                        titleFontScale = titleFontScale,
                         lineHeight = lineHeight,
                         blockSpacing = blockSpacing,
                     )
@@ -197,6 +200,23 @@ fun ReadingSettingsScreen(
                         onValueChange = {
                             val level = contentFontSizeLevels[it.roundToInt().coerceIn(0, contentFontSizeLevels.lastIndex)]
                             if (level != storedFontSize) storedFontSize = level
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(top = AppDimens.Space8),
+                    )
+                },
+            )
+            SettingItem(
+                title = { Text(SettingsStrings.titleFontScale) },
+                description = { Text("$titleFontScale%") },
+                settingKey = PREF_TITLE_FONT_SCALE,
+                bottomAction = {
+                    val slider = rememberSliderState(value = titleFontScale.toFloat(), steps = 11, trackRange = 80f..200f)
+                    slider.value = titleFontScale.toFloat()
+                    AppSlider(
+                        state = slider,
+                        onValueChange = {
+                            val scale = ((it / 10).roundToInt() * 10).coerceIn(80, 200)
+                            if (scale != titleFontScale) titleFontScale = scale
                         },
                         modifier = Modifier.fillMaxWidth().padding(top = AppDimens.Space8),
                     )
@@ -252,6 +272,7 @@ fun ReadingSettingsScreen(
                 endAction = { Icon(Icons.Default.RestartAlt, contentDescription = null) },
                 onClick = {
                     storedFontSize = DEFAULT_FONT_SIZE_PERCENT
+                    titleFontScale = DEFAULT_TITLE_FONT_SCALE_PERCENT
                     lineHeight = DEFAULT_LINE_HEIGHT_PERCENT
                     blockSpacing = DEFAULT_BLOCK_SPACING_PERCENT
                     userMessages.showShortMessage(SettingsStrings.typographyRestored)
@@ -482,14 +503,15 @@ private fun snappedContentFontSize(stored: Int): Int {
 @Composable
 private fun ReadingTypographyPreview(
     fontSize: Int,
+    titleFontScale: Int,
     lineHeight: Int,
     blockSpacing: Int,
 ) {
-    val previewHtml = SettingsStrings.typographyPreviewFirst + SettingsStrings.typographyPreviewSecond + SettingsStrings.typographyPreviewThird +
+    val previewHtml = "<h2>${SettingsStrings.typographyPreview}</h2>" + SettingsStrings.typographyPreviewFirst + SettingsStrings.typographyPreviewSecond + SettingsStrings.typographyPreviewThird +
         """<p><img src="https://www.zhihu.com/equation?tex=x%5E2%20%2B%20y%5E2%20%3D%20z%5E2"/></p><p><img eeimg="2" src="https://www.zhihu.com/equation?tex=%5Cint_0%5E1%20x%5E2%5C%2Cdx%20%3D%20%5Cfrac%7B1%7D%7B3%7D"/></p>"""
     val document = remember(previewHtml) { htmlToMdAst(previewHtml) }
     val math = rememberDefaultMarkdownMath(document)
-    val style = readingMarkdownStyle(fontSize, lineHeight, blockSpacing, math)
+    val style = readingMarkdownStyle(fontSize, lineHeight, blockSpacing, math, titleFontScale)
     Markdown(
         document = document,
         modifier = Modifier.fillMaxWidth(),

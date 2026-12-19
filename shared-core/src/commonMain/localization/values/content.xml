@@ -158,7 +158,7 @@
     <string name="start_reading">Read aloud</string>
     <string name="copy_link">Copy link</string>
     <string name="enter_immersive">Enter immersive mode</string>
-    <string name="export_article_formats">Export article (Markdown, image, HTML, PDF)</string>
+    <string name="export_article_formats">Export article</string>
     <string name="share_markdown_body">Share Markdown content</string>
     <string name="report_help">The Zhihu report page will open in the app. If asked to sign in, use your current Zhihu account.</string>
     <string name="open_report_page">Open report page</string>

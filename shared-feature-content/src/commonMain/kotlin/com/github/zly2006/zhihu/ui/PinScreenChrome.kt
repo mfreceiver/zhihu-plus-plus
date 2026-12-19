@@ -82,35 +82,6 @@ internal fun PinScreenTopBar(
                     AppIcon(Icons.Default.Search, ContentStrings.searchContent, tint = appPageActionColor())
                 }
             }
-            PinScreenReadingButton(
-                onClick = {
-                    val item = readingItem ?: return@PinScreenReadingButton
-                    if (readingPlayer == null) return@PinScreenReadingButton
-                    if (isCurrentReadingItem) {
-                        readingPlayer.togglePlayPause()
-                    } else {
-                        coroutineScope.launch {
-                            readingPlayer.start(
-                                ReadingStartRequest(
-                                    queue = ReadingQueueSourceRegistry.queueStartingAt(
-                                        current = item,
-                                        sourceId = pin.readingQueueSourceId,
-                                        limit = readingPreferences.queueLimit,
-                                        openedAnswerIdsProvider = openedAnswerIdsProvider,
-                                    ),
-                                    preferences = readingPreferences,
-                                    sourceId = pin.readingQueueSourceId,
-                                    playbackSpeed = readingPlaybackSpeed,
-                                ),
-                            )
-                        }
-                    }
-                },
-                enabled = readingEnabled,
-                isCurrentReadingItem = isCurrentReadingItem,
-                readingStatus = readingStatus,
-                isActivelyPlaying = isActivelyPlaying,
-            )
             AppIconButton(
                 onClick = onShareClick,
                 modifier = Modifier.testTag(PIN_SCREEN_SHARE_BUTTON_TAG),

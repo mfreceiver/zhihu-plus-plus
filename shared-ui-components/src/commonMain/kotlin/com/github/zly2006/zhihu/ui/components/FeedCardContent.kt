@@ -35,6 +35,9 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Article
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,12 +58,14 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.github.zly2006.zhihu.data.DataHolder
+import com.github.zly2006.zhihu.data.Feed
 import com.github.zly2006.zhihu.data.FeedDisplayItem
 import com.github.zly2006.zhihu.data.authorDestination
 import com.github.zly2006.zhihu.data.officialBadge
 import com.github.zly2006.zhihu.data.plainSearchText
 import com.github.zly2006.zhihu.data.rawAuthor
 import com.github.zly2006.zhihu.data.sourceLabel
+import com.github.zly2006.zhihu.data.target
 import com.github.zly2006.zhihu.i18n.ContentStrings
 import com.github.zly2006.zhihu.i18n.ReaderStrings
 import com.github.zly2006.zhihu.i18n.WidgetsStrings
@@ -123,6 +128,7 @@ internal fun FeedCardContent(
     pinImages: List<DataHolder.Pin.ContentImage>,
     moreMenu: @Composable () -> Unit,
     showSourceLabel: Boolean,
+    showTypeIcon: Boolean = false,
     titleTrailingContent: (@Composable () -> Unit)?,
     prominentMetadata: (@Composable () -> Unit)?,
     detailsContent: (@Composable () -> Unit)?,
@@ -294,7 +300,28 @@ internal fun FeedCardContent(
                         )
                     }
                 }
-                if (hasDetails) moreMenu()
+                if (hasDetails) {
+                    if (showTypeIcon && !item.isFiltered) {
+                        val target = item.feed?.target
+                        val (icon, label, tag) = when (target) {
+                            is Feed.ArticleTarget -> Triple(Icons.Outlined.Article, ContentStrings.article, "feed_type_icon_article")
+                            is Feed.PinTarget -> Triple(Icons.Outlined.Lightbulb, ContentStrings.pin, "feed_type_icon_pin")
+                            else -> Triple(null, null, null)
+                        }
+                        if (icon != null && label != null && tag != null) {
+                            AppIcon(
+                                imageVector = icon,
+                                contentDescription = label,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .padding(end = AppDimens.Space4)
+                                    .size(AppDimens.IconSizeSmall)
+                                    .testTag(tag),
+                            )
+                        }
+                    }
+                    moreMenu()
+                }
             }
         }
     }

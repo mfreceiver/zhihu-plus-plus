@@ -148,13 +148,14 @@
     <string name="compose_preview_note">This is a Compose typography preview, not a preview of your current WebView content.</string>
     <string name="typography">Typography</string>
     <string name="font_size">Font size</string>
+    <string name="title_font_scale">Title font scale</string>
     <string name="line_height">Line height</string>
     <string name="paragraph_spacing">Paragraph spacing</string>
     <string name="webview_spacing_unavailable">%1$s% · Paragraph spacing is unavailable in WebView. Turn WebView off to use it.</string>
     <string name="math_font">Formula font</string>
     <string name="retry_math_font_download">Retry formula font download</string>
     <string name="math_font_pending">Formulas use the default font for now. Your imported fonts and previous selection are preserved.</string>
-    <string name="restore_typography_basic">Resets only font size, line height, and paragraph spacing.</string>
+    <string name="restore_typography_basic">Resets only font size, title font scale, line height, and paragraph spacing.</string>
     <string name="typography_restored">Default typography restored</string>
     <string name="answer_page">Answer page</string>
     <string name="auto_hide_answer_title">Auto-hide answer title</string>

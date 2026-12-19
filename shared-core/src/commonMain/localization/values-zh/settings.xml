@@ -148,13 +148,14 @@
     <string name="compose_preview_note">此处为 Compose 排版预览，不代表当前 WebView 正文的显示效果。</string>
     <string name="typography">排版</string>
     <string name="font_size">字号</string>
+    <string name="title_font_scale">标题字号倍率</string>
     <string name="line_height">行高</string>
     <string name="paragraph_spacing">段间距</string>
     <string name="webview_spacing_unavailable">%1$s% · 当前 WebView 正文不支持段间距设置，关闭 WebView 后可用。</string>
     <string name="math_font">公式字体</string>
     <string name="retry_math_font_download">重新下载公式字体</string>
     <string name="math_font_pending">当前使用默认公式字体，暂不支持更换。已导入的字体和选择记录会保留。</string>
-    <string name="restore_typography_basic">仅恢复字号、行高和段间距。</string>
+    <string name="restore_typography_basic">仅恢复字号、标题字号倍率、行高和段间距。</string>
     <string name="typography_restored">已恢复默认排版</string>
     <string name="answer_page">回答页</string>
     <string name="auto_hide_answer_title">自动隐藏回答标题</string>

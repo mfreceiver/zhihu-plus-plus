@@ -219,6 +219,7 @@ internal fun ZhihuMainTabsSurface(
                 scrollToTopTrigger = tabs.state.scrollToTopTrigger,
                 innerPadding = mainPadding,
                 showHomeTopActions = showHomeTopActions,
+                homeTopBarVisible = !autoHideBottomBar || tabs.state.isBottomBarVisible,
             )
             // 翻页按钮按完整底栏避让，底栏自动隐藏时不跟着移动。
             val barHeight = with(LocalDensity.current) { tabs.state.navigationBarHeightPx.toDp() }

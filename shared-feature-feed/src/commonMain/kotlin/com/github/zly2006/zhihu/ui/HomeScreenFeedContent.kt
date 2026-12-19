@@ -17,15 +17,21 @@
 
 package com.github.zly2006.zhihu.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.github.zly2006.zhihu.data.Feed
 import com.github.zly2006.zhihu.data.target
 import com.github.zly2006.zhihu.navigation.Navigator
@@ -50,6 +56,7 @@ import com.github.zly2006.zhihu.viewmodel.local.LocalHomeFeedViewModel
 internal fun HomeScreenFeedContent(
     pageBackground: Color,
     showTopActions: Boolean,
+    topBarVisible: Boolean = true,
     avatarUrl: String?,
     unreadCount: Int,
     showUnreadBadge: Boolean,
@@ -72,97 +79,105 @@ internal fun HomeScreenFeedContent(
     localHomeViewModel: LocalHomeFeedViewModel?,
     navigator: Navigator,
 ) {
+    val statusBarTopPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val floatingTopBarClearance = if (showTopActions) {
+        statusBarTopPadding + AppDimens.Space8 + AppDimens.TouchTarget + AppDimens.Space8
+    } else {
+        0.dp
+    }
     AppScaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = pageBackground,
-        topBar = {
-            if (!showTopActions) {
-                return@AppScaffold
-            }
-            HomeScreenTopBar(
-                avatarUrl = avatarUrl,
-                unreadCount = unreadCount,
-                showUnreadBadge = showUnreadBadge,
-                onSearchClick = onSearchClick,
-                onAccountClick = onAccountClick,
-                pageBackground = pageBackground,
-            )
-        },
     ) { scaffoldPadding ->
         accountSheet()
 
-        FeedPullToRefresh(
-            viewModel,
-            paginationEnvironment,
-            padding = PaddingValues(top = scaffoldPadding.calculateTopPadding(), bottom = bottomPadding),
-            scrollState = listState,
-            refreshButtonTag = HOME_REFRESH_BUTTON_TAG,
-            registerKeyboardRefresh = registerKeyboardRefresh,
-        ) { contentPadding ->
-            PaginatedList(
-                items = viewModel.displayItems,
-                listState = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pageTurnViewportWithGuide(pageTurnTarget)
-                    .testTag(HOME_FEED_LIST_TAG),
-                contentPadding = PaddingValues(
-                    top = contentPadding.calculateTopPadding() + AppDimens.Space8,
-                    bottom = contentPadding.calculateBottomPadding(),
-                ),
-                onLoadMore = { viewModel.loadMore(paginationEnvironment) },
-                isEnd = { viewModel.isEnd },
-                isLoading = { viewModel.isLoading },
-                initialLoadingContent = { ContentSkeleton(SkeletonLayout.Feed) },
-                loadError = { viewModel.errorMessage },
-                onRetry = { viewModel.retry(paginationEnvironment) },
-                key = { item -> item.stableKey },
-                topContent = {
-                    if (transactions.isNotEmpty()) {
-                        item("home_transactions") {
-                            HomeScreenTransactionsToggle(
-                                transactions = transactions,
-                                expanded = transactionsExpanded(),
-                                onClick = onTransactionsClick,
-                            )
-                        }
-                        if (transactionsExpanded()) {
-                            transactions.forEach { transaction ->
-                                item(transaction.key) {
-                                    HomeTransactionRow(transaction)
+        Box(Modifier.fillMaxSize()) {
+            FeedPullToRefresh(
+                viewModel,
+                paginationEnvironment,
+                padding = PaddingValues(top = maxOf(scaffoldPadding.calculateTopPadding(), floatingTopBarClearance), bottom = bottomPadding),
+                scrollState = listState,
+                refreshButtonTag = HOME_REFRESH_BUTTON_TAG,
+                registerKeyboardRefresh = registerKeyboardRefresh,
+            ) { contentPadding ->
+                PaginatedList(
+                    items = viewModel.displayItems,
+                    listState = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pageTurnViewportWithGuide(pageTurnTarget)
+                        .testTag(HOME_FEED_LIST_TAG),
+                    contentPadding = PaddingValues(
+                        top = contentPadding.calculateTopPadding() + AppDimens.Space8,
+                        bottom = contentPadding.calculateBottomPadding(),
+                    ),
+                    onLoadMore = { viewModel.loadMore(paginationEnvironment) },
+                    isEnd = { viewModel.isEnd },
+                    isLoading = { viewModel.isLoading },
+                    initialLoadingContent = { ContentSkeleton(SkeletonLayout.Feed) },
+                    loadError = { viewModel.errorMessage },
+                    onRetry = { viewModel.retry(paginationEnvironment) },
+                    key = { item -> item.stableKey },
+                    topContent = {
+                        if (transactions.isNotEmpty()) {
+                            item("home_transactions") {
+                                HomeScreenTransactionsToggle(
+                                    transactions = transactions,
+                                    expanded = transactionsExpanded(),
+                                    onClick = onTransactionsClick,
+                                )
+                            }
+                            if (transactionsExpanded()) {
+                                transactions.forEach { transaction ->
+                                    item(transaction.key) {
+                                        HomeTransactionRow(transaction)
+                                    }
                                 }
                             }
                         }
-                    }
-                },
-            ) { item ->
-                FeedCard(
-                    item,
-                    readingQueueSourceId = readingQueueSourceId,
-                    thumbnailUrl = (item.feed?.target as? Feed.AnswerTarget)?.thumbnail,
-                    menuItems = { dismissMenu ->
-                        FeedBlockMenuItems(
-                            item = item,
-                            viewModel = viewModel,
-                            paginationEnvironment = paginationEnvironment,
-                            userMessages = userMessages,
-                            dismissMenu = dismissMenu,
-                            onBlockByKeywords = onBlockByKeywords,
-                            onAuthorBlockRequest = onAuthorBlockRequest,
-                        )
                     },
-                ) { clickedItem, destination ->
-                    val feed = clickedItem.feed
-                    if (feed != null) {
-                        (viewModel as? HomeFeedInteractionViewModel)
-                            ?.onUiContentClick(paginationEnvironment, feed)
-                    } else {
-                        localHomeViewModel?.onLocalItemOpened(clickedItem)
-                    }
-                    if (destination != null) {
-                        navigator.onNavigate(destination)
+                ) { item ->
+                    FeedCard(
+                        item,
+                        readingQueueSourceId = readingQueueSourceId,
+                        thumbnailUrl = (item.feed?.target as? Feed.AnswerTarget)?.thumbnail,
+                        showTypeIcon = true,
+                        menuItems = { dismissMenu ->
+                            FeedBlockMenuItems(
+                                item = item,
+                                viewModel = viewModel,
+                                paginationEnvironment = paginationEnvironment,
+                                userMessages = userMessages,
+                                dismissMenu = dismissMenu,
+                                onBlockByKeywords = onBlockByKeywords,
+                                onAuthorBlockRequest = onAuthorBlockRequest,
+                            )
+                        },
+                    ) { clickedItem, destination ->
+                        val feed = clickedItem.feed
+                        if (feed != null) {
+                            (viewModel as? HomeFeedInteractionViewModel)
+                                ?.onUiContentClick(paginationEnvironment, feed)
+                        } else {
+                            localHomeViewModel?.onLocalItemOpened(clickedItem)
+                        }
+                        if (destination != null) {
+                            navigator.onNavigate(destination)
+                        }
                     }
                 }
+            }
+            if (showTopActions) {
+                HomeScreenTopBar(
+                    avatarUrl = avatarUrl,
+                    unreadCount = unreadCount,
+                    showUnreadBadge = showUnreadBadge,
+                    onSearchClick = onSearchClick,
+                    onAccountClick = onAccountClick,
+                    pageBackground = pageBackground,
+                    visible = topBarVisible,
+                    modifier = Modifier.align(Alignment.TopEnd),
+                )
             }
         }
     }

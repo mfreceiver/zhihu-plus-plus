@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.zly2006.zhihu.data.SegmentInfoMeta
@@ -100,12 +101,36 @@ fun readingMarkdownStyle(
     lineHeightPercent: Int,
     blockSpacingPercent: Int,
     math: MarkdownMath,
+    titleFontScalePercent: Int = 100,
 ): ReadingMarkdownStyle {
     val defaults = MarkdownDefaults.typography()
     val layout = MarkdownDefaults.layout()
     val textSize = 16.sp * fontSizePercent / 100
+    val scaleHeading = { heading: androidx.compose.ui.text.TextStyle ->
+        if (titleFontScalePercent == 100) {
+            heading
+        } else {
+            val scaledFontSize = if (heading.fontSize == TextUnit.Unspecified) {
+                TextUnit.Unspecified
+            } else {
+                heading.fontSize * titleFontScalePercent / 100f
+            }
+            val scaledLineHeight = if (heading.lineHeight == TextUnit.Unspecified) {
+                TextUnit.Unspecified
+            } else {
+                heading.lineHeight * titleFontScalePercent / 100f
+            }
+            heading.copy(fontSize = scaledFontSize, lineHeight = scaledLineHeight)
+        }
+    }
     return ReadingMarkdownStyle(
         typography = defaults.copy(
+            h1 = scaleHeading(defaults.h1),
+            h2 = scaleHeading(defaults.h2),
+            h3 = scaleHeading(defaults.h3),
+            h4 = scaleHeading(defaults.h4),
+            h5 = scaleHeading(defaults.h5),
+            h6 = scaleHeading(defaults.h6),
             text = defaults.text.copy(fontSize = textSize, lineHeight = textSize * lineHeightPercent / 100),
         ),
         layout = layout.copy(blockSpacing = layout.blockSpacing * (blockSpacingPercent / 100f)),
@@ -133,6 +158,7 @@ internal fun RenderMarkdownContent(
     fontSize: Int,
     lineHeight: Int,
     blockSpacing: Int,
+    titleFontScale: Int = 100,
     onLinkClick: (String) -> Unit,
     onInlineElementClick: (MarkdownInlineElementClickEvent) -> Unit,
     segmentUnderlineColor: Color,
@@ -183,7 +209,7 @@ internal fun RenderMarkdownContent(
             }
         }
     val math = rememberDefaultMarkdownMath(document)
-    val style = readingMarkdownStyle(fontSize, lineHeight, blockSpacing, math)
+    val style = readingMarkdownStyle(fontSize, lineHeight, blockSpacing, math, titleFontScale)
     val imagePlugin = remember(previewImageUrls) {
         val renderer: MarkdownImageRenderer = { data, modifier ->
             RenderImage(data = data, modifier = modifier, imageUrls = previewImageUrls)

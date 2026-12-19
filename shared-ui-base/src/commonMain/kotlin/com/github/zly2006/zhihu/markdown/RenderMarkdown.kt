@@ -162,7 +162,7 @@ private fun RenderMarkdownDocument(
     val uriHandler = LocalUriHandler.current
     val openImageGallery = rememberImageGalleryOpener()
     val accountStore = rememberZhihuAccountStore()
-    val (fontSize, lineHeight, blockSpacing) = rememberReadingTextPreferences(includeBlockSpacing = true)
+    val (fontSize, lineHeight, blockSpacing, titleFontScale) = rememberReadingTextPreferences(includeBlockSpacing = true)
     val currentOnContentReadyChange by rememberUpdatedState(onContentReadyChange)
 
     /** 内容替换后即使尺寸相同，也要重新确认这一版正文已布局。 */
@@ -413,6 +413,7 @@ private fun RenderMarkdownDocument(
                         fontSize = fontSize,
                         lineHeight = lineHeight,
                         blockSpacing = blockSpacing,
+                        titleFontScale = titleFontScale,
                         onLinkClick = uriHandler::openUri,
                         onInlineElementClick = onInlineElementClick,
                         segmentUnderlineColor = segmentUnderlineColor,

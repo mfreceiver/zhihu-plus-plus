@@ -153,6 +153,7 @@ fun HomeScreen(
     innerPadding: PaddingValues,
     accountSheet: @Composable (visible: Boolean, onDismiss: () -> Unit, unreadCount: Int, showUnreadBadge: Boolean) -> Unit,
     showTopActions: Boolean = true,
+    topBarVisible: Boolean = true,
     isActive: Boolean = true,
     onUnreadCountChange: (Int) -> Unit = {},
 ) {
@@ -415,6 +416,7 @@ fun HomeScreen(
         HomeScreenFeedContent(
             pageBackground = pageBackground,
             showTopActions = showTopActions,
+            topBarVisible = topBarVisible,
             avatarUrl = account.avatarUrl,
             unreadCount = unreadCount,
             showUnreadBadge = showUnreadBadge,
