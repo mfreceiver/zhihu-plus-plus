@@ -47,11 +47,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.github.zly2006.zhihu.ui.subscreens.rememberReadingTextPreferences
 import coil3.compose.AsyncImage
 import com.github.zly2006.zhihu.data.OfficialBadge
@@ -110,6 +112,18 @@ internal fun ReadingAuthorSurface(
     }
 }
 
+/** 详情页大标题按「正文字号 × 标题倍率」计算，保持普通模式与沉浸模式一致。 */
+@Composable
+internal fun rememberScaledArticleTitleStyle(baseStyle: TextStyle): TextStyle {
+    val prefs = rememberReadingTextPreferences()
+    val bodyFontSize = 16.sp * prefs.fontSizePercent / 100f
+    val titleFontSize = bodyFontSize * prefs.titleFontScalePercent / 100f
+    return baseStyle.copy(
+        fontSize = titleFontSize,
+        lineHeight = titleFontSize * 1.3f,
+    )
+}
+
 @Composable
 internal fun ArticleContentTitle(
     title: String,
@@ -117,23 +131,7 @@ internal fun ArticleContentTitle(
     onOpenQuestion: (() -> Unit)?,
     onTitleDoubleClick: () -> Unit,
 ) {
-    val titleFontScale = rememberReadingTextPreferences().titleFontScalePercent
-    val baseStyle = skin.title2
-    val scaledStyle = if (titleFontScale == 100) {
-        baseStyle
-    } else {
-        val scaledFontSize = if (baseStyle.fontSize == TextUnit.Unspecified) {
-            TextUnit.Unspecified
-        } else {
-            baseStyle.fontSize * titleFontScale / 100f
-        }
-        val scaledLineHeight = if (baseStyle.lineHeight == TextUnit.Unspecified) {
-            TextUnit.Unspecified
-        } else {
-            baseStyle.lineHeight * titleFontScale / 100f
-        }
-        baseStyle.copy(fontSize = scaledFontSize, lineHeight = scaledLineHeight)
-    }
+    val scaledStyle = rememberScaledArticleTitleStyle(skin.title2)
     Text(
         text = title,
         style = scaledStyle,

@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import com.github.zly2006.zhihu.i18n.WidgetsStrings
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
@@ -146,6 +147,7 @@ fun AppPageTitleBar(
     backTag: String? = null,
     colors: TopAppBarColors? = null,
     multilineTitle: Boolean = false,
+    expandedTitleStyle: TextStyle? = null,
     onTitleClick: (() -> Unit)? = null,
     onExpandedTitleClick: (() -> Unit)? = null,
     onTitleDoubleClick: (() -> Unit)? = LocalAppTitleDoubleClickAction.current(),
@@ -231,7 +233,7 @@ fun AppPageTitleBar(
                             onClick = if (expanded) onExpandedTitleClick ?: onTitleClick else onTitleClick,
                             onDoubleClick = onTitleDoubleClick,
                         ),
-                        style = if (expanded) MaterialTheme.typography.displaySmall else MaterialTheme.typography.titleLarge,
+                        style = if (expanded) expandedTitleStyle ?: MaterialTheme.typography.displaySmall else MaterialTheme.typography.titleLarge,
                         maxLines = if (expanded) Int.MAX_VALUE else 1,
                         overflow = TextOverflow.Ellipsis,
                     )

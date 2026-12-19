@@ -420,6 +420,7 @@ private fun ArticleMainTopBar(
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        val expandedTitleStyle = rememberScaledArticleTitleStyle(MaterialTheme.typography.displaySmall)
         AppPageTitleBar(
             title = displayTitle,
             modifier = Modifier.fillMaxWidth(),
@@ -428,6 +429,7 @@ private fun ArticleMainTopBar(
             onBack = navigator.onNavigateBack,
             backTag = ARTICLE_BACK_BUTTON_TAG,
             multilineTitle = true,
+            expandedTitleStyle = expandedTitleStyle,
             onTitleClick = onOpenQuestion,
             onTitleDoubleClick = onTitleDoubleClick,
             colors = TopAppBarDefaults.topAppBarColors(

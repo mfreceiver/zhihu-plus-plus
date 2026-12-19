@@ -22,8 +22,8 @@ import com.github.zly2006.zhihu.runtime.platform.rememberSettingsStore
 import com.github.zly2006.zhihu.ui.rememberObservedSettings
 
 const val PREF_FONT_SIZE = "contentFontSize"
-const val PREF_TITLE_FONT_SCALE = "contentTitleFontScale"
-const val DEFAULT_TITLE_FONT_SCALE_PERCENT = 100
+const val PREF_TITLE_FONT_SCALE = "contentTitleFontRatio"
+const val DEFAULT_TITLE_FONT_SCALE_PERCENT = 150
 const val PREF_LINE_HEIGHT = "contentLineHeight"
 const val PREF_FAB_OPACITY = "fabOpacity"
 const val DEFAULT_FAB_OPACITY = 100

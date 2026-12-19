@@ -210,12 +210,12 @@ fun ReadingSettingsScreen(
                 description = { Text("$titleFontScale%") },
                 settingKey = PREF_TITLE_FONT_SCALE,
                 bottomAction = {
-                    val slider = rememberSliderState(value = titleFontScale.toFloat(), steps = 11, trackRange = 80f..200f)
+                    val slider = rememberSliderState(value = titleFontScale.toFloat(), steps = 14, trackRange = 100f..250f)
                     slider.value = titleFontScale.toFloat()
                     AppSlider(
                         state = slider,
                         onValueChange = {
-                            val scale = ((it / 10).roundToInt() * 10).coerceIn(80, 200)
+                            val scale = ((it / 10).roundToInt() * 10).coerceIn(100, 250)
                             if (scale != titleFontScale) titleFontScale = scale
                         },
                         modifier = Modifier.fillMaxWidth().padding(top = AppDimens.Space8),

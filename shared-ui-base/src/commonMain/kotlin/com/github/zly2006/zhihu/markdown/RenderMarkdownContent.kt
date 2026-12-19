@@ -101,24 +101,26 @@ fun readingMarkdownStyle(
     lineHeightPercent: Int,
     blockSpacingPercent: Int,
     math: MarkdownMath,
-    titleFontScalePercent: Int = 100,
+    titleFontScalePercent: Int = 150,
 ): ReadingMarkdownStyle {
     val defaults = MarkdownDefaults.typography()
     val layout = MarkdownDefaults.layout()
     val textSize = 16.sp * fontSizePercent / 100
+    // 正文内 Markdown 标题以默认 150% 为基准等比缩放，同时跟随正文字号倍率。
+    val headingFactor = (fontSizePercent / 100f) * (titleFontScalePercent / 150f)
     val scaleHeading = { heading: androidx.compose.ui.text.TextStyle ->
-        if (titleFontScalePercent == 100) {
+        if (headingFactor == 1f) {
             heading
         } else {
             val scaledFontSize = if (heading.fontSize == TextUnit.Unspecified) {
                 TextUnit.Unspecified
             } else {
-                heading.fontSize * titleFontScalePercent / 100f
+                heading.fontSize * headingFactor
             }
             val scaledLineHeight = if (heading.lineHeight == TextUnit.Unspecified) {
                 TextUnit.Unspecified
             } else {
-                heading.lineHeight * titleFontScalePercent / 100f
+                heading.lineHeight * headingFactor
             }
             heading.copy(fontSize = scaledFontSize, lineHeight = scaledLineHeight)
         }
@@ -158,7 +160,7 @@ internal fun RenderMarkdownContent(
     fontSize: Int,
     lineHeight: Int,
     blockSpacing: Int,
-    titleFontScale: Int = 100,
+    titleFontScale: Int = 150,
     onLinkClick: (String) -> Unit,
     onInlineElementClick: (MarkdownInlineElementClickEvent) -> Unit,
     segmentUnderlineColor: Color,
