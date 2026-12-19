@@ -195,6 +195,17 @@ fun parseMobileHomeFeedDisplayItem(card: JsonObject): FeedDisplayItem? {
         null
     }
 
+    val resolvedVoteCount = voteUpCount ?: passthrough
+        ?.reactions
+        ?.get("vote")
+        ?.count
+        ?.takeIf { it >= 0 }
+    val resolvedCommentCount = commentCount ?: passthrough
+        ?.reactions
+        ?.get("comment")
+        ?.count
+        ?.takeIf { it >= 0 }
+
     return FeedDisplayItem(
         destination = routeDest,
         avatarSrc = avatar,
@@ -203,12 +214,10 @@ fun parseMobileHomeFeedDisplayItem(card: JsonObject): FeedDisplayItem? {
         title = title,
         details = DomainStrings.mobileFeedAttribution(footerText),
         feed = feed,
+        voteCount = resolvedVoteCount,
+        commentCount = resolvedCommentCount,
         filterFacts = FeedFilterFacts(
-            voteCount = voteUpCount ?: passthrough
-                ?.reactions
-                ?.get("vote")
-                ?.count
-                ?.takeIf { it >= 0 },
+            voteCount = resolvedVoteCount,
             authorId = author?.id?.takeIf(String::isNotBlank),
             authorIsFollowing = author?.isFollowing,
         ),

@@ -270,14 +270,13 @@ internal fun navDisplayEffects(aospStyle: Boolean): NavDisplayEffects =
     if (aospStyle) {
         NavDisplayEffects(
             enableCornerClip = false,
-            dimAmount = if (LocalAppTheme.current.isDarkTheme) 0.8f else 0.2f,
+            dimAmount = 0f,
             backdropColor = LocalAppSkinTokens.current.background,
         )
     } else if (settingSkinIsMiuix()) {
         NavDisplayEffects(
-            cornerClipRadius = rememberNavSystemCornerRadius(),
-            cornerClipMode = NavCornerClipMode.Leading,
-            dimAmount = 0.35f,
+            enableCornerClip = false,
+            dimAmount = 0f,
             backdropColor = LocalAppSkinTokens.current.background,
         )
     } else {

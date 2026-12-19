@@ -61,14 +61,13 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.github.zly2006.zhihu.data.DataHolder
-import com.github.zly2006.zhihu.data.Feed
+import com.github.zly2006.zhihu.data.FeedContentKind
 import com.github.zly2006.zhihu.data.FeedDisplayItem
 import com.github.zly2006.zhihu.data.authorDestination
 import com.github.zly2006.zhihu.data.officialBadge
 import com.github.zly2006.zhihu.data.plainSearchText
 import com.github.zly2006.zhihu.data.rawAuthor
 import com.github.zly2006.zhihu.data.sourceLabel
-import com.github.zly2006.zhihu.data.target
 import com.github.zly2006.zhihu.i18n.ContentStrings
 import com.github.zly2006.zhihu.i18n.ReaderStrings
 import com.github.zly2006.zhihu.i18n.WidgetsStrings
@@ -231,18 +230,8 @@ internal fun FeedCardContent(
         PinFeedImages(images = visiblePinImages, modifier = Modifier.padding(top = AppDimens.Space8))
         val customDetails = detailsContent.takeIf { prominentMetadata == null && !item.isFiltered }
         val details = if (prominentMetadata == null && customDetails == null) item.displayDetails else ""
-        val targetCounts: Pair<Int, Int>? = if (prominentMetadata == null && customDetails == null && !item.isFiltered) {
-            when (val target = item.feed?.target) {
-                is Feed.AnswerTarget -> target.voteupCount to target.commentCount
-                is Feed.ArticleTarget -> target.voteupCount to target.commentCount
-                is Feed.PinTarget -> target.likeCount to target.commentCount
-                is Feed.VideoTarget -> target.voteCount to target.commentCount
-                else -> null
-            }
-        } else {
-            null
-        }
-        val hasStats = targetCounts != null && (targetCounts.first >= 0 || targetCounts.second >= 0)
+        val metricCounts = item.metricCounts.takeIf { prominentMetadata == null && customDetails == null && !item.isFiltered }
+        val hasStats = metricCounts != null
         val hasDetails = details.isNotEmpty() || customDetails != null || hasStats
         val rawAuthor = item.rawAuthor
         val avatarSrc = (item.avatarSrc ?: rawAuthor?.avatarUrl)?.takeIf(String::isNotBlank)
@@ -312,8 +301,8 @@ internal fun FeedCardContent(
                     } else {
                         Spacer(Modifier.weight(1f))
                     }
-                    if (hasStats) {
-                        val (votes, comments) = targetCounts
+                    if (metricCounts != null) {
+                        val (votes, comments) = metricCounts
                         val statStyle = if (isMiuix) LocalAppSkinTokens.current.footnote2 else MaterialTheme.typography.labelSmall
                         val statColor = MaterialTheme.colorScheme.onSurfaceVariant
                         Row(
@@ -362,11 +351,10 @@ internal fun FeedCardContent(
                     }
                     if (hasDetails) {
                         if (showTypeIcon && !item.isFiltered) {
-                            val target = item.feed?.target
-                            val (icon, label, tag) = when (target) {
-                                is Feed.AnswerTarget -> Triple(Icons.Outlined.QuestionAnswer, ContentStrings.answer, "feed_type_icon_answer")
-                                is Feed.ArticleTarget -> Triple(Icons.Outlined.Article, ContentStrings.article, "feed_type_icon_article")
-                                is Feed.PinTarget -> Triple(Icons.Outlined.Lightbulb, ContentStrings.pin, "feed_type_icon_pin")
+                            val (icon, label, tag) = when (item.contentKind) {
+                                FeedContentKind.Answer -> Triple(Icons.Outlined.QuestionAnswer, ContentStrings.answer, "feed_type_icon_answer")
+                                FeedContentKind.Article -> Triple(Icons.Outlined.Article, ContentStrings.article, "feed_type_icon_article")
+                                FeedContentKind.Pin -> Triple(Icons.Outlined.Lightbulb, ContentStrings.pin, "feed_type_icon_pin")
                                 else -> Triple(null, null, null)
                             }
                             if (icon != null && label != null && tag != null) {

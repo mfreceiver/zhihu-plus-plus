@@ -57,7 +57,7 @@ internal class ZhihuMainRouter(
             if (replacement != null && previous != replacement) {
                 paneState.replaceDetailOwner(previous, replacement)
                 coroutineScope.launch {
-                    delay(420L)
+                    delay(340L)
                     navHost.removeReplacedEntry(previous)
                 }
             }
@@ -78,7 +78,7 @@ internal class ZhihuMainRouter(
             val replacement = detailHost.topEntryId
             if (replacement != null && previous != replacement) {
                 coroutineScope.launch {
-                    delay(420L)
+                    delay(340L)
                     detailHost.removeReplacedEntry(previous)
                 }
             }
