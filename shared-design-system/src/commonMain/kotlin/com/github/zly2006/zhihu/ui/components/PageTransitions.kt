@@ -28,13 +28,11 @@ const val DEFAULT_PAGE_TRANSITION_PRESET = "miuix"
 
 fun resolvePageTransitionPreset(preset: String): String = DEFAULT_PAGE_TRANSITION_PRESET
 
-fun appNavTransition(preset: String = DEFAULT_PAGE_TRANSITION_PRESET, enabled: Boolean = true): NavTransition = when {
-    !enabled -> ImmediateNavTransition
-    else -> SystemStyleNavTransition
-}
+fun appNavTransition(preset: String = DEFAULT_PAGE_TRANSITION_PRESET, enabled: Boolean = true): NavTransition =
+    SystemStyleNavTransition
 
 fun appAnswerSwitchTransition(enabled: Boolean = true): NavTransition =
-    if (enabled) VerticalSlideNavTransition else ImmediateNavTransition
+    VerticalSlideNavTransition
 
 fun appNavSwipeDismiss(isRtl: Boolean): NavSwipeDirection =
     if (isRtl) NavSwipeDirection.RightToLeft else NavSwipeDirection.LeftToRight

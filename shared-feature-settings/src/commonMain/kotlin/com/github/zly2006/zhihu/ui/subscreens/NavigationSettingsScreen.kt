@@ -309,20 +309,7 @@ fun NavigationSettingsScreen(
         }
 
         SettingItemGroup(title = SettingsStrings.backAndSharing) {
-            var pageTransition by rememberSetting(settings, PAGE_TRANSITION_PREFERENCE_KEY, DEFAULT_PAGE_TRANSITION_PRESET)
-            val pageTransitionOptions = arrayOf("none" to SettingsStrings.noAnimation, "miuix" to SettingsStrings.slideTransition)
-            SettingItemSelect(
-                modifier = Modifier.testTag("navigation_settings_page_transition"),
-                title = { Text(SettingsStrings.pageTransition) },
-                options = pageTransitionOptions.map { it.second },
-                selectedIndex = if (predictiveBackEnabled) 1 else 0,
-                onSelect = { index ->
-                    if (index > 0) pageTransition = resolvePageTransitionPreset(pageTransitionOptions[index].first)
-                    predictiveBackEnabled = index > 0
-                },
-                settingKey = PAGE_TRANSITION_PREFERENCE_KEY,
-            )
-
+            // 页面转场已固定为默认且唯一的侧滑方案，不再提供选项。
             var commentStyle by rememberSetting(settings, COMMENT_STYLE_PREFERENCE_KEY, COMMENT_STYLE_DEFAULT)
             SettingItemWithSwitch(
                 title = { Text(SettingsStrings.compactCommentInput) },

@@ -143,17 +143,9 @@ fun ZhihuMain(
     val appBlurEnabled by rememberObservedSetting(settings, APP_BLUR_PREFERENCE_KEY) {
         getBoolean(APP_BLUR_PREFERENCE_KEY, false)
     }
-    val predictiveBackEnabled by rememberObservedSetting(settings, "enable_predictive_back") {
-        getBoolean("enable_predictive_back", true)
-    }
-    val pageTransition by rememberObservedSetting(settings, PAGE_TRANSITION_PREFERENCE_KEY) {
-        resolvePageTransitionPreset(getString(PAGE_TRANSITION_PREFERENCE_KEY, DEFAULT_PAGE_TRANSITION_PRESET))
-    }
-    val navTransition = appNavTransition(pageTransition, enabled = predictiveBackEnabled)
-    val answerSwitchTransition = appAnswerSwitchTransition(enabled = predictiveBackEnabled)
-    val navEffects = navDisplayEffects(pageTransition == "aosp" && predictiveBackEnabled).let { effects ->
-        if (predictiveBackEnabled) effects else effects.copy(enableCornerClip = false, dimAmount = 0f)
-    }
+    val navTransition = appNavTransition()
+    val answerSwitchTransition = appAnswerSwitchTransition()
+    val navEffects = navDisplayEffects(aospStyle = false)
     val overlayBlurController = remember { AppOverlayBlurController() }
     val overlayBlurRadius by animateDpAsState(
         targetValue = if (appBlurEnabled && overlayBlurController.openedOverlayCount > 0) AppDimens.OverlayBlurRadius else 0.dp,
@@ -191,7 +183,7 @@ fun ZhihuMain(
     }
     val overlayStack = remember { NavEntryOverlayStack() }
     val overlayEntry = overlayStack.topEntryId(refreshPrimaryEntry, refreshSecondaryEntry)
-    val swipeBack = if (predictiveBackEnabled && overlayEntry == null) {
+    val swipeBack = if (overlayEntry == null) {
         appNavSwipeDismiss(layoutDirection == LayoutDirection.Rtl)
     } else {
         NavSwipeDirection.None
@@ -244,7 +236,7 @@ fun ZhihuMain(
         state = tabsState,
         navHost = navHost,
         layout = panes,
-        animatePageScroll = predictiveBackEnabled,
+        animatePageScroll = true,
         onTabClicked = { readingUi.isExpandedByUser = false },
     )
     val playerEntryId = if (panes.showDetailPane || (panes.hasMainReadingListContext && !panes.isLargeLandscape)) {
