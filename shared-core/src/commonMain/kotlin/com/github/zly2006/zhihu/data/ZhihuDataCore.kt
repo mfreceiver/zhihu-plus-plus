@@ -30,7 +30,6 @@ import com.github.zly2006.zhihu.navigation.WebPage
 import kotlinx.serialization.Serializable
 import com.github.zly2006.zhihu.navigation.Person as PersonDestination
 
-@Serializable
 enum class FeedContentKind {
     Answer,
     Article,
@@ -43,6 +42,7 @@ data class FeedMetricCounts(
     val commentCount: Int,
 )
 
+@Serializable
 data class FeedDisplayItem(
     val title: String,
     val summary: String?,
