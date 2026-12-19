@@ -83,6 +83,7 @@ import com.github.zly2006.zhihu.ui.components.LocalAppGlassEnabled
 import com.github.zly2006.zhihu.ui.components.LocalAppOverlayBlurController
 import com.github.zly2006.zhihu.ui.components.LocalNavHostLifecycleOwner
 import com.github.zly2006.zhihu.ui.components.appNavSwipeDismiss
+import com.github.zly2006.zhihu.ui.components.appAnswerSwitchTransition
 import com.github.zly2006.zhihu.ui.components.appNavTransition
 import com.github.zly2006.zhihu.ui.components.resolvePageTransitionPreset
 import com.github.zly2006.zhihu.ui.navigation.AppNavDisplay
@@ -149,6 +150,7 @@ fun ZhihuMain(
         resolvePageTransitionPreset(getString(PAGE_TRANSITION_PREFERENCE_KEY, DEFAULT_PAGE_TRANSITION_PRESET))
     }
     val navTransition = appNavTransition(pageTransition, enabled = predictiveBackEnabled)
+    val answerSwitchTransition = appAnswerSwitchTransition(enabled = predictiveBackEnabled)
     val navEffects = navDisplayEffects(pageTransition == "aosp" && predictiveBackEnabled).let { effects ->
         if (predictiveBackEnabled) effects else effects.copy(enableCornerClip = false, dimAmount = 0f)
     }
@@ -351,14 +353,19 @@ fun ZhihuMain(
                                     transition = navTransition,
                                     effects = if (panes.isLargeLandscape) navEffects.copy(enableCornerClip = false, dimAmount = 0f) else navEffects,
                                     interactiveEntryId = if (panes.showMainStackListDetail && currentDestination != Login) stacks.mainListEntry?.id else null,
-                                    entryTransition = if (panes.isLargeLandscape) {
-                                        { entry, base ->
+                                    entryTransition = { entry, base ->
+                                        val effectiveBase = if (entry.id in router.verticalSwitchEntryIds) {
+                                            answerSwitchTransition
+                                        } else {
+                                            base
+                                        }
+                                        if (panes.isLargeLandscape) {
                                             val entryIndex = navHost.pageEntries.indexOfFirst { it.id == entry.id }
                                             val isRight = entry.destination != Login &&
                                                 (panes.showMainStackListDetail || panes.showMainReadingListContext) &&
                                                 (entryIndex < 0 || entryIndex >= stacks.mainDetailStartIndex)
                                             listDetailEntryTransition(
-                                                base = base,
+                                                base = effectiveBase,
                                                 isLeft = panes.showMainStackListDetail && entry.id == stacks.mainListEntry?.id,
                                                 isRight = isRight,
                                                 paneWidth = when {
@@ -370,9 +377,9 @@ fun ZhihuMain(
                                                 effects = navEffects,
                                                 layoutDirection = layoutDirection,
                                             )
+                                        } else {
+                                            effectiveBase
                                         }
-                                    } else {
-                                        null
                                     },
                                     entryWrapper = { entry, content ->
                                         AccountViewModelStoreProvider {
@@ -467,6 +474,8 @@ fun ZhihuMain(
                                     selectedContentDestination = panes.selectedContentDestination,
                                     navTransition = navTransition,
                                     navEffects = navEffects,
+                                    answerSwitchTransition = answerSwitchTransition,
+                                    verticalSwitchEntryIds = router.verticalSwitchEntryIds,
                                     swipeBack = swipeBack,
                                     reloadBottomBarPreferences = reloadBottomBarPreferences,
                                     blocklistSettingsNlpContent = blocklistSettingsNlpContent,

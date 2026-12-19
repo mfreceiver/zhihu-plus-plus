@@ -17,6 +17,9 @@
 
 package com.github.zly2006.zhihu.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.zly2006.zhihu.navigation.Article
 import com.github.zly2006.zhihu.navigation.NavDestination
 import com.github.zly2006.zhihu.navigation.Question
@@ -40,6 +43,9 @@ internal class ZhihuMainRouter(
     private val navigationCoordinator: ZhihuMainNavigationCoordinator,
     private val coroutineScope: CoroutineScope? = null,
 ) {
+    /** 正在进行回答间纯垂直切换的条目 ID；完成后清空，不影响后续返回时间线的水平转场。 */
+    var verticalSwitchEntryIds: Set<String> by mutableStateOf(emptySet())
+        private set
     /** 打开到详情栈，并记下此刻的主栈顶；两栈按这份记录还原打开顺序。 */
     fun openListDetail(destination: NavDestination) {
         val owner = navHost.topEntryId
@@ -51,15 +57,19 @@ internal class ZhihuMainRouter(
     fun replaceFromMainPane(destination: NavDestination) {
         val previous = navHost.topEntryId
         if (destination is Article && previous != null && coroutineScope != null) {
-            // 先 push 触发与时间线进入回答一致的原生转场动画，动画结束后静默移除旧回答条目。
+            verticalSwitchEntryIds = verticalSwitchEntryIds + previous
             navigationCoordinator.navigate(destination, targetHost = navHost)
             val replacement = navHost.topEntryId
             if (replacement != null && previous != replacement) {
+                verticalSwitchEntryIds = verticalSwitchEntryIds + replacement
                 paneState.replaceDetailOwner(previous, replacement)
                 coroutineScope.launch {
-                    delay(340L)
+                    delay(290L)
                     navHost.removeReplacedEntry(previous)
+                    verticalSwitchEntryIds = verticalSwitchEntryIds - previous - replacement
                 }
+            } else {
+                verticalSwitchEntryIds = verticalSwitchEntryIds - previous
             }
             return
         }
@@ -74,13 +84,18 @@ internal class ZhihuMainRouter(
     fun replaceFromDetailPane(destination: NavDestination) {
         val previous = detailHost.topEntryId
         if (destination is Article && previous != null && coroutineScope != null) {
+            verticalSwitchEntryIds = verticalSwitchEntryIds + previous
             openListDetail(destination)
             val replacement = detailHost.topEntryId
             if (replacement != null && previous != replacement) {
+                verticalSwitchEntryIds = verticalSwitchEntryIds + replacement
                 coroutineScope.launch {
-                    delay(340L)
+                    delay(290L)
                     detailHost.removeReplacedEntry(previous)
+                    verticalSwitchEntryIds = verticalSwitchEntryIds - previous - replacement
                 }
+            } else {
+                verticalSwitchEntryIds = verticalSwitchEntryIds - previous
             }
             return
         }

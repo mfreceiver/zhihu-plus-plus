@@ -30,9 +30,11 @@ fun resolvePageTransitionPreset(preset: String): String = if (preset == "miuix")
 
 fun appNavTransition(preset: String = DEFAULT_PAGE_TRANSITION_PRESET, enabled: Boolean = true): NavTransition = when {
     !enabled -> ImmediateNavTransition
-    preset == "miuix" -> NavTransitions.MiuixDefault
     else -> SystemStyleNavTransition
 }
+
+fun appAnswerSwitchTransition(enabled: Boolean = true): NavTransition =
+    if (enabled) VerticalSlideNavTransition else ImmediateNavTransition
 
 fun appNavSwipeDismiss(isRtl: Boolean): NavSwipeDirection =
     if (isRtl) NavSwipeDirection.RightToLeft else NavSwipeDirection.LeftToRight

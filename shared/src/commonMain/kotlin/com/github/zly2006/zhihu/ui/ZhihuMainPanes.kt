@@ -88,6 +88,8 @@ internal fun ZhihuMainDetailPane(
     selectedContentDestination: NavDestination?,
     navTransition: NavTransition,
     navEffects: NavDisplayEffects,
+    answerSwitchTransition: NavTransition = navTransition,
+    verticalSwitchEntryIds: Set<String> = emptySet(),
     swipeBack: NavSwipeDirection,
     reloadBottomBarPreferences: () -> Unit,
     blocklistSettingsNlpContent: @Composable (onNavigateBack: () -> Unit) -> Unit,
@@ -117,12 +119,17 @@ internal fun ZhihuMainDetailPane(
             transition = navTransition,
             effects = if (layout.showDetailStackListDetail) navEffects.copy(enableCornerClip = false, dimAmount = 0f) else navEffects,
             interactiveEntryId = if (layout.showDetailStackListDetail) layout.stacks.detailListEntry?.id else null,
-            entryTransition = if (layout.showDetailStackListDetail) {
-                { entry, base ->
+            entryTransition = { entry, base ->
+                val effectiveBase = if (entry.id in verticalSwitchEntryIds) {
+                    answerSwitchTransition
+                } else {
+                    base
+                }
+                if (layout.showDetailStackListDetail) {
                     val entryIndex = detailHost.pageEntries.indexOfFirst { it.id == entry.id }
                     val isRight = entryIndex < 0 || entryIndex >= layout.stacks.detailDetailStartIndex
                     listDetailEntryTransition(
-                        base = base,
+                        base = effectiveBase,
                         isLeft = entry.id == layout.stacks.detailListEntry?.id,
                         isRight = isRight,
                         paneWidth = if (isRight) detailPaneWidth else listPaneWidth,
@@ -130,9 +137,9 @@ internal fun ZhihuMainDetailPane(
                         effects = navEffects,
                         layoutDirection = layoutDirection,
                     )
+                } else {
+                    effectiveBase
                 }
-            } else {
-                null
             },
             entryWrapper = { entry, content ->
                 AccountViewModelStoreProvider {
