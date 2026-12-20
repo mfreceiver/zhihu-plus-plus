@@ -36,9 +36,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Article
+import androidx.compose.material.icons.automirrored.outlined.Article
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.PeopleOutline
+import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.QuestionAnswer
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material3.MaterialTheme
@@ -63,12 +67,14 @@ import coil3.request.ImageRequest
 import com.github.zly2006.zhihu.data.DataHolder
 import com.github.zly2006.zhihu.data.FeedContentKind
 import com.github.zly2006.zhihu.data.FeedDisplayItem
+import com.github.zly2006.zhihu.data.FeedMetricKind
 import com.github.zly2006.zhihu.data.authorDestination
 import com.github.zly2006.zhihu.data.officialBadge
 import com.github.zly2006.zhihu.data.plainSearchText
 import com.github.zly2006.zhihu.data.rawAuthor
 import com.github.zly2006.zhihu.data.sourceLabel
 import com.github.zly2006.zhihu.i18n.ContentStrings
+import com.github.zly2006.zhihu.i18n.CoreStrings
 import com.github.zly2006.zhihu.i18n.ReaderStrings
 import com.github.zly2006.zhihu.i18n.WidgetsStrings
 import com.github.zly2006.zhihu.navigation.Account
@@ -132,7 +138,6 @@ internal fun FeedCardContent(
     pinImages: List<DataHolder.Pin.ContentImage>,
     moreMenu: @Composable () -> Unit,
     showSourceLabel: Boolean,
-    showTypeIcon: Boolean = false,
     titleTrailingContent: (@Composable () -> Unit)?,
     prominentMetadata: (@Composable () -> Unit)?,
     detailsContent: (@Composable () -> Unit)?,
@@ -160,6 +165,7 @@ internal fun FeedCardContent(
             horizontalArrangement = Arrangement.spacedBy(AppDimens.Space8),
         ) {
             Box(Modifier.weight(1f)) { prominentMetadata() }
+            FeedTypeIcon(item.contentKind)
             moreMenu()
         }
     }
@@ -230,16 +236,18 @@ internal fun FeedCardContent(
         PinFeedImages(images = visiblePinImages, modifier = Modifier.padding(top = AppDimens.Space8))
         val customDetails = detailsContent.takeIf { prominentMetadata == null && !item.isFiltered }
         val details = if (prominentMetadata == null && customDetails == null) item.displayDetails else ""
-        val metricCounts = item.metricCounts.takeIf { prominentMetadata == null && customDetails == null && !item.isFiltered }
+        val metricCounts = item.metricCounts.takeIf { prominentMetadata == null && customDetails == null }
         val hasStats = metricCounts != null
         val hasDetails = details.isNotEmpty() || customDetails != null || hasStats
+        // 类型图标只取决于内容类型，不要求卡片同时带有作者、指标或详情文本。
+        val hasTypeIcon = item.contentKind != null
         val rawAuthor = item.rawAuthor
         val avatarSrc = (item.avatarSrc ?: rawAuthor?.avatarUrl)?.takeIf(String::isNotBlank)
         val authorName = (item.authorName ?: rawAuthor?.name)
             ?.let { item.feed.plainSearchText(it) }
             ?.takeUnless { it.isBlank() || it == "loading..." }
         val hasAuthorLine = avatarSrc != null || authorName != null
-        if (hasDetails || hasAuthorLine) {
+        if (hasDetails || hasAuthorLine || hasTypeIcon) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(top = AppDimens.Space8),
                 verticalArrangement = Arrangement.spacedBy(AppDimens.ContentMetadataSpacing),
@@ -302,45 +310,53 @@ internal fun FeedCardContent(
                         Spacer(Modifier.weight(1f))
                     }
                     if (metricCounts != null) {
-                        val (votes, comments) = metricCounts
+                        val (primaryCount, secondaryCount, metricKind) = metricCounts
+                        val (primaryIcon, primaryLabel) = when (metricKind) {
+                            FeedMetricKind.Engagement -> Icons.Outlined.ThumbUp to ContentStrings.upvote
+                            FeedMetricKind.Question -> Icons.Outlined.PeopleOutline to ContentStrings.follow
+                        }
+                        val (secondaryIcon, secondaryLabel) = when (metricKind) {
+                            FeedMetricKind.Engagement -> Icons.Outlined.ChatBubbleOutline to ContentStrings.comments
+                            FeedMetricKind.Question -> Icons.Outlined.QuestionAnswer to ContentStrings.answers
+                        }
                         val statStyle = if (isMiuix) LocalAppSkinTokens.current.footnote2 else MaterialTheme.typography.labelSmall
                         val statColor = MaterialTheme.colorScheme.onSurfaceVariant
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(AppDimens.Space8),
                         ) {
-                            if (votes >= 0) {
+                            if (primaryCount >= 0) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                                 ) {
                                     AppIcon(
-                                        imageVector = Icons.Outlined.ThumbUp,
-                                        contentDescription = ContentStrings.upvote,
+                                        imageVector = primaryIcon,
+                                        contentDescription = primaryLabel,
                                         tint = statColor,
                                         modifier = Modifier.size(14.dp),
                                     )
                                     Text(
-                                        text = formatCompactCount(votes),
+                                        text = formatCompactCount(primaryCount),
                                         style = statStyle,
                                         color = statColor,
                                         maxLines = 1,
                                     )
                                 }
                             }
-                            if (comments >= 0) {
+                            if (secondaryCount >= 0) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                                 ) {
                                     AppIcon(
-                                        imageVector = Icons.Outlined.ChatBubbleOutline,
-                                        contentDescription = ContentStrings.comments,
+                                        imageVector = secondaryIcon,
+                                        contentDescription = secondaryLabel,
                                         tint = statColor,
                                         modifier = Modifier.size(14.dp),
                                     )
                                     Text(
-                                        text = formatCompactCount(comments),
+                                        text = formatCompactCount(secondaryCount),
                                         style = statStyle,
                                         color = statColor,
                                         maxLines = 1,
@@ -349,25 +365,10 @@ internal fun FeedCardContent(
                             }
                         }
                     }
+                    if (hasTypeIcon) {
+                        FeedTypeIcon(item.contentKind)
+                    }
                     if (hasDetails) {
-                        if (showTypeIcon && !item.isFiltered) {
-                            val (icon, label, tag) = when (item.contentKind) {
-                                FeedContentKind.Answer -> Triple(Icons.Outlined.QuestionAnswer, ContentStrings.answer, "feed_type_icon_answer")
-                                FeedContentKind.Article -> Triple(Icons.Outlined.Article, ContentStrings.article, "feed_type_icon_article")
-                                FeedContentKind.Pin -> Triple(Icons.Outlined.Lightbulb, ContentStrings.pin, "feed_type_icon_pin")
-                                else -> Triple(null, null, null)
-                            }
-                            if (icon != null && label != null && tag != null) {
-                                AppIcon(
-                                    imageVector = icon,
-                                    contentDescription = label,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier
-                                        .size(14.dp)
-                                        .testTag(tag),
-                                )
-                            }
-                        }
                         moreMenu()
                     }
                 }
@@ -515,6 +516,27 @@ private fun PinFeedImage(
 
 internal val DataHolder.Pin.ContentImage.feedThumbnailUrl: String
     get() = thumbnail.ifBlank { url }
+
+@Composable
+private fun FeedTypeIcon(kind: FeedContentKind?) {
+    val (icon, label, tag) = when (kind) {
+        FeedContentKind.Answer -> Triple(Icons.Outlined.QuestionAnswer, ContentStrings.answer, "feed_type_icon_answer")
+        FeedContentKind.Article -> Triple(Icons.AutoMirrored.Outlined.Article, ContentStrings.article, "feed_type_icon_article")
+        FeedContentKind.Pin -> Triple(Icons.Outlined.Lightbulb, ContentStrings.pin, "feed_type_icon_pin")
+        FeedContentKind.Video -> Triple(Icons.Outlined.PlayCircle, ContentStrings.video, "feed_type_icon_video")
+        FeedContentKind.Question -> Triple(Icons.AutoMirrored.Outlined.HelpOutline, ContentStrings.question, "feed_type_icon_question")
+        FeedContentKind.Advertisement -> Triple(Icons.Outlined.Campaign, CoreStrings.adLabel, "feed_type_icon_advertisement")
+        null -> return
+    }
+    AppIcon(
+        imageVector = icon,
+        contentDescription = label,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .size(14.dp)
+            .testTag(tag),
+    )
+}
 
 @Composable
 private fun FeedCardSourceLabel(sourceLabel: String?) {

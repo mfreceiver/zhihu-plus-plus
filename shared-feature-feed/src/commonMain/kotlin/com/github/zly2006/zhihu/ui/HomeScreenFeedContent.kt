@@ -141,7 +141,6 @@ internal fun HomeScreenFeedContent(
                         item,
                         readingQueueSourceId = readingQueueSourceId,
                         thumbnailUrl = (item.feed?.target as? Feed.AnswerTarget)?.thumbnail,
-                        showTypeIcon = true,
                         menuItems = { dismissMenu ->
                             FeedBlockMenuItems(
                                 item = item,

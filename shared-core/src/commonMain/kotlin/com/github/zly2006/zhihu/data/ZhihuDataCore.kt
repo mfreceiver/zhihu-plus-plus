@@ -35,11 +35,24 @@ enum class FeedContentKind {
     Article,
     Pin,
     Video,
+    Question,
+
+    /** 广告卡片：默认已被屏蔽，仅反向屏蔽等场景保留，仍使用统一的类型图标。 */
+    Advertisement,
+}
+
+enum class FeedMetricKind {
+    /** 回答、文章、想法、视频等：赞同/点赞与评论。 */
+    Engagement,
+
+    /** 问题：关注与回答。 */
+    Question,
 }
 
 data class FeedMetricCounts(
-    val voteCount: Int,
-    val commentCount: Int,
+    val primaryCount: Int,
+    val secondaryCount: Int,
+    val kind: FeedMetricKind = FeedMetricKind.Engagement,
 )
 
 @Serializable
@@ -64,26 +77,35 @@ data class FeedDisplayItem(
     val voteCount: Int? = null,
     val commentCount: Int? = null,
 ) {
-    /** 统一内容类型：优先取结构化 [feed] 目标，缺失时（如手机版推荐）回退到导航目标。 */
+    /** 统一内容类型：广告取 [AdvertisementFeed]，其余优先取结构化 [feed] 目标，缺失时（如手机版推荐）回退到导航目标。 */
     val contentKind: FeedContentKind?
-        get() = when (val target = feed?.target) {
-            is Feed.AnswerTarget -> FeedContentKind.Answer
-            is Feed.ArticleTarget -> FeedContentKind.Article
-            is Feed.PinTarget -> FeedContentKind.Pin
-            is Feed.VideoTarget -> FeedContentKind.Video
-            else -> when (val dest = destination) {
-                is Article -> when (dest.type) {
-                    ArticleType.Answer -> FeedContentKind.Answer
-                    ArticleType.Article -> FeedContentKind.Article
+        get() = if (feed is AdvertisementFeed) {
+            FeedContentKind.Advertisement
+        } else {
+            when (val target = feed?.target) {
+                is Feed.AnswerTarget -> FeedContentKind.Answer
+                is Feed.ArticleTarget -> FeedContentKind.Article
+                is Feed.PinTarget -> FeedContentKind.Pin
+                is Feed.VideoTarget -> FeedContentKind.Video
+                is Feed.QuestionTarget -> FeedContentKind.Question
+                else -> when (val dest = destination) {
+                    is Article -> when (dest.type) {
+                        ArticleType.Answer -> FeedContentKind.Answer
+                        ArticleType.Article -> FeedContentKind.Article
+                    }
+
+                    is Pin -> FeedContentKind.Pin
+
+                    is Question -> FeedContentKind.Question
+
+                    is Video -> FeedContentKind.Video
+
+                    else -> null
                 }
-
-                is Pin -> FeedContentKind.Pin
-
-                else -> null
             }
         }
 
-    /** 统一互动计数（赞同/点赞、评论）：屏蔽来源差异，供卡片底部单行渲染。 */
+    /** 统一互动计数（赞同/评论，或问题的关注/回答）：屏蔽来源差异，供卡片底部单行渲染。 */
     val metricCounts: FeedMetricCounts?
         get() {
             val counts = when (val target = feed?.target) {
@@ -91,13 +113,14 @@ data class FeedDisplayItem(
                 is Feed.ArticleTarget -> FeedMetricCounts(target.voteupCount, target.commentCount)
                 is Feed.PinTarget -> FeedMetricCounts(target.likeCount, target.commentCount)
                 is Feed.VideoTarget -> FeedMetricCounts(target.voteCount, target.commentCount)
+                is Feed.QuestionTarget -> FeedMetricCounts(target.followerCount, target.answerCount, FeedMetricKind.Question)
                 else -> if (voteCount != null || commentCount != null) {
                     FeedMetricCounts(voteCount ?: -1, commentCount ?: -1)
                 } else {
                     null
                 }
             }
-            return counts?.takeIf { it.voteCount >= 0 || it.commentCount >= 0 }
+            return counts?.takeIf { it.primaryCount >= 0 || it.secondaryCount >= 0 }
         }
     val displayDetails: String
         get() {
