@@ -106,18 +106,6 @@
     <string name="subscribed_initial_silent">已订阅；首次同步不提醒</string>
     <string name="not_subscribed">未订阅</string>
     <string name="in_app_display">应用内显示</string>
-    <string name="read_records">已读记录</string>
-    <string name="home_announcements">首页公告与作者想法推送</string>
-    <plurals name="read_record_count">
-        <item quantity="other">已读 %1$d 条，重置后重新显示为未读</item>
-    </plurals>
-    <string name="read_records_empty">暂无已读记录</string>
-    <string name="reset">重置</string>
-    <plurals name="reset_read_title">
-        <item quantity="other">重置 %1$d 条已读记录？</item>
-    </plurals>
-    <string name="reset_read_summary">首页公告和作者想法推送会重新显示为未读。此操作无法撤销。</string>
-    <string name="reset_read_success">已重置首页公告和作者想法推送的已读记录</string>
     <string name="system_unsupported">此平台暂不支持系统通知</string>
     <string name="host_not_connected">此宿主尚未接通系统通知</string>
     <string name="init_failed">无法初始化本机通知，请检查本机存储和系统支持</string>

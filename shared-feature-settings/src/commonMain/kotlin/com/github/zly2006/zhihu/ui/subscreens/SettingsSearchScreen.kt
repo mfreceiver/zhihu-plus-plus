@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.testTag
 import com.github.zly2006.zhihu.i18n.APP_LANGUAGE_KEY
 import com.github.zly2006.zhihu.i18n.AppLanguage
 import com.github.zly2006.zhihu.i18n.AppLocale
+import com.github.zly2006.zhihu.i18n.ReaderStrings
 import com.github.zly2006.zhihu.i18n.SettingsSearchStrings
 import com.github.zly2006.zhihu.i18n.SettingsStrings
 import com.github.zly2006.zhihu.navigation.Account

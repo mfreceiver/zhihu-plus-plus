@@ -69,9 +69,6 @@ internal fun HomeScreenFeedContent(
     pageTurnTarget: PageTurnTarget,
     bottomPadding: Dp,
     registerKeyboardRefresh: Boolean,
-    transactions: List<HomeTransaction>,
-    transactionsExpanded: () -> Boolean,
-    onTransactionsClick: () -> Unit,
     readingQueueSourceId: String,
     userMessages: UserMessageSink,
     onBlockByKeywords: (String, String?) -> Unit,
@@ -118,24 +115,6 @@ internal fun HomeScreenFeedContent(
                     loadError = { viewModel.errorMessage },
                     onRetry = { viewModel.retry(paginationEnvironment) },
                     key = { item -> item.stableKey },
-                    topContent = {
-                        if (transactions.isNotEmpty()) {
-                            item("home_transactions") {
-                                HomeScreenTransactionsToggle(
-                                    transactions = transactions,
-                                    expanded = transactionsExpanded(),
-                                    onClick = onTransactionsClick,
-                                )
-                            }
-                            if (transactionsExpanded()) {
-                                transactions.forEach { transaction ->
-                                    item(transaction.key) {
-                                        HomeTransactionRow(transaction)
-                                    }
-                                }
-                            }
-                        }
-                    },
                 ) { item ->
                     FeedCard(
                         item,

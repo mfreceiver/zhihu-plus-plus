@@ -357,13 +357,6 @@
         <item>notification badge</item>
         <item>unread count</item>
     </string-array>
-    <string-array name="notification_reset_read_records">
-        <item>已读</item>
-        <item>清除已读</item>
-        <item>重置</item>
-        <item>公告</item>
-        <item>作者想法</item>
-    </string-array>
     <string-array name="notification_system_notifications">
         <item>系统通知</item>
         <item>后台通知</item>

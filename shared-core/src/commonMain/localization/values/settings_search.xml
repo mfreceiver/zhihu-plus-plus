@@ -355,13 +355,6 @@
         <item>badge</item>
         <item>red dot</item>
     </string-array>
-    <string-array name="notification_reset_read_records">
-        <item>read</item>
-        <item>clear read status</item>
-        <item>reset</item>
-        <item>announcements</item>
-        <item>author thoughts</item>
-    </string-array>
     <string-array name="notification_system_notifications">
         <item>system notifications</item>
         <item>background notifications</item>

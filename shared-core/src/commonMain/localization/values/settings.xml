@@ -603,8 +603,6 @@
     <string name="search_auto_mark_read_description">Automatically mark the current batch as read when opening the notifications page.</string>
     <string name="show_unread_badge">Show unread badge</string>
     <string name="search_unread_badge_description">Control unread badges on the home and account entries.</string>
-    <string name="reset_read_records">Reset read records</string>
-    <string name="search_reset_read_records_description">Clear read records for home announcements and author pin notifications. Confirmation is required.</string>
     <string name="system_notifications">System notifications</string>
     <string name="system_notification_section">Notification settings / System notifications</string>
     <string name="show_in_app_notifications">Show in app</string>

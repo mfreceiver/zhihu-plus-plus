@@ -603,8 +603,6 @@
     <string name="search_auto_mark_read_description">进入通知页后自动标记当前批次为已读。</string>
     <string name="show_unread_badge">显示未读红点</string>
     <string name="search_unread_badge_description">控制首页和账号入口的未读角标。</string>
-    <string name="reset_read_records">重置已读记录</string>
-    <string name="search_reset_read_records_description">清除首页公告与作者想法推送的已读记录，执行前需要确认。</string>
     <string name="system_notifications">系统消息通知</string>
     <string name="system_notification_section">通知设置 / 系统消息通知</string>
     <string name="show_in_app_notifications">应用内显示</string>

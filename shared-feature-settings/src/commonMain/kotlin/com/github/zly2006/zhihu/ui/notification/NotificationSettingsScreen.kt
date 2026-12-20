@@ -17,39 +17,25 @@
 
 package com.github.zly2006.zhihu.ui.notification
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import com.github.zly2006.zhihu.i18n.NotificationsStrings
 import com.github.zly2006.zhihu.navigation.LocalNavigator
-import com.github.zly2006.zhihu.notification.HOME_NOTIFICATION_READ_UUIDS_PREFERENCE_KEY
 import com.github.zly2006.zhihu.notification.NotificationType
 import com.github.zly2006.zhihu.notification.rememberSystemNotificationControl
-import com.github.zly2006.zhihu.platform.SettingsStore
 import com.github.zly2006.zhihu.runtime.platform.rememberNotificationSettingsStore
 import com.github.zly2006.zhihu.runtime.platform.rememberSettingsStore
-import com.github.zly2006.zhihu.runtime.platform.rememberUserMessageSink
-import com.github.zly2006.zhihu.ui.HOME_PIN_ANNOUNCEMENT_READ_KEY_PREFIX
-import com.github.zly2006.zhihu.ui.components.AppDialog
-import com.github.zly2006.zhihu.ui.components.AppIcon
 import com.github.zly2006.zhihu.ui.components.AppSettingsPage
-import com.github.zly2006.zhihu.ui.components.AppTextButton
 import com.github.zly2006.zhihu.ui.components.SettingItem
 import com.github.zly2006.zhihu.ui.components.SettingItemGroup
 import com.github.zly2006.zhihu.ui.components.SettingItemWithSwitch
 
 const val NOTIFICATION_SETTINGS_BACK_BUTTON_TAG = "notification_settings_back_button"
-const val NOTIFICATION_SETTINGS_RESET_READ_RECORDS_TAG = "notification_settings_reset_read_records"
 
 @Composable
 fun NotificationSettingsScreen(
@@ -57,9 +43,6 @@ fun NotificationSettingsScreen(
 ) {
     val settingsStore = rememberNotificationSettingsStore()
     val settings = rememberSettingsStore()
-    val userMessages = rememberUserMessageSink()
-    var showClearReadRecordsDialog by remember { mutableStateOf(false) }
-    var readRecordCount by remember(settings) { mutableIntStateOf(countReadRecords(settings)) }
 
     val systemNotifications = rememberSystemNotificationControl()
     val systemStatus by systemNotifications.status.collectAsState()
@@ -74,7 +57,6 @@ fun NotificationSettingsScreen(
         onBack = LocalNavigator.current.onNavigateBack,
         backTag = NOTIFICATION_SETTINGS_BACK_BUTTON_TAG,
         highlightedKey = setting.orEmpty(),
-        pageTurnEnabled = !showClearReadRecordsDialog,
     ) {
         SettingItemGroup(title = NotificationsStrings.readingBehavior) {
             SettingItemWithSwitch(
@@ -171,47 +153,5 @@ fun NotificationSettingsScreen(
                 )
             }
         }
-
-        SettingItemGroup(title = NotificationsStrings.readRecords) {
-            SettingItem(
-                title = { Text(NotificationsStrings.homeAnnouncements) },
-                description = { Text(if (readRecordCount > 0) NotificationsStrings.readRecordCount(readRecordCount) else NotificationsStrings.readRecordsEmpty) },
-                icon = { AppIcon(Icons.Default.RestartAlt, null) },
-                settingKey = "resetReadRecords",
-                endAction = {},
-                bottomAction = {
-                    AppTextButton(
-                        text = NotificationsStrings.reset,
-                        onClick = { showClearReadRecordsDialog = true },
-                        modifier = Modifier.testTag(NOTIFICATION_SETTINGS_RESET_READ_RECORDS_TAG),
-                        enabled = readRecordCount > 0,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
-            )
-        }
-    }
-
-    if (showClearReadRecordsDialog) {
-        AppDialog(
-            onDismissRequest = { showClearReadRecordsDialog = false },
-            title = NotificationsStrings.resetReadTitle(readRecordCount),
-            summary = NotificationsStrings.resetReadSummary,
-            confirmText = NotificationsStrings.reset,
-            onConfirm = {
-                settings.remove(HOME_NOTIFICATION_READ_UUIDS_PREFERENCE_KEY)
-                settings.removeByPrefix(HOME_PIN_ANNOUNCEMENT_READ_KEY_PREFIX)
-                readRecordCount = countReadRecords(settings)
-                userMessages.showShortMessage(NotificationsStrings.resetReadSuccess)
-                showClearReadRecordsDialog = false
-            },
-            dismissText = NotificationsStrings.cancel,
-            destructive = true,
-        )
     }
 }
-
-/** 首页公告的已读记录存成一个集合，作者想法推送每条一个键。 */
-private fun countReadRecords(settings: SettingsStore): Int =
-    settings.getStringSet(HOME_NOTIFICATION_READ_UUIDS_PREFERENCE_KEY, emptySet()).size +
-        settings.snapshot().keys.count { it.startsWith(HOME_PIN_ANNOUNCEMENT_READ_KEY_PREFIX) }

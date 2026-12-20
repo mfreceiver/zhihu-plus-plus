@@ -150,7 +150,6 @@ private enum class SettingType {
 
 private val legacySettingTypes: Map<String, SettingType> = buildMap {
     listOf(
-        "allowTelemetry",
         "amoledTheme",
         "appBlurEnabled",
         "autoHideArticleBottomBar",
@@ -166,7 +165,6 @@ private val legacySettingTypes: Map<String, SettingType> = buildMap {
         "buttonSkipAnswer",
         "checkNightlyUpdates",
         "commentSyncToPinDefault",
-        "enableAigcMarking",
         "enableContentFilter",
         "enableKeywordBlocking",
         "enableNLPBlocking",
@@ -179,7 +177,6 @@ private val legacySettingTypes: Map<String, SettingType> = buildMap {
         "landscapeListDetail",
         "loginForRecommendation",
         "macosQuitOnWindowClose",
-        "newUiNoticeShown",
         "pageTurnSwitchAnswer",
         "pinAnswerDate",
         "reverseBlock",
@@ -221,11 +218,11 @@ private val legacySettingTypes: Map<String, SettingType> = buildMap {
     ).forEach { put(it, SettingType.Int) }
     listOf("lastRemoteHistorySync", "remoteHistoryReadTime").forEach { put(it, SettingType.Long) }
     listOf("answerSwitchSensitivity", "continuousReadingPlaybackSpeed", "landscape_list_pane_ratio", "nlpSimilarityThreshold").forEach { put(it, SettingType.Float) }
-    listOf("bottom_bar_items", "onlineHomeNotificationReadUuids").forEach { put(it, SettingType.StringSet) }
+    put("bottom_bar_items", SettingType.StringSet)
 }
 
 private fun legacySettingType(key: String): SettingType? = legacySettingTypes[key] ?: when {
-    key.startsWith("system_notification_") || key.startsWith("display_in_app_") || key.startsWith("readHomePinAnnouncement_") -> SettingType.Boolean
+    key.startsWith("system_notification_") || key.startsWith("display_in_app_") -> SettingType.Boolean
 
     key.startsWith("creation.") && (key.endsWith(".rich") || key.endsWith(".toc")) -> SettingType.Boolean
 

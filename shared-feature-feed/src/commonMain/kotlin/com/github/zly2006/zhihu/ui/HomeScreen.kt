@@ -54,14 +54,11 @@ import com.github.zly2006.zhihu.i18n.FeedStrings
 import com.github.zly2006.zhihu.navigation.LocalNavigator
 import com.github.zly2006.zhihu.navigation.Search
 import com.github.zly2006.zhihu.navigation.requestLoginNavigation
-import com.github.zly2006.zhihu.notification.OnlineHomeNotification
-import com.github.zly2006.zhihu.notification.OnlineHomeNotificationRepository
 import com.github.zly2006.zhihu.platform.UserMessageDuration
 import com.github.zly2006.zhihu.platform.appPrivateTextFile
 import com.github.zly2006.zhihu.reading.RegisterReadingQueueSource
 import com.github.zly2006.zhihu.runtime.account.rememberZhihuAccountStore
 import com.github.zly2006.zhihu.runtime.environment.rememberPageEnvironment
-import com.github.zly2006.zhihu.runtime.platform.rememberAppVersionInfo
 import com.github.zly2006.zhihu.runtime.platform.rememberHomeIsDebuggable
 import com.github.zly2006.zhihu.runtime.platform.rememberNotificationSettingsStore
 import com.github.zly2006.zhihu.runtime.platform.rememberSettingsStore
@@ -69,7 +66,6 @@ import com.github.zly2006.zhihu.runtime.platform.rememberUserMessageSink
 import com.github.zly2006.zhihu.runtime.storage.filter.getContentFilterDatabase
 import com.github.zly2006.zhihu.runtime.storage.local.getLocalContentDatabase
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
-import com.github.zly2006.zhihu.theme.NEW_UI_NOTICE_PREFERENCE_KEY
 import com.github.zly2006.zhihu.ui.components.AppDialog
 import com.github.zly2006.zhihu.ui.components.AppDimens
 import com.github.zly2006.zhihu.ui.components.AppFilledTonalIconButton
@@ -120,23 +116,8 @@ const val HOME_FEED_LIST_TAG = "home_feed_list"
 
 const val HOME_REFRESH_BUTTON_TAG = "home_refresh_button"
 
-const val HOME_AUTHOR_POLL_ANNOUNCEMENT_TAG = "home_author_poll_announcement"
-
-const val HOME_ONLINE_NOTIFICATION_TAG = "home_online_notification"
-
-internal const val NEW_UI_NOTICE_TAG = "new_ui_notice"
-
-fun homeAuthorPollAnnouncementTag(pinId: Long): String = "$HOME_AUTHOR_POLL_ANNOUNCEMENT_TAG:$pinId"
-
-fun homeOnlineNotificationTag(uuid: String): String = "$HOME_ONLINE_NOTIFICATION_TAG:$uuid"
-
-fun homePinAnnouncementReadKey(pinId: Long): String = "$HOME_PIN_ANNOUNCEMENT_READ_KEY_PREFIX$pinId"
-
-/** 随主页导航条目保留，避免 Pager 重建后公告移位、登录页返回时再次自动提示。 */
+/** 随主页导航条目保留，避免 Pager 重建、登录页返回时再次弹出游客登录提示。 */
 internal class HomeScreenState : ViewModel() {
-    val onlineNotifications = mutableStateOf(emptyMap<String, OnlineHomeNotification>())
-    val authorPinAnnouncements = mutableStateOf(emptyList<HomePinAnnouncement>())
-    var transactionsExpanded by mutableStateOf(false)
     private var guestLoginPrompted = false
 
     fun takeGuestLoginPrompt(loggedIn: Boolean, loginForRecommendation: Boolean): Boolean {
@@ -210,8 +191,6 @@ fun HomeScreen(
             onConfirm = ::requestLoginNavigation,
         )
     }
-    val versionName = rememberAppVersionInfo().substringBefore(' ').takeIf { it.firstOrNull()?.isDigit() == true }
-    val onlineNotificationRepository = remember(settings) { OnlineHomeNotificationRepository(settings) }
     val isDebuggable = rememberHomeIsDebuggable()
     val filterDatabase = remember { getContentFilterDatabase() }
     val viewModel: HomeFeedStateViewModel = when (currentRecommendationMode) {
@@ -225,15 +204,6 @@ fun HomeScreen(
         sourceId = readingQueueSourceId,
         items = viewModel.displayItems,
     )
-
-    var showNewUiNotice by remember {
-        mutableStateOf(false)
-    }
-
-    fun dismissNewUiNotice() {
-        showNewUiNotice = false
-        settings.putBoolean(NEW_UI_NOTICE_PREFERENCE_KEY, true)
-    }
 
     val listState = rememberLazyListState()
 
@@ -371,16 +341,6 @@ fun HomeScreen(
         }
     }
 
-    HomeAnnouncementLoadEffects(
-        homeState = homeState,
-        lifecycleOwner = lifecycleOwner,
-        scrollToTopTrigger = scrollToTopTrigger,
-        paginationEnvironment = paginationEnvironment,
-        settings = settings,
-        versionName = versionName,
-        onlineNotificationRepository = onlineNotificationRepository,
-    )
-
     LaunchedEffect(viewModel.errorText, account.login) {
         if (account.login) {
             viewModel.errorMessage?.let {
@@ -400,15 +360,6 @@ fun HomeScreen(
             feedAuthorBlockRequest == null &&
             !showBlockByKeywordsDialog &&
             !missingRequiredCookie,
-    )
-
-    val transactions = buildHomeTransactions(
-        homeState = homeState,
-        showNewUiNotice = showNewUiNotice,
-        dismissNewUiNotice = ::dismissNewUiNotice,
-        onlineNotificationRepository = onlineNotificationRepository,
-        settings = settings,
-        navigator = navigator,
     )
 
     val bottomPadding = innerPadding.calculateBottomPadding() + readingPlayerOverlayPadding
@@ -431,9 +382,6 @@ fun HomeScreen(
             pageTurnTarget = pageTurnTarget,
             bottomPadding = bottomPadding,
             registerKeyboardRefresh = isActive && !showAccountBottomSheet && !missingRequiredCookie,
-            transactions = transactions,
-            transactionsExpanded = { homeState.transactionsExpanded },
-            onTransactionsClick = { homeState.transactionsExpanded = !homeState.transactionsExpanded },
             readingQueueSourceId = readingQueueSourceId,
             userMessages = userMessages,
             onBlockByKeywords = { title, excerpt ->
@@ -445,10 +393,7 @@ fun HomeScreen(
             navigator = navigator,
         )
 
-        if (isDebuggable &&
-            !(homeState.transactionsExpanded && transactions.isNotEmpty()) &&
-            (platformPrefersRefreshButton() || listState.canScrollBackward)
-        ) {
+        if (isDebuggable && (platformPrefersRefreshButton() || listState.canScrollBackward)) {
             val opacity by rememberObservedSetting(settings, PREF_FAB_OPACITY) {
                 getInt(PREF_FAB_OPACITY, DEFAULT_FAB_OPACITY).coerceIn(10, 100) / 100f
             }

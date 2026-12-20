@@ -4,8 +4,6 @@
     <string name="active_filters">Filters · %1$d</string>
     <string name="activity_read">Activity read</string>
     <string name="activity_unavailable">Activity is unavailable. You can still browse recommendations.</string>
-    <string name="app_updates">What’s new in Zhihu++</string>
-    <string name="appearance_notice">Switch between Miuix and M3E</string>
     <string name="apply_filters">Apply filters</string>
     <string name="ask_question">Ask a question</string>
     <string name="ask_question_hint">Get answers from the community</string>
@@ -18,8 +16,6 @@
     <string name="cache_save_failed">Could not save the home feed. Check your browser’s storage space and permissions.</string>
     <string name="cancel">Cancel</string>
     <string name="cancel_special_follow">Remove priority</string>
-    <string name="cast_vote">Vote</string>
-    <string name="change_appearance">Change style</string>
     <string name="choose_date">Choose a date</string>
     <string name="clear_history">Clear</string>
     <plurals name="clear_history_count">
@@ -28,8 +24,6 @@
     </plurals>
     <string name="clear_input">Clear</string>
     <string name="clear_search_history">Clear search history</string>
-    <string name="close">Close</string>
-    <string name="collapse">Collapse</string>
     <string name="collapsed">Collapsed</string>
     <string name="confirm">Confirm</string>
     <string name="content_type">Content type</string>
@@ -54,9 +48,7 @@
     <string name="edit_query">Edit search term</string>
     <string name="enter_member_query">Enter a keyword to search posts by %1$s</string>
     <string name="enter_query">Enter a search term</string>
-    <string name="expand">Expand</string>
     <string name="expanded">Expanded</string>
-    <string name="feedback_poll">Help shape the future of Zhihu++</string>
     <string name="filter_results">Filter search results</string>
     <string name="filters">Filters</string>
     <string name="follow">Follow</string>
@@ -70,7 +62,6 @@
     </plurals>
     <string name="following">Following</string>
     <string name="frequent_source">You often open posts from sources like this</string>
-    <string name="got_it">Got it</string>
     <string name="hide_trending">Hide trending searches</string>
     <string name="history_cannot_restore">This cannot be undone.</string>
     <string name="later">Later</string>
@@ -91,20 +82,11 @@
     <string name="no_topic_results">No matching topics</string>
     <string name="open_daily_web">Open Daily webpage</string>
     <string name="open_profile_from_selected_avatar">Tap the avatar again to open the profile</string>
-    <string name="open_web_page">Open webpage</string>
     <string name="opened_content">You recently opened similar content</string>
     <string name="opening_original">Opening original…</string>
     <string name="original_failed">Could not open the original</string>
     <string name="original_failed_detail">Could not open the original: %1$s</string>
     <string name="person_stats">Followers: %1$s · Answers: %2$s</string>
-    <plurals name="poll_options">
-        <item quantity="one">%1$d option</item>
-        <item quantity="other">%1$d options</item>
-    </plurals>
-    <plurals name="poll_participants">
-        <item quantity="one">%1$d person voted</item>
-        <item quantity="other">%1$d people voted</item>
-    </plurals>
     <string name="preferred_source">You’ve liked posts from sources like this</string>
     <string name="priority_activity_state">Priority follow · %1$s</string>
     <string name="recent_activity">Recent activity</string>
@@ -138,12 +120,6 @@
     </plurals>
     <string name="update_available">New version: %1$s%2$s</string>
     <string name="update_description">See what’s new and how to install the update.</string>
-    <plurals name="updates_count">
-        <item quantity="one">%1$d update</item>
-        <item quantity="other">%1$d updates</item>
-    </plurals>
-    <string name="updates_title">Notifications and updates</string>
-    <string name="view">View</string>
     <string name="view_profile">View profile</string>
     <string name="view_today">View today</string>
     <string name="view_update">View update</string>

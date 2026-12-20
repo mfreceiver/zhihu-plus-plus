@@ -162,8 +162,6 @@
         <item quantity="other">%1$d 人参与</item>
     </plurals>
     <string name="poll_status_detail">%1$s，%2$s</string>
-    <string name="pin_poll">想法投票</string>
-    <string name="app_update_post">知乎++新动态</string>
     <string name="editor_undo">撤销</string>
     <string name="editor_redo">重做</string>
     <string name="editor_heading_level">标题级别</string>

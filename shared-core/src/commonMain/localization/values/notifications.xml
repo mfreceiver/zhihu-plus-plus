@@ -110,20 +110,6 @@
     <string name="subscribed_initial_silent">Subscribed; initial sync is silent</string>
     <string name="not_subscribed">Not subscribed</string>
     <string name="in_app_display">In-app display</string>
-    <string name="read_records">Read records</string>
-    <string name="home_announcements">Home announcements and developer pins</string>
-    <plurals name="read_record_count">
-        <item quantity="one">%1$d read record; resetting marks it unread again</item>
-        <item quantity="other">%1$d read records; resetting marks them unread again</item>
-    </plurals>
-    <string name="read_records_empty">No read records</string>
-    <string name="reset">Reset</string>
-    <plurals name="reset_read_title">
-        <item quantity="one">Reset %1$d read record?</item>
-        <item quantity="other">Reset %1$d read records?</item>
-    </plurals>
-    <string name="reset_read_summary">Home announcements and developer pins will appear unread again. This cannot be undone.</string>
-    <string name="reset_read_success">Read records for home announcements and developer pins have been reset</string>
     <string name="system_unsupported">System notifications are not supported on this platform yet</string>
     <string name="host_not_connected">This host has not connected system notifications</string>
     <string name="init_failed">Could not initialize local notifications. Check device storage and system support.</string>
