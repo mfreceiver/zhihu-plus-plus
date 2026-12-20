@@ -1,157 +1,42 @@
-# Zhihu++ · 注重隐私与无广告的知乎客户端
+# Zhihu++
 
 [![Release](https://img.shields.io/github/v/release/mfreceiver/zhihu-plus-plus)](https://github.com/mfreceiver/zhihu-plus-plus/releases)
 [![License](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Android-lightgrey)
 
-去广告、去推广软文、去带货、去盐选专栏的知乎客户端。本仓库只构建 Android Lite 版。
-
-Zhihu++ 独创的本地推荐算法把内容推荐完全放在本地进行，独立于知乎算法，可自由定制各种推荐权重，把选择权交回用户。支持手机端 / 网页端 / 混合等多种推荐方案，以及屏蔽词、AI 屏蔽回答、屏蔽用户、屏蔽话题、搜索筛选、沉浸式阅读、AIGC 标记和内容创作。
-
-本项目仍在持续完善，欢迎 PR。
-
-## 目录
-
-- [应用截图](#应用截图)
-- [下载](#下载)
-- [功能](#功能)
-- [遥测](#遥测)
-- [开发](#开发)
-- [其他客户端](#其他客户端)
-- [贡献者](#贡献者)
-
-## 应用截图
-
-| 首页 | 关注 | 日报 | 个人主页 | 文章 |
-| --- | --- | --- | --- | --- |
-| ![首页截图](fastlane/metadata/android/zh-CN/images/phoneScreenshots/1_home.jpg) | ![关注截图](fastlane/metadata/android/zh-CN/images/phoneScreenshots/2_follow.jpg) | ![日报截图](fastlane/metadata/android/zh-CN/images/phoneScreenshots/3_daily.jpg) | ![个人主页截图](fastlane/metadata/android/zh-CN/images/phoneScreenshots/4_people.jpg) | ![文章截图](fastlane/metadata/android/zh-CN/images/phoneScreenshots/5_article.jpg) |
-
-<div style="  display: flex; flex-flow: column; max-width: 520px; margin: auto; align-items: center" align="center">
-  <img height="320" alt="知乎++在老年机上都能流畅运行" src="https://github.com/user-attachments/assets/e85e899c-d899-4309-8382-2a2aee25a1f9" />
-  <div>
-    知乎++在老年机上都能流畅运行 photo by @zeky
-  </div>
-</div>
+基于 [zly2006/zhihu-plus-plus](https://github.com/zly2006/zhihu-plus-plus) 的个人维护分支，仅构建 Android Lite 版。专注去广告、无推广与简洁阅读体验，推荐筛选与内容过滤在本地完成。
 
 ## 下载
 
-告别知乎 110MB+ 的 Android 客户端，Lite APK 约 5 MB。
+- 所有版本：[GitHub Releases](https://github.com/mfreceiver/zhihu-plus-plus/releases)
+- 最新正式版固定链接：[releases/latest](https://github.com/mfreceiver/zhihu-plus-plus/releases/latest)
+- 安装包命名：`zhihu-plus-plus-<版本>-android-lite-release.apk`（包名 `cn.vectory.zhipp`，最低 Android 8.1 / API 27）
 
-本仓库不发布公开安装包，也没有应用内更新：APK 由本地构建并签名，见[本地入口](docs/development.md#本地入口)。
+应用内「系统与更新」提供轻量检查更新：仅调用 GitHub `releases/latest` 比对版本号并跳转发布页，不下载、不安装。新版本下载后直接覆盖安装（同签名密钥）。
 
-| 平台 | 产物 | 包名 |
-| --- | --- | --- |
-| Android | Lite APK，最低 API 27 | `cn.vectory.zhipp` |
-
-> Lite 不含离线语义推理，不支持智能内容过滤。可在皮肤设置中切换 Material 3 Expressive 与 Miuix。
+> Lite 版不含离线语义推理；如需自定义皮肤，可在设置中切换 Material 3 Expressive 与 Miuix。
 
 ## 功能
 
-### 登录与账号
-
-- 手机验证码登录
-- 扫码在电脑端登录
-- 手动设置 Cookie 登录
-
-### 信息流与推荐
-
-- 首页推荐支持 Web / 安卓 / 本地 / 混合模式
-- 可切换**登录状态 / 非登录状态**下的推荐，防止信息茧房
-- 关注页（推荐 / 动态，可显示动态来源）、热榜、知乎日报
-- 搜索（热搜、历史、排序 / 类型 / 时间筛选）
-- 质量过滤、反向屏蔽、过滤统计与屏蔽记录
-- **屏蔽知乎盐选付费内容**
-
-### 内容浏览
-
-- 阅读回答、文章
-- 问题详情页（排序、关注、日志、分享、评论）
-- 想法（Pin）详情页（点赞、评论、分享、话题、投票）
-- 收藏夹及收藏夹内容
-- 在用户主页内搜索 TA 的创作
-- 历史记录（在线历史 + 本地历史，支持删除）
-- 知乎官方认证徽章
-- 应用内播放知乎视频
-
-### 阅读
-
-- 朗读内容（听文章 / 听回答）
-- 回答页长按保存图片，**无水印**
-- 回答切换手势（上下 / 左右）与「下一个回答」按钮
-- 沉浸式阅读，可隐藏回答区干扰元素
-- AI 总结内容
-- **导出内容**（PDF / 图片 / Markdown / HTML），支持导出整个收藏夹
-- 长按划线高亮与对选中内容发表句评
-- 图片查看器支持 GIF 与多图滑动切换
-- 数学公式渲染（LaTeX，字体按需下载）
-- 可调节正文段间距
-- 可拖动滚动条，上划 / 下划自动隐藏操作按钮
-
-### 内容创作
-
-- 写回答、编辑已有回答、发布文章、发布想法（Pin）与发起提问，支持本地草稿保存
-- Markdown 编辑、预览、插入图片与快捷格式工具栏
-
-### 社区互动
-
-- 个人主页（含关注订阅板块）、关注 / 特别关注 / 拉黑用户、屏蔽推荐
-- 话题详情页（讨论 / 想法切换、排序、关注与发想法）
-- 查看回答赞同者列表，以及关注的人赞同
-- 评论区（含子评论、句评、转发、排序、点赞、表情显示，支持 `@` 提及、插入链接，以及发送照片、贴纸与语音评论）
-- 通知（分类、红点设置、全部标记已读、自动标记已读、通知筛选与私信）
-- 可记名标记疑似 AIGC 内容，并查看有效标记和投票人
-- 表情包：经典表情 `[惊喜]` <img src="misc/emojis/emoji_1114211280118018048.png" height="18" style="display:inline"> 强势回归
-
-### 屏蔽系统
-
-- 屏蔽词（支持正则表达式）
-- 屏蔽用户（含评论、问题回答等场景）
-- 屏蔽话题（含想法流）
-- **导出 / 导入屏蔽词**，支持跨设备迁移
-- 屏蔽历史记录
-
-### 跨平台与体验
-
-- 基于 Kotlin Multiplatform 共享核心代码，仅构建 Android
-- 支持 Material 3 Expressive 与 Miuix（HyperOS 风格）双皮肤切换、自定义主题色、AMOLED 纯黑与玻璃模糊效果
-- WebDAV 同步备份与恢复屏蔽列表和应用设置
-- 支持 zse96 v2 签名算法，可调用约 99% 的网页端 API
-- 支持模拟安卓端 API 调用
-- Deep Link 与剪贴板链接识别跳转
-- 二维码扫码结果展示和复制，可提取网址、Wi-Fi 密码等
-- 主界面横滑切换标签页、双击快速**点赞**或**打开评论区**、点击底部导航栏回到顶部 / 刷新
-- 防沉迷提醒、翻页手势/快捷键与自定义初始页面
-
-## 遥测
-
-若您同意（可在设置中关闭），本应用会收集少量匿名数据用于统计使用量。拒绝遥测不影响任何功能。
-
-- 应用启动次数
-- 应用启动时间
-- 您的 IP 地址
-- 经 SHA256 匿名化后的知乎账号 ID（若已登录）
-
-除此之外不会收集任何其他数据，包括但不限于浏览记录、推荐算法的输入输出、屏蔽词列表。
+- 登录与账号：手机验证码、扫码、手动导入 Cookie 登录
+- 信息流与推荐：Web / 安卓 / 本地 / 混合推荐，可切换登录与未登录推荐
+- 频道与发现：关注（推荐 / 动态）、热榜、知乎日报、搜索与多维筛选
+- 过滤与屏蔽：屏蔽盐选付费内容、质量过滤、屏蔽词（支持正则）、屏蔽用户与话题、反向屏蔽、导出/导入规则
+- 内容阅读：回答、文章、问题详情、想法（Pin）、收藏夹、历史记录与视频播放
+- 辅助阅读：朗读、无水印图片保存、回答切换手势、沉浸式阅读、AI 总结、LaTeX 公式渲染
+- 导出与笔记：导出 PDF / 图片 / Markdown / HTML（支持整夹导出），长按划线高亮与句评
+- 内容创作：写/改回答、发文章、发想法、提问，支持 Markdown 编辑与本地草稿
+- 社区互动：个人主页、关注/拉黑、话题页、赞同者列表、评论与段评、通知筛选与私信
+- 外观与皮肤：Material 3 Expressive 与 Miuix（HyperOS 风格）双皮肤、自定义主题色、AMOLED 纯黑与玻璃模糊效果
+- 备份与同步：WebDAV 同步备份与恢复屏蔽列表和应用设置
+- 协议兼容：zse96 v2 签名算法与模拟安卓端 API 调用
+- 便捷操作：Deep Link 与剪贴板识别、二维码扫码、防沉迷提醒、翻页手势/快捷键与自定义初始页
 
 ## 开发
 
 - 协作约定与构建、验证边界见 [AGENTS.md](AGENTS.md)
-- 构建环境、变体与测试职责见 [开发说明](docs/development.md)
-- 平台能力与验收边界见 [平台能力](docs/platform-capabilities.md)
+- 构建环境、变体与发版说明见 [docs/development.md](docs/development.md)
 
-## 其他客户端
+## 许可证
 
-如果对其他知乎客户端感兴趣，这些客户端都无需 root，也欢迎尝试：
-
-- [Hydrogen](https://github.com/zhihulite/Hydrogen)
-- [Zhihu--](https://github.com/huamurui/zhihu-minus-minus)
-- [Zhihu++ Swift 版（iOS）](https://github.com/kangyun1994/zhihu-plus-plus-swift)
-- [Zhihu++ HMOS（鸿蒙版）](https://github.com/zhuoyi233/zhihu-plus-plus-HMOS)
-
-以上项目与知乎++没有隶属或背书关系。
-
-## 贡献者
-
-感谢所有为 Zhihu++ 做出贡献的开发者与用户，正是你们让这个项目持续变得更好。也感谢每一位使用、反馈和传播知乎++的用户，你们的支持是这个项目继续前进的动力。
-
-[![Contributors](https://ghcontrib.pages.dev/image?repo=zly2006/zhihu-plus-plus)](https://github.com/zly2006/zhihu-plus-plus/graphs/contributors)
+本项目以 [AGPL-3.0-only](LICENSE) 许可发布。
