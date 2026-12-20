@@ -368,7 +368,6 @@ private fun buildSettingsSearchEntries(sharedMainNavigationBarAvailable: Boolean
 
     add(SettingsSearchEntry("notification.autoMarkAsRead", SettingsStrings.autoMarkNotificationsRead, SettingsSearchSection.Notifications, SettingsStrings.searchAutoMarkReadDescription, Notification.NotificationSettings(setting = "autoMarkAsRead"), searchAliases(SettingsSearchStrings::notificationAutoMarkAsRead)))
     add(SettingsSearchEntry("notification.unreadBadge", SettingsStrings.showUnreadBadge, SettingsSearchSection.Notifications, SettingsStrings.searchUnreadBadgeDescription, Notification.NotificationSettings(setting = "unreadBadge"), searchAliases(SettingsSearchStrings::notificationUnreadBadge)))
-    add(SettingsSearchEntry("notification.resetReadRecords", SettingsStrings.resetReadRecords, SettingsSearchSection.Notifications, SettingsStrings.searchResetReadRecordsDescription, Notification.NotificationSettings(setting = "resetReadRecords"), searchAliases(SettingsSearchStrings::notificationResetReadRecords)))
     val systemNotificationSummary = SettingsSearchStrings.systemNotificationsSummary
     add(SettingsSearchEntry("notification.systemNotifications", SettingsStrings.systemNotifications, SettingsSearchSection.Notifications, systemNotificationSummary, Notification.NotificationSettings(setting = "systemNotifications"), searchAliases(SettingsSearchStrings::notificationSystemNotifications)))
     NotificationType.entries.forEach { type ->

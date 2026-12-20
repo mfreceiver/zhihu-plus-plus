@@ -18,10 +18,8 @@
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     id("zhihu.kmp-conventions")
-    alias(libs.plugins.kotlin.plugin.compose)
     alias(libs.plugins.kotlin.plugin.serialization)
     alias(libs.plugins.android.kmp.library)
-    alias(libs.plugins.compose)
     id("zhihu.formatting")
 }
 
@@ -31,11 +29,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":shared-domain"))
-            implementation(project(":shared-runtime"))
-            implementation(libs.jb.compose.runtime)
             implementation(libs.kotlinx.coroutines.core)
-            implementation(libs.kotlinx.datetime)
-            implementation(libs.kotlinx.io.core)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.client.content.negotiation)
@@ -45,10 +39,6 @@ kotlin {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.ktor.client.mock)
-        }
-        androidMain.dependencies {
-            implementation(libs.jb.compose.ui)
-            implementation(libs.androidx.core.ktx)
         }
     }
 }

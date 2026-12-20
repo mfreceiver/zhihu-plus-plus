@@ -17,72 +17,66 @@
 
 package com.github.zly2006.zhihu.updater
 
-import com.github.zly2006.zhihu.i18n.ReaderStrings
-import com.github.zly2006.zhihu.i18n.SettingsStrings
-import com.github.zly2006.zhihu.util.DisplayFailure
+import com.github.zly2006.zhihu.account.createDirectHttpClient
 import com.github.zly2006.zhihu.util.raiseForStatus
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
 import io.ktor.client.request.headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.Url
 import io.ktor.http.decodeURLPart
-import kotlinx.coroutines.CancellationException
+import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
-const val ZHIHU_PLUS_PLUS_GITHUB_LATEST_RELEASE_URL = "https://api.github.com/repos/zly2006/zhihu-plus-plus/releases/latest"
-const val ZHIHU_PLUS_PLUS_REDEN_LATEST_RELEASE_URL = "https://redenmc.com/api/zhihu/releases/latest"
-const val ZHIHU_PLUS_PLUS_GITHUB_NIGHTLY_RELEASE_URL = "https://api.github.com/repos/zly2006/zhihu-plus-plus/releases/tags/nightly"
+const val ZHIHU_PLUS_PLUS_GITHUB_OWNER = "mfreceiver"
+const val ZHIHU_PLUS_PLUS_GITHUB_REPO = "zhihu-plus-plus"
+const val ZHIHU_PLUS_PLUS_GITHUB_LATEST_RELEASE_URL =
+    "https://api.github.com/repos/$ZHIHU_PLUS_PLUS_GITHUB_OWNER/$ZHIHU_PLUS_PLUS_GITHUB_REPO/releases/latest"
+const val ZHIHU_PLUS_PLUS_GITHUB_RELEASES_PAGE_URL =
+    "https://github.com/$ZHIHU_PLUS_PLUS_GITHUB_OWNER/$ZHIHU_PLUS_PLUS_GITHUB_REPO/releases"
+
+private const val UPDATE_CHECK_TIMEOUT_MS = 15_000L
+private const val UPDATE_CHECK_USER_AGENT = "zhihu-plus-plus-lite"
+
+private val updateCheckJson = Json { ignoreUnknownKeys = true }
 
 @Serializable
 data class GithubRelease(
     @SerialName("tag_name") val tagName: String = "",
     @SerialName("html_url") val htmlUrl: String? = null,
     val body: String? = null,
-    val assets: List<GithubAsset> = emptyList(),
 )
 
-@Serializable
-data class GithubAsset(
-    val name: String,
-    @SerialName("content_type") val contentType: String,
-    @SerialName("browser_download_url") val browserDownloadUrl: String,
-    @SerialName("cn_download_url") val cnDownloadUrl: String? = null,
-    /** 旧版发布元数据可能不提供长度，0 表示未知；下载仍受统一上限约束。 */
-    val size: Long = 0,
-    val digest: String? = null,
-)
+/**
+ * 更新检查结果：只比对版本号并给出经校验的发布页地址，不执行下载或安装。
+ */
+sealed interface UpdateCheckResult {
+    data object UpToDate : UpdateCheckResult
 
-/** 与发布工作流的宿主和文件名逐字匹配；macOS 公开包属于 Native，不能更新 JVM 宿主。 */
-internal fun releaseAssetName(platform: String, architecture: String, nativeHost: Boolean, lite: Boolean = false): String? {
-    val arch = when (architecture.lowercase()) {
-        "amd64", "x86_64", "x64" -> "x64"
-        "aarch64", "arm64" -> "arm64"
-        else -> return null
-    }
-    return when (platform) {
-        "Windows" if !nativeHost -> "zhihu++-desktop-windows-$arch.msi"
-        "Linux" if !nativeHost -> "zhihu++-desktop-linux-$arch.AppImage"
-        "macOS" if nativeHost && arch == "arm64" -> "zhihu++-desktop-macos-arm64.app.zip"
-        "iOS" if nativeHost && arch == "arm64" -> "ZhihuPlusPlus${if (lite) "Lite" else ""}-ios-${if (lite) "lite" else "full"}-arm64-unsigned.ipa"
-        else -> null
-    }
+    data class UpdateAvailable(
+        val tagName: String,
+        val releaseUrl: String,
+    ) : UpdateCheckResult
 }
 
-internal fun GithubRelease.assetFor(platform: String, architecture: String, nativeHost: Boolean, lite: Boolean = false): GithubAsset? {
-    val name = releaseAssetName(platform, architecture, nativeHost, lite) ?: return null
-    return assets.singleOrNull { it.name == name && it.size > 0 && it.hasValidDownloadMetadata() }
+/** 创建仅用于检查更新的直连客户端；调用方负责关闭。 */
+fun createUpdateCheckHttpClient(): HttpClient = createDirectHttpClient {
+    install(HttpTimeout)
+    install(ContentNegotiation) {
+        json(updateCheckJson)
+    }
 }
-
-internal const val MAX_UPDATE_DOWNLOAD_BYTES = 2L * 1024 * 1024 * 1024
 
 private fun String.isReleasePathSegment(): Boolean = isNotBlank() && this != "." && this != ".." && '/' !in this && '\\' !in this
 
-/** 发布页允许定位片段，制品只接受同一仓库且名称完全匹配的下载路径。 */
-private fun isReleaseUrl(value: String, assetName: String? = null): Boolean = runCatching {
+/** 仅接受本仓库官方 releases/tag/{tag} HTTPS 地址，防止跳转到异常域名或路径。 */
+fun isValidReleasePageUrl(value: String): Boolean = runCatching {
     val url = Url(value)
     val segments = url.encodedPath.split('/').map { it.decodeURLPart() }
     url.protocol.name == "https" &&
@@ -90,94 +84,52 @@ private fun isReleaseUrl(value: String, assetName: String? = null): Boolean = ru
         url.port == 443 &&
         url.user == null &&
         url.password == null &&
-        segments.size == (if (assetName == null) 6 else 7) &&
-        segments.take(4) == listOf("", "zly2006", "zhihu-plus-plus", "releases") &&
-        segments[5].isReleasePathSegment() &&
-        if (assetName == null) {
-            segments[4] == "tag"
-        } else {
-            url.fragment.isEmpty() && segments[4] == "download" && segments[6] == assetName && assetName.isReleasePathSegment()
-        }
+        segments.size == 6 &&
+        segments.take(5) == listOf("", ZHIHU_PLUS_PLUS_GITHUB_OWNER, ZHIHU_PLUS_PLUS_GITHUB_REPO, "releases", "tag") &&
+        segments[5].isReleasePathSegment()
 }.getOrDefault(false)
 
-internal fun GithubAsset.isOfficialDownload(): Boolean = isReleaseUrl(browserDownloadUrl, name)
+/** 返回校验通过的发布页地址；缺失或非法时回退到仓库 Releases 列表页。 */
+fun GithubRelease.officialReleasePageUrl(): String =
+    htmlUrl?.takeIf(::isValidReleasePageUrl) ?: ZHIHU_PLUS_PLUS_GITHUB_RELEASES_PAGE_URL
 
-internal fun GithubAsset.hasValidDownloadMetadata(): Boolean =
-    isOfficialDownload() &&
-        size in 0..MAX_UPDATE_DOWNLOAD_BYTES &&
-        (digest == null || Regex("sha256:[0-9a-f]{64}").matches(digest))
-
-/** 无摘要的旧发布仍须校验长度上限及平台包身份；提供摘要时必须完全匹配。 */
-internal fun GithubAsset.verifySha256(actualSha256: String) {
-    digest?.let { check(it == "sha256:$actualSha256") { SettingsStrings.updateFileInvalid } }
-}
-
-internal fun GithubRelease.officialReleasePageUrl(): String = htmlUrl?.takeIf { isReleaseUrl(it) }
-    ?: "https://github.com/zly2006/zhihu-plus-plus/releases"
-
-fun extractGithubReleaseNotes(body: String): String = body
-    .replace("\r\n", "\n")
-    .substringAfter("## What's Changed\n")
-    .substringBefore("\n**Full Changelog**:")
-    .trimEnd('\n')
-
-suspend fun fetchLatestZhihuRelease(
-    client: HttpClient,
-    githubToken: String?,
-): GithubRelease = runCatching {
+/** 获取 GitHub 最新正式发布元数据（不包含 pre-release）。 */
+suspend fun fetchLatestRelease(client: HttpClient): GithubRelease =
     client
-        .get(ZHIHU_PLUS_PLUS_REDEN_LATEST_RELEASE_URL) {
-            timeout { requestTimeoutMillis = 15_000 }
+        .get(ZHIHU_PLUS_PLUS_GITHUB_LATEST_RELEASE_URL) {
+            timeout { requestTimeoutMillis = UPDATE_CHECK_TIMEOUT_MS }
+            headers {
+                append(HttpHeaders.UserAgent, UPDATE_CHECK_USER_AGENT)
+                append(HttpHeaders.Accept, "application/vnd.github+json")
+            }
         }.raiseForStatus()
         .body<GithubRelease>()
-}.getOrElse { error ->
-    if (error is CancellationException) throw error
-    null
-} ?: client
-    .get(ZHIHU_PLUS_PLUS_GITHUB_LATEST_RELEASE_URL) {
-        timeout { requestTimeoutMillis = 15_000 }
-        githubToken?.let { token ->
-            headers {
-                append(HttpHeaders.Authorization, "Bearer $token")
-            }
-        }
-    }.raiseForStatus()
-    .body<GithubRelease>()
 
-suspend fun fetchNightlyZhihuRelease(
-    client: HttpClient,
-    githubToken: String?,
-): GithubRelease = client
-    .get(ZHIHU_PLUS_PLUS_GITHUB_NIGHTLY_RELEASE_URL) {
-        timeout { requestTimeoutMillis = 15_000 }
-        githubToken?.let { token ->
-            headers {
-                append(HttpHeaders.Authorization, "Bearer $token")
-            }
+/**
+ * 比较当前版本与最新标签：
+ * - 两者相等时视为最新；
+ * - 均可按语义版本解析时按大小比较；
+ * - 远端标签无法解析时保守提示有新版本并展示原始标签；
+ * - 远端标签缺失属于无效响应，抛出 [IllegalArgumentException]，由调用方按检查失败处理。
+ */
+fun compareReleaseVersion(
+    currentVersion: String,
+    release: GithubRelease,
+): UpdateCheckResult {
+    val tag = release.tagName.trim()
+    val current = currentVersion.trim()
+    // 空标签若与当前版本一同判为“已是最新”，会把无效响应误报为最新，因此要求标签非空。
+    require(tag.isNotEmpty()) { "release.tagName must not be blank" }
+    if (tag == current) return UpdateCheckResult.UpToDate
+    val currentSemver = runCatching { SemanticVersion.fromString(current) }.getOrNull()
+    val latestSemver = runCatching { SemanticVersion.fromString(tag) }.getOrNull()
+    return if (currentSemver != null && latestSemver != null) {
+        if (latestSemver > currentSemver) {
+            UpdateCheckResult.UpdateAvailable(tag, release.officialReleasePageUrl())
+        } else {
+            UpdateCheckResult.UpToDate
         }
-    }.raiseForStatus()
-    .body<GithubRelease>()
-
-internal data class AndroidReleaseDownloadInfo(
-    val browserDownloadUrl: String,
-    val cnDownloadUrl: String? = null,
-    val opensExternally: Boolean = false,
-    val asset: GithubAsset? = null,
-)
-
-internal fun GithubRelease.extractAndroidDownloadInfo(isLiteVariant: Boolean): AndroidReleaseDownloadInfo {
-    val variant = if (isLiteVariant) "lite" else "full"
-    // CI 发布通用 ABI 包；缺少本变体时绝不能回退到另一 APK。
-    val selectedAsset = assets.singleOrNull { it.name == "zhihu++-$variant.apk" }
-    if (selectedAsset != null) {
-        if (!selectedAsset.hasValidDownloadMetadata()) {
-            throw DisplayFailure("发布资产下载信息无效") { SettingsStrings.updateFileInvalid }
-        }
-        return AndroidReleaseDownloadInfo(selectedAsset.browserDownloadUrl, selectedAsset.cnDownloadUrl, asset = selectedAsset)
+    } else {
+        UpdateCheckResult.UpdateAvailable(tag, release.officialReleasePageUrl())
     }
-    val quarkUrl = Regex("""https://pan\.quark\.cn/s/[A-Za-z0-9_-]+(?:\?[A-Za-z0-9._~%!$&*+,;=:@/?-]+)?""")
-        .find(body.orEmpty())
-        ?.value
-        ?: throw DisplayFailure("发布中未找到 APK 或夸克网盘下载链接") { ReaderStrings.releaseDownloadMissing }
-    return AndroidReleaseDownloadInfo(browserDownloadUrl = quarkUrl, opensExternally = true)
 }

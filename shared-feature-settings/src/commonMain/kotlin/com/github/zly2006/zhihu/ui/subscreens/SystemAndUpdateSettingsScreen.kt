@@ -18,33 +18,91 @@
 package com.github.zly2006.zhihu.ui.subscreens
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowOutward
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.github.zly2006.zhihu.i18n.SettingsStrings
 import com.github.zly2006.zhihu.navigation.LocalNavigator
 import com.github.zly2006.zhihu.runtime.platform.rememberAppVersionInfo
 import com.github.zly2006.zhihu.runtime.platform.rememberSettingsStore
+import com.github.zly2006.zhihu.ui.components.AppDimens
 import com.github.zly2006.zhihu.ui.components.AppIcon
 import com.github.zly2006.zhihu.ui.components.AppSettingsPage
+import com.github.zly2006.zhihu.ui.components.AppSpinner
 import com.github.zly2006.zhihu.ui.components.SettingItem
 import com.github.zly2006.zhihu.ui.components.SettingItemGroup
 import com.github.zly2006.zhihu.ui.components.SettingItemSelect
+import com.github.zly2006.zhihu.ui.platform.rememberWebViewUrlOpener
 import com.github.zly2006.zhihu.ui.rememberSetting
+import com.github.zly2006.zhihu.updater.UpdateCheckResult
+import com.github.zly2006.zhihu.updater.compareReleaseVersion
+import com.github.zly2006.zhihu.updater.createUpdateCheckHttpClient
+import com.github.zly2006.zhihu.updater.fetchLatestRelease
 import com.github.zly2006.zhihu.util.ContinuousUsageReminderPolicy
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 const val SYSTEM_AND_UPDATE_SETTINGS_BACK_BUTTON_TAG = "system_and_update_settings_back_button"
 
 internal const val CONTINUOUS_USAGE_REMINDER_INTERVAL_MINUTES_KEY = "continuousUsageReminderIntervalMinutes"
+
+private sealed interface UpdateCheckUiState {
+    data object Idle : UpdateCheckUiState
+
+    data object Checking : UpdateCheckUiState
+
+    data object UpToDate : UpdateCheckUiState
+
+    data class Available(
+        val tagName: String,
+        val releaseUrl: String,
+    ) : UpdateCheckUiState
+
+    data object Failed : UpdateCheckUiState
+}
 
 @Composable
 fun SystemAndUpdateSettingsScreen(
     setting: String? = null,
 ) {
     val settings = rememberSettingsStore()
-    val currentVersion = "${rememberAppVersionInfo()} · ${SettingsStrings.liteEdition}"
+    val openWebUrl = rememberWebViewUrlOpener()
+    val coroutineScope = rememberCoroutineScope()
+    val rawVersionInfo = rememberAppVersionInfo()
+    val versionName = rawVersionInfo.substringBefore(' ')
+    val currentVersion = "$rawVersionInfo · ${SettingsStrings.liteEdition}"
+    var updateState by remember { mutableStateOf<UpdateCheckUiState>(UpdateCheckUiState.Idle) }
+
+    fun checkForUpdates() {
+        if (updateState == UpdateCheckUiState.Checking) return
+        updateState = UpdateCheckUiState.Checking
+        coroutineScope.launch {
+            updateState = try {
+                val client = createUpdateCheckHttpClient()
+                val release = try {
+                    fetchLatestRelease(client)
+                } finally {
+                    client.close()
+                }
+                when (val result = compareReleaseVersion(versionName, release)) {
+                    UpdateCheckResult.UpToDate -> UpdateCheckUiState.UpToDate
+                    is UpdateCheckResult.UpdateAvailable -> UpdateCheckUiState.Available(result.tagName, result.releaseUrl)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                UpdateCheckUiState.Failed
+            }
+        }
+    }
 
     AppSettingsPage(
         title = SettingsStrings.systemUpdates,
@@ -52,13 +110,46 @@ fun SystemAndUpdateSettingsScreen(
         backTag = SYSTEM_AND_UPDATE_SETTINGS_BACK_BUTTON_TAG,
         highlightedKey = setting.orEmpty(),
     ) {
-        // 本仓库不提供应用内更新：只展示当前版本，不检查、下载或安装新版本。
+        // 轻量检查更新：仅调用 GitHub releases/latest 比对版本并跳转发布页，不下载、不安装。
         SettingItemGroup {
             SettingItem(
                 settingKey = "systemUpdate",
                 title = { Text(SettingsStrings.appName) },
                 description = { Text(SettingsStrings.currentVersion(currentVersion)) },
                 icon = { AppIcon(Icons.Default.SystemUpdate, null) },
+            )
+            val description = when (val state = updateState) {
+                UpdateCheckUiState.Idle -> SettingsStrings.updateCheckDescription
+                UpdateCheckUiState.Checking -> SettingsStrings.checkingUpdates
+                UpdateCheckUiState.UpToDate -> SettingsStrings.alreadyLatest
+                is UpdateCheckUiState.Available -> SettingsStrings.updateAvailableVersion(state.tagName)
+                UpdateCheckUiState.Failed -> SettingsStrings.updateCheckRetry
+            }
+            SettingItem(
+                title = { Text(SettingsStrings.checkUpdates) },
+                description = { Text(description) },
+                icon = { AppIcon(Icons.Default.Refresh, null) },
+                endAction = when (updateState) {
+                    UpdateCheckUiState.Checking -> {
+                        { AppSpinner(size = AppDimens.InlineSpinnerSize) }
+                    }
+
+                    is UpdateCheckUiState.Available -> {
+                        { AppIcon(Icons.Default.ArrowOutward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+
+                    else -> {
+                        null
+                    }
+                },
+                enabled = updateState != UpdateCheckUiState.Checking,
+                onClick = {
+                    when (val state = updateState) {
+                        is UpdateCheckUiState.Available -> openWebUrl(state.releaseUrl)
+                        UpdateCheckUiState.Checking -> Unit
+                        UpdateCheckUiState.Idle, UpdateCheckUiState.UpToDate, UpdateCheckUiState.Failed -> checkForUpdates()
+                    }
+                },
             )
         }
 

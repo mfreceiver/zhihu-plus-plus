@@ -22,7 +22,7 @@
 | `shared-export` | 文章与收藏夹导出、Android 交付实现及导出资源 |
 | `shared-editor`、`shared-reading` | 共享编辑与阅读 |
 | `shared-feature-*`、`shared` | 功能页面与应用装配 |
-| `shared-updater` | 上游的应用内更新模块；本仓库不提供应用内更新，已关闭，源码留档，不参与构建与打包 |
+| `shared-updater` | 轻量检查更新：仅调用 GitHub `releases/latest` 比对版本并跳转发布页，不下载、不安装 |
 | `desktopApp`、`macosApp`、`macosUiDebug`、`iosApp`、`webApp` | 上游的 JVM、macOS 原生、SwiftUI 与 Kotlin/Wasm 宿主；已关闭，源码留档，不参与构建与打包 |
 | `sentence_embeddings`、`rs-hf-tokenizer`、`rs-zse-sign` | Android Full 的 tokenizer、句向量推理及签名的历史 Rust 实现；已随 Full 关闭或仅留档，不参与构建与打包 |
 
