@@ -41,11 +41,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import com.github.zly2006.zhihu.data.AIGC_MARKING_ENABLED_PREFERENCE_KEY
 import com.github.zly2006.zhihu.i18n.APP_LANGUAGE_KEY
 import com.github.zly2006.zhihu.i18n.AppLanguage
 import com.github.zly2006.zhihu.i18n.AppLocale
-import com.github.zly2006.zhihu.i18n.ReaderStrings
 import com.github.zly2006.zhihu.i18n.SettingsSearchStrings
 import com.github.zly2006.zhihu.i18n.SettingsStrings
 import com.github.zly2006.zhihu.navigation.Account
@@ -354,8 +352,6 @@ private fun buildSettingsSearchEntries(sharedMainNavigationBarAvailable: Boolean
         ),
     )
 
-    add(SettingsSearchEntry("system.allowTelemetry", SettingsStrings.allowTelemetry, SettingsSearchSection.System, SettingsStrings.searchTelemetryDescription, Account.SystemAndUpdateSettings(setting = "allowTelemetry"), searchAliases(SettingsSearchStrings::systemAllowTelemetry)))
-    add(SettingsSearchEntry("system.aigcMarking", SettingsStrings.aigcMarking, SettingsSearchSection.System, SettingsStrings.searchAigcDescription, Account.SystemAndUpdateSettings(setting = AIGC_MARKING_ENABLED_PREFERENCE_KEY), searchAliases(SettingsSearchStrings::systemAigcMarking)))
     add(SettingsSearchEntry("system.reminder", SettingsStrings.usageReminder, SettingsSearchSection.System, SettingsStrings.searchReminderDescription, Account.SystemAndUpdateSettings(setting = CONTINUOUS_USAGE_REMINDER_INTERVAL_MINUTES_KEY), searchAliases(SettingsSearchStrings::systemReminder)))
     if (platformName == "macOS") {
         add(
@@ -447,16 +443,6 @@ private fun buildSettingsSearchEntries(sharedMainNavigationBarAvailable: Boolean
             description = SettingsStrings.searchCheckConnectionDescription,
             destination = Account.WebDavSync,
             keywords = searchAliases(SettingsSearchStrings::aboutWebdavCheckConnection),
-        ),
-    )
-    add(
-        SettingsSearchEntry(
-            id = "about.communityCredits",
-            title = ReaderStrings.communityCredits,
-            section = SettingsSearchSection.About,
-            description = ReaderStrings.communityCreditsDescription,
-            destination = Account.CommunityCredits,
-            keywords = searchAliases(SettingsSearchStrings::aboutCommunityCredits),
         ),
     )
     add(

@@ -403,10 +403,6 @@
     <string name="hide_github_token">Hide GitHub token</string>
     <string name="show_github_token">Show GitHub token</string>
     <string name="privacy">Privacy</string>
-    <string name="allow_telemetry">Allow telemetry</string>
-    <string name="telemetry_description">Used only to count users. Does not include personal information</string>
-    <string name="aigc_marking">Enable AI-generated content labels</string>
-    <string name="aigc_marking_description">When enabled, sends the content you are viewing to our server so you can see whether other users consider it AI-generated. Off by default. No private information is sent.</string>
     <string name="reminder_quarter_hour">Every 15 minutes</string>
     <string name="reminder_half_hour">Every 30 minutes</string>
     <string name="reminder_hourly">Every hour</string>
@@ -416,13 +412,6 @@
     <string name="system">System</string>
     <string name="quit_on_window_close">Quit when the last window closes</string>
     <string name="quit_on_window_close_description">Quit the macOS app when its last window closes. Off by default</string>
-    <string name="community">Community</string>
-    <string name="community_footer">Use GitHub for code and feature feedback. These channels are for community discussion; the developer may not be available to answer questions.</string>
-    <string name="discord_channel">Discord channel</string>
-    <string name="discord_channel_description">Please use the my-other-apps/zhihu-plus-plus channel</string>
-    <string name="telegram_group">Telegram group (Hydrogen)</string>
-    <string name="telegram_group_description">A group for Hydrogen, another Zhihu client. Zhihu++ discussions are welcome too</string>
-    <string name="github_feedback_description">Open an issue to discuss features or report problems</string>
     <string name="nightly_version">Nightly %1$s</string>
     <string name="stable_version">Stable %1$s</string>
     <string name="open_download_page">Go to download page</string>
@@ -530,8 +519,6 @@
     <string name="redacted_info_copied">Redacted information copied</string>
     <string name="copy_redacted_info">Copy redacted information</string>
     <string name="forbidden_clipboard_label">First 403 report</string>
-    <string name="report_to_developer">Report to developer</string>
-    <string name="feedback_instructions">Include reproduction steps so the developer can check whether the API needs updating. Nothing is sent automatically.</string>
     <string name="clearing_records">Clearing…</string>
     <string name="clear_records">Clear records</string>
     <string name="clear_forbidden_confirmation">Clear the first 403 record?</string>
@@ -655,8 +642,6 @@
     <string name="search_blocked_history_description">View recently filtered content.</string>
     <string name="search_github_token_description">Configure the GitHub API token used to check for updates.</string>
     <string name="search_nightly_description">Check for daily builds.</string>
-    <string name="search_telemetry_description">Control anonymous usage statistics.</string>
-    <string name="search_aigc_description">See whether other users have marked content as possibly AI-generated.</string>
     <string name="search_reminder_description">Set the reminder interval for continuous use.</string>
     <string name="search_quit_window_description">Quit the macOS app when its last window closes. Off by default.</string>
     <string name="notification_settings">Notification settings</string>

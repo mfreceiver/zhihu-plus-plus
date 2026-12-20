@@ -220,19 +220,6 @@
             line-height: 1.6;
             color: #64748b;
         }
-        .export-credit-brand {
-            color: #66ccff;
-            font-weight: 700;
-        }
-        .export-credit {
-            margin: 8px 0 0;
-            font-size: 12px;
-            line-height: 1.6;
-            color: #94a3b8;
-            word-break: break-all;
-        }
-        html:lang(zh) .export-credit [lang="en"],
-        html:not(:lang(zh)) .export-credit [lang="zh-CN"],
         .is-hidden {
             display: none !important;
         }
@@ -327,10 +314,6 @@
             <div class="export-footer-line">{{exportedDate}}</div>
             <div class="export-footer-line">{{publishedDate}}</div>
             <div class="{{editedDateClass}}">{{editedDate}}</div>
-            <p class="{{appAttributionClass}}">
-                <span lang="en">Exported with <span class="export-credit-brand">Zhihu++</span>, a free, open-source, ad-free Zhihu client. Star the project on GitHub: {{githubUrl}}</span>
-                <span lang="zh-CN">本回答使用<span class="export-credit-brand">知乎++</span>导出，这是一个完全开源的去广告免费知乎第三方客户端，请点个star吧！（GitHub地址：{{githubUrl}}）</span>
-            </p>
         </footer>
     </main>
 </body>

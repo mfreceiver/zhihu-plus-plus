@@ -97,7 +97,6 @@ import com.github.zly2006.zhihu.ui.components.settingSkinIsMiuix
 internal fun LoginWelcomeStage(
     onBack: (() -> Unit)?,
     onOpenTerms: () -> Unit,
-    onOpenTelemetrySettings: () -> Unit,
     onOpenOfficialApp: () -> Unit,
     onConfirm: () -> Unit,
 ) {
@@ -179,7 +178,6 @@ internal fun LoginWelcomeStage(
                             onToggle = { onToggleNotice(index) },
                             onInlineAction = when (index) {
                                 1 -> onOpenTerms
-                                2 -> onOpenTelemetrySettings
                                 else -> null
                             },
                         )
@@ -427,11 +425,5 @@ private fun loginNotices(): List<LoginNotice> = listOf(
         summary = AccountStrings.loginTermsSummary,
         message = AccountStrings.loginTermsNotice(ZHIHU_TERMS_URL),
         inlineActionText = AccountStrings.loginViewTerms,
-    ),
-    LoginNotice(
-        title = AccountStrings.loginPrivacyTitle,
-        summary = AccountStrings.loginPrivacySummary,
-        message = AccountStrings.loginPrivacyNotice,
-        inlineActionText = AccountStrings.loginViewSettings,
     ),
 )

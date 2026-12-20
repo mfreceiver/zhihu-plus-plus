@@ -17,12 +17,9 @@
 
 package com.github.zly2006.zhihu.viewmodel
 
-import com.github.zly2006.zhihu.account.ZhihuAccountClient
-import com.github.zly2006.zhihu.data.AigcVoteVoter
 import com.github.zly2006.zhihu.navigation.NavDestination
 import com.github.zly2006.zhihu.viewmodel.filter.FilterableContent
 import com.github.zly2006.zhihu.viewmodel.filter.KeywordScope
-import io.ktor.client.HttpClient
 
 interface MobileHomeFeedEnvironment : ZhihuApiEnvironment {
     suspend fun handleMobileHomeFeedFailure(error: Exception) {
@@ -39,20 +36,6 @@ interface ContentOpenEnvironment {
         questionId: Long? = null,
         openFrom: String = "",
     )
-}
-
-interface AigcVoteEnvironment {
-    val accountClient: ZhihuAccountClient
-
-    fun isAigcVoteEnabled(): Boolean
-
-    fun aigcVoteHttpClient(): HttpClient
-
-    fun aigcVoteBaseUrl(): String
-
-    fun aigcVoteClientId(): String
-
-    fun aigcVoteVoter(): AigcVoteVoter?
 }
 
 interface ContentBlocklistEnvironment {
@@ -117,9 +100,7 @@ interface ProfileLoadEnvironment :
     ContentLoadEnvironment,
     ContentBlocklistEnvironment
 
-interface ArticleLoadEnvironment :
-    ContentLoadEnvironment,
-    AigcVoteEnvironment {
+interface ArticleLoadEnvironment : ContentLoadEnvironment {
     /** 页面借用 runtime 按账号客户端共享的导航状态，不自行创建或关闭。 */
     val answerSwitchState: ArticleAnswerSwitchData
 }

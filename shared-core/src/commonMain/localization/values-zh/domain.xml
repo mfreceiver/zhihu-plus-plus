@@ -23,15 +23,6 @@
     <plurals name="activity_saves">
         <item quantity="other">%1$d 收藏</item>
     </plurals>
-    <string name="aigc_credit_sync_failed">AIGC 阅读积分同步失败</string>
-    <string name="aigc_flag_failed">AIGC 标记失败</string>
-    <string name="aigc_flag_failed_detail">AIGC 标记失败: %1$s</string>
-    <string name="aigc_flag_saved">已标记疑似 AIGC</string>
-    <string name="aigc_login_needed">需要登录后才能记名投票</string>
-    <string name="aigc_no_credit">投票积分不足</string>
-    <string name="aigc_not_configured">未配置 AIGC 投票服务</string>
-    <string name="aigc_read_more">需要继续阅读后才能标记</string>
-    <string name="aigc_status_failed">AIGC 投票状态加载失败</string>
     <string name="anonymous_author">匿名作者</string>
     <string name="article_clipboard">知乎文章</string>
     <string name="article_copied">文章已复制到剪贴板</string>

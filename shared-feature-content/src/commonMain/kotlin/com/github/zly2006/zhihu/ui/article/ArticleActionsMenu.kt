@@ -25,7 +25,6 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FilterCenterFocus
-import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.GetApp
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Report
@@ -90,7 +89,6 @@ fun ArticleActionsMenu(
     onDismissRequest: () -> Unit,
     onRefreshRequest: () -> Unit,
     onSummaryRequest: () -> Unit,
-    onAigcFlagRequest: () -> Unit,
     onExportRequest: () -> Unit,
     onSetImmersiveDoubleTap: () -> Unit = {},
 ) {
@@ -209,12 +207,6 @@ fun ArticleActionsMenu(
             icon = Icons.Filled.Summarize,
             text = ContentStrings.summarizeContent,
             onClick = onSummaryRequest,
-        )
-
-        MenuActionButton(
-            icon = Icons.Filled.Flag,
-            text = ContentStrings.flagAiContent,
-            onClick = onAigcFlagRequest,
         )
 
         MenuActionButton(

@@ -28,9 +28,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowOutward
 import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,7 +56,6 @@ import com.github.zly2006.zhihu.navigation.LocalNavigator
 import com.github.zly2006.zhihu.navigation.NavDestination
 import com.github.zly2006.zhihu.navigation.Notification
 import com.github.zly2006.zhihu.navigation.Person
-import com.github.zly2006.zhihu.navigation.WebPage
 import com.github.zly2006.zhihu.navigation.requestLoginNavigation
 import com.github.zly2006.zhihu.platform.platformBottomBarItemLimit
 import com.github.zly2006.zhihu.reading.isReadingPlayerSupported
@@ -95,7 +92,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import zhihu.uicomponents.generated.resources.Res
-import zhihu.uicomponents.generated.resources.ic_github_24dp
 import zhihu.uicomponents.generated.resources.ic_launcher_foreground
 import zhihu.uicomponents.generated.resources.ic_license_24dp
 
@@ -362,8 +358,6 @@ private fun AccountSettingContent(
                         copyPlainText("version", versionInfo)
                         userMessages.showShortMessage(ReaderStrings.versionCopied)
                     },
-                    openWebUrl = { navigateAway(WebPage(it)) },
-                    onOpenCommunityCredits = { navigateAway(Account.CommunityCredits) },
                     onOpenLicenses = { navigateAway(Account.OpenSourceLicenses) },
                     onOpenWebDav = { navigateAway(Account.WebDavSync) },
                 )
@@ -422,8 +416,6 @@ private fun AccountSettingContent(
 private fun AccountSettingAboutSection(
     versionInfo: String,
     onCopyVersion: () -> Unit,
-    openWebUrl: (String) -> Unit,
-    onOpenCommunityCredits: () -> Unit,
     onOpenLicenses: () -> Unit,
     onOpenWebDav: () -> Unit,
 ) {
@@ -450,36 +442,6 @@ private fun AccountSettingAboutSection(
             ),
         )
         SettingItem(
-            title = { Text(ReaderStrings.githubProject) },
-            description = { Text("https://github.com/zly2006/zhihu-plus-plus") },
-            icon = { Icon(painterResource(Res.drawable.ic_github_24dp), null) },
-            onClick = {
-                openWebUrl("https://github.com/zly2006/zhihu-plus-plus")
-            },
-            endAction = {
-                AppIcon(
-                    Icons.Default.ArrowOutward,
-                    null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-        )
-        SettingItem(
-            title = { Text(ReaderStrings.projectLicense) },
-            description = { Text("AGPL-3.0-only") },
-            icon = { Icon(painterResource(Res.drawable.ic_license_24dp), null) },
-            onClick = {
-                openWebUrl("https://github.com/zly2006/zhihu-plus-plus/blob/master/LICENSE")
-            },
-            endAction = {
-                AppIcon(
-                    Icons.Default.ArrowOutward,
-                    null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-        )
-        SettingItem(
             title = { Text(ReaderStrings.openSourceLicenses) },
             description = { Text(ReaderStrings.licensesDescription) },
             icon = { Icon(painterResource(Res.drawable.ic_license_24dp), null) },
@@ -492,13 +454,6 @@ private fun AccountSettingAboutSection(
             icon = { AppIcon(Icons.Default.Cloud, null) },
             modifier = Modifier.testTag("accountSettings.webdav"),
             onClick = onOpenWebDav,
-        )
-        SettingItem(
-            title = { Text(ReaderStrings.communityCredits) },
-            description = { Text(ReaderStrings.communityCreditsDescription) },
-            icon = { AppIcon(Icons.Default.Groups, null) },
-            modifier = Modifier.testTag("accountSettings.communityCredits"),
-            onClick = onOpenCommunityCredits,
         )
     }
 }

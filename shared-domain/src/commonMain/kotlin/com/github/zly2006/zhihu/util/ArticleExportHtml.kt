@@ -28,7 +28,6 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 const val ARTICLE_EXPORT_TEMPLATE_ASSET = "article_export_template.html"
-const val ARTICLE_EXPORT_GITHUB_URL = "https://github.com/zly2006/zhihu-plus-plus"
 const val ARTICLE_EXPORT_IMAGE_WIDTH_KEY = "articleExportImageWidth"
 
 /** 模板 body 单侧内边距，同时用于计算渲染视口。 */
@@ -56,7 +55,6 @@ data class ArticleExportFooterData(
     val createdEpochSeconds: Long = 0L,
     val updatedEpochSeconds: Long = 0L,
     val includeAppAttribution: Boolean = false,
-    val githubUrl: String = ARTICLE_EXPORT_GITHUB_URL,
 )
 
 data class ArticleExportData(
@@ -299,8 +297,6 @@ fun renderArticleExportHtml(
         "{{publishedDate}}" to footerPlaceholders.publishedDate,
         "{{editedDate}}" to footerPlaceholders.editedDate,
         "{{editedDateClass}}" to footerPlaceholders.editedDateClass,
-        "{{appAttributionClass}}" to footerPlaceholders.appAttributionClass,
-        "{{githubUrl}}" to escapeArticleExportHtml(safeArticleExportUrl(footerPlaceholders.githubUrl).orEmpty()),
     )
     // 只替换模板原有占位符，正文里的同名文本不能被再次当成模板执行。
     return Regex("\\{\\{[A-Za-z]+\\}\\}").replace(template) { match -> placeholders[match.value] ?: match.value }
@@ -324,8 +320,6 @@ private data class ArticleExportFooterPlaceholders(
     val publishedDate: String,
     val editedDate: String,
     val editedDateClass: String,
-    val appAttributionClass: String,
-    val githubUrl: String,
 )
 
 private fun buildArticleExportFooterPlaceholders(footerData: ArticleExportFooterData): ArticleExportFooterPlaceholders {
@@ -343,8 +337,6 @@ private fun buildArticleExportFooterPlaceholders(footerData: ArticleExportFooter
         publishedDate = publishedDate,
         editedDate = editedDate,
         editedDateClass = if (editedDate.isBlank()) "export-footer-line is-hidden" else "export-footer-line",
-        appAttributionClass = "export-credit is-hidden",
-        githubUrl = footerData.githubUrl,
     )
 }
 

@@ -93,18 +93,8 @@
     <string name="summarize_content">Summarize this content</string>
     <string name="generating_summary">Generating summary…</string>
     <string name="regenerate_summary">Regenerate summary</string>
-    <string name="flag_ai_content">Flag suspected AI-generated content</string>
-    <string name="ai_flagging_disabled">AI-content flagging is not enabled</string>
-    <string name="ai_vote_login_required">Sign in to cast a named vote</string>
-    <string name="no_effective_flags">No valid flags yet</string>
-    <string name="not_enabled">Not enabled</string>
-    <string name="flagged">Flagged</string>
     <string name="submitting">Submitting</string>
     <string name="login_required">Sign in required</string>
-    <string name="flag_without_credit">Flag without spending credits</string>
-    <string name="insufficient_credits">Not enough credits</string>
-    <string name="keep_reading">Keep reading</string>
-    <string name="flag_with_credit">Flag for 1 credit</string>
     <string name="topic_avatar">Topic avatar</string>
     <string name="user_avatar">User avatar</string>
     <string name="my_collections">My collections</string>
@@ -125,7 +115,6 @@
     <string name="copy_markdown">Copy Markdown</string>
     <string name="export_with_comments">Export with comments</string>
     <string name="export_image_with_comments">Export image with comments</string>
-    <string name="export_project_footer">Add information about the Zhihu++ open-source project at the bottom</string>
     <string name="exporting">Exporting…</string>
     <string name="select_collection">Choose collection</string>
     <string name="activity">Activity</string>
@@ -380,15 +369,6 @@
         <item quantity="other">%2$s people upvoted this answer</item>
     </plurals>
     <string name="double_tap_action_saved">Answer double-tap action set to: %1$s</string>
-    <string name="ai_flagging_help">Earn 1 voting credit for every 20 items you read, up to %1$s credits. Flagging uploads the current body HTML, edit time, and voter identity. The server counts flags separately for each content version.</string>
-    <string name="voter_name">Voter: %1$s</string>
-    <string name="credits_exempt">Credits: %1$s/%2$s · This account can flag without spending credits</string>
-    <string name="credits_progress">Credits: %1$s/%2$s · Progress: %3$s/20</string>
-    <plurals name="effective_flag_count">
-        <item quantity="one">%1$d valid flag</item>
-        <item quantity="other">%1$d valid flags</item>
-    </plurals>
-    <string name="voter_credit_exempt">%1$s (credit-exempt)</string>
     <string name="collection_stats">Items: %1$s · Followers: %2$s</string>
     <string name="question_stats">Answers: %1$s · Followers: %2$s</string>
     <string name="pin_stats">Likes: %1$s · Comments: %2$s</string>
@@ -491,7 +471,6 @@
     <string name="following_people">Following</string>
     <string name="link">Link</string>
     <string name="code_placeholder">code</string>
-    <string name="named_voters">Named voters: %1$s</string>
     <string name="list_separator">, </string>
     <string name="follow_failed">Could not follow: %1$s</string>
     <string name="unfollow_failed">Could not unfollow: %1$s</string>
@@ -506,13 +485,5 @@
     <plurals name="article_upvotes">
         <item quantity="one">%2$s person upvoted this article</item>
         <item quantity="other">%2$s people upvoted this article</item>
-    </plurals>
-    <plurals name="answer_ai_votes">
-        <item quantity="one">%2$s person thinks this answer contains AI-generated content</item>
-        <item quantity="other">%2$s people think this answer contains AI-generated content</item>
-    </plurals>
-    <plurals name="article_ai_votes">
-        <item quantity="one">%2$s person thinks this article contains AI-generated content</item>
-        <item quantity="other">%2$s people think this article contains AI-generated content</item>
     </plurals>
 </resources>

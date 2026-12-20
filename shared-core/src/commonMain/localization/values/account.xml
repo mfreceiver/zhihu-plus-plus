@@ -32,10 +32,6 @@
     <string name="login_terms_summary">Follow Zhihu’s terms. Use content only for personal reading and backup.</string>
     <string name="login_terms_notice">I agree to follow Zhihu’s terms at %1$s . I will respect the copyright of Zhihu and other authors. Any output from this app is for personal reading and backup only and will not be redistributed or used in ways that infringe their rights.</string>
     <string name="login_view_terms">View terms</string>
-    <string name="login_privacy_title">Privacy and telemetry</string>
-    <string name="login_privacy_summary">Anonymous usage statistics can be disabled in Settings at any time.</string>
-    <string name="login_privacy_notice">I understand that this app may collect anonymous usage information to estimate its user count. I can disable this telemetry in Settings at any time.</string>
-    <string name="login_view_settings">View settings</string>
     <string name="phone_country">Country or region: %1$s %2$s ▾</string>
     <string name="sms_code">SMS verification code</string>
     <string name="sms_countdown">%1$d s</string>

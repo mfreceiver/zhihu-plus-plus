@@ -403,10 +403,6 @@
     <string name="hide_github_token">隐藏 GitHub Token</string>
     <string name="show_github_token">显示 GitHub Token</string>
     <string name="privacy">隐私</string>
-    <string name="allow_telemetry">允许发送遥测统计数据</string>
-    <string name="telemetry_description">仅用于统计使用人数，不包含个人隐私</string>
-    <string name="aigc_marking">启用 AIGC 标记</string>
-    <string name="aigc_marking_description">如果启用，会把你正在浏览的内容发送到我们的服务器，这样你可以知道其他用户是否认为其疑似 AIGC。默认关闭，不会发送隐私信息。</string>
     <string name="reminder_quarter_hour">每 15 分钟</string>
     <string name="reminder_half_hour">每 30 分钟</string>
     <string name="reminder_hourly">每 1 小时</string>
@@ -416,13 +412,6 @@
     <string name="system">系统</string>
     <string name="quit_on_window_close">关闭窗口时退出应用</string>
     <string name="quit_on_window_close_description">关闭最后一个窗口时同时退出 macOS 应用；默认关闭</string>
-    <string name="community">交流</string>
-    <string name="community_footer">代码和功能反馈请前往 GitHub。上边的频道用于用户交流和闲聊，开发者不一定会在线回答问题。</string>
-    <string name="discord_channel">Discord 频道</string>
-    <string name="discord_channel_description">请在 my-other-apps/zhihu-plus-plus 频道讨论</string>
-    <string name="telegram_group">Telegram 群组 (Hydrogen)</string>
-    <string name="telegram_group_description">另一个知乎客户端 Hydrogen 的群组，也可以在里面讨论知乎++哦</string>
-    <string name="github_feedback_description">欢迎提交 issue 讨论功能和反馈问题</string>
     <string name="nightly_version">Nightly 版 %1$s</string>
     <string name="stable_version">正式版 %1$s</string>
     <string name="open_download_page">前往下载页面</string>
@@ -530,8 +519,6 @@
     <string name="redacted_info_copied">已复制脱敏信息</string>
     <string name="copy_redacted_info">复制脱敏信息</string>
     <string name="forbidden_clipboard_label">首次403反馈</string>
-    <string name="report_to_developer">向作者反馈</string>
-    <string name="feedback_instructions">请附上复现步骤，供作者检查接口是否需要更新；不会自动发送反馈。</string>
     <string name="clearing_records">正在清空…</string>
     <string name="clear_records">清空记录</string>
     <string name="clear_forbidden_confirmation">清空首次 403 记录？</string>
@@ -655,8 +642,6 @@
     <string name="search_blocked_history_description">查看最近被过滤的内容。</string>
     <string name="search_github_token_description">配置更新检查时使用的 GitHub API 令牌。</string>
     <string name="search_nightly_description">检查每日构建版本。</string>
-    <string name="search_telemetry_description">控制匿名使用统计。</string>
-    <string name="search_aigc_description">开启后可查看其他用户对内容是否疑似 AIGC 的标记。</string>
     <string name="search_reminder_description">设置连续使用提醒的间隔。</string>
     <string name="search_quit_window_description">关闭最后一个窗口时同时退出 macOS 应用；默认关闭。</string>
     <string name="notification_settings">通知设置</string>

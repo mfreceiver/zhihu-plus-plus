@@ -138,7 +138,6 @@ internal fun ArticleMainContent(
     showWebViewLimits: Boolean,
     onWebViewLimitsVisibilityChange: (Boolean) -> Unit,
     onShowSummaryDialog: () -> Unit,
-    onShowAigcFlagSheet: () -> Unit,
     onShowExportDialog: () -> Unit,
     onShowVoters: () -> Unit,
     markdownSearch: MarkdownSearchState,
@@ -223,7 +222,6 @@ internal fun ArticleMainContent(
             userMessages = userMessages,
             onActionsMenuVisibilityChange = onActionsMenuVisibilityChange,
             onShowSummaryDialog = onShowSummaryDialog,
-            onShowAigcFlagSheet = onShowAigcFlagSheet,
             onShowExportDialog = onShowExportDialog,
             onToggleImmersiveMode = onToggleImmersiveMode,
         )
@@ -533,7 +531,6 @@ private fun ArticleMainActionsMenu(
     userMessages: UserMessageSink,
     onActionsMenuVisibilityChange: (Boolean) -> Unit,
     onShowSummaryDialog: () -> Unit,
-    onShowAigcFlagSheet: () -> Unit,
     onShowExportDialog: () -> Unit,
     onToggleImmersiveMode: () -> Unit,
 ) {
@@ -549,10 +546,6 @@ private fun ArticleMainActionsMenu(
         onSummaryRequest = {
             onShowSummaryDialog()
             viewModel.summary.request(environment)
-        },
-        onAigcFlagRequest = {
-            onShowAigcFlagSheet()
-            viewModel.aigc.loadFlagStatus(environment)
         },
         onExportRequest = onShowExportDialog,
         onSetImmersiveDoubleTap = {

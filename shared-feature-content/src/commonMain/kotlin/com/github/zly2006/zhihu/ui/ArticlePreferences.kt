@@ -18,7 +18,6 @@
 package com.github.zly2006.zhihu.ui
 
 import androidx.compose.runtime.Composable
-import com.github.zly2006.zhihu.data.AIGC_MARKING_ENABLED_PREFERENCE_KEY
 import com.github.zly2006.zhihu.platform.SettingsStore
 import com.github.zly2006.zhihu.platform.defaultAnswerSwitchMode
 import com.github.zly2006.zhihu.ui.components.ANSWER_SWITCH_SENSITIVITY_PREFERENCE_KEY
@@ -38,7 +37,6 @@ internal data class ArticlePreferences(
     val doubleTapAction: AnswerDoubleTapAction,
     val useWebView: Boolean,
     val pageTurnSwitchAnswer: Boolean,
-    val aigcMarkingEnabled: Boolean,
 )
 
 private val articleKeys = setOf(
@@ -52,7 +50,6 @@ private val articleKeys = setOf(
     ANSWER_DOUBLE_TAP_ACTION_PREFERENCE_KEY,
     ARTICLE_USE_WEBVIEW_PREFERENCE_KEY,
     PREF_PAGE_TURN_SWITCH_ANSWER,
-    AIGC_MARKING_ENABLED_PREFERENCE_KEY,
 )
 
 @Composable
@@ -70,6 +67,5 @@ internal fun rememberArticlePreferences(settings: SettingsStore) = rememberObser
         ),
         useWebView = getBoolean(ARTICLE_USE_WEBVIEW_PREFERENCE_KEY, false),
         pageTurnSwitchAnswer = getBoolean(PREF_PAGE_TURN_SWITCH_ANSWER, DEFAULT_PAGE_TURN_SWITCH_ANSWER),
-        aigcMarkingEnabled = getBoolean(AIGC_MARKING_ENABLED_PREFERENCE_KEY, false),
     )
 }

@@ -103,7 +103,6 @@ import com.github.zly2006.zhihu.util.EmojiManager
 import com.github.zly2006.zhihu.util.PowerSaveModeCompat
 import com.github.zly2006.zhihu.util.clipboardManager
 import com.github.zly2006.zhihu.util.enableEdgeToEdgeCompat
-import com.github.zly2006.zhihu.util.telemetry
 import com.github.zly2006.zhihu.viewmodel.filter.androidKeywordSemanticMatcher
 import com.github.zly2006.zhihu.viewmodel.filter.androidKeywordWeightExtractor
 import io.ktor.client.HttpClient
@@ -319,9 +318,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-        }
-        if (savedInstanceState == null) {
-            telemetry(this, "start")
         }
     }
 

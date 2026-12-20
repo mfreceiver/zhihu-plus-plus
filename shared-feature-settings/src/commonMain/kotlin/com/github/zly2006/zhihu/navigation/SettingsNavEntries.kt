@@ -28,7 +28,6 @@ import com.github.zly2006.zhihu.ui.subscreens.AccountToolsScreen
 import com.github.zly2006.zhihu.ui.subscreens.AppearanceSettingsScreen
 import com.github.zly2006.zhihu.ui.subscreens.BlockedFeedHistoryScreen
 import com.github.zly2006.zhihu.ui.subscreens.COLLECTION_DIRECT_BROWSE_PREFERENCE_KEY
-import com.github.zly2006.zhihu.ui.subscreens.CommunityCreditsScreen
 import com.github.zly2006.zhihu.ui.subscreens.ContentFilterSettingsScreen
 import com.github.zly2006.zhihu.ui.subscreens.FEED_SETTINGS_KEYS
 import com.github.zly2006.zhihu.ui.subscreens.FeedSettingsScreen
@@ -53,9 +52,6 @@ fun AppNavEntryBuilder.loginEntry(
     entry<Login>(swipeDismiss = swipeBack) {
         LoginScreen(
             onLoginComplete = { navHost.back() },
-            onOpenTelemetrySettings = {
-                navHost.open(Account.SystemAndUpdateSettings("allowTelemetry"))
-            },
             onBack = navHost::onBack,
         )
     }
@@ -131,9 +127,6 @@ fun AppNavEntryBuilder.accountSettings(
     }
     entry<Account.OpenSourceLicenses>(swipeDismiss = swipeBack) {
         OpenSourceLicensesScreen()
-    }
-    entry<Account.CommunityCredits>(swipeDismiss = swipeBack) {
-        CommunityCreditsScreen()
     }
     entry<Account.AccountTools>(swipeDismiss = swipeBack) {
         AccountToolsScreen()

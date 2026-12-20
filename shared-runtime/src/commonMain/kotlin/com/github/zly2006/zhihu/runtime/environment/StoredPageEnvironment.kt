@@ -18,7 +18,6 @@
 package com.github.zly2006.zhihu.runtime.environment
 
 import com.github.zly2006.zhihu.account.ZhihuAccountClient
-import com.github.zly2006.zhihu.data.AigcVoteVoter
 import com.github.zly2006.zhihu.data.HISTORY_RECORDING_ENABLED_KEY
 import com.github.zly2006.zhihu.data.LocalHistoryStorage
 import com.github.zly2006.zhihu.filter.ContentOpenEventSupport
@@ -37,26 +36,15 @@ import com.github.zly2006.zhihu.viewmodel.filter.BlockedUser
 import com.github.zly2006.zhihu.viewmodel.filter.ContentType
 import com.github.zly2006.zhihu.viewmodel.filter.KeywordScope
 import com.github.zly2006.zhihu.viewmodel.filter.KeywordType
-import io.ktor.client.HttpClient
 
 abstract class StoredPageEnvironment(
     final override val accountClient: ZhihuAccountClient,
     override val allowGuestAccess: Boolean,
     private val settings: SettingsStore,
 ) : PageEnvironment {
-    private val contentResources = AccountContentResources.forClient(accountClient, settings)
+    private val contentResources = AccountContentResources.forClient(accountClient)
     final override val answerSwitchState: ArticleAnswerSwitchData
         get() = contentResources.answerSwitchState
-
-    final override fun isAigcVoteEnabled(): Boolean = contentResources.aigcVoteEnvironment.isAigcVoteEnabled()
-
-    final override fun aigcVoteHttpClient(): HttpClient = contentResources.aigcVoteEnvironment.aigcVoteHttpClient()
-
-    final override fun aigcVoteBaseUrl(): String = contentResources.aigcVoteEnvironment.aigcVoteBaseUrl()
-
-    final override fun aigcVoteClientId(): String = contentResources.aigcVoteEnvironment.aigcVoteClientId()
-
-    final override fun aigcVoteVoter(): AigcVoteVoter? = contentResources.aigcVoteEnvironment.aigcVoteVoter()
 
     protected val contentFilterDatabase by lazy { getContentFilterDatabase() }
     override val historyRecordingEnabled: Boolean

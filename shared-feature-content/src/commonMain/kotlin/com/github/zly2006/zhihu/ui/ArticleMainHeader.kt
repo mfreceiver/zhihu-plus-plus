@@ -282,17 +282,6 @@ private fun ArticleVotersSocialCredit(
             overflow = TextOverflow.Ellipsis,
         )
     }
-    if (viewModel.aigc.supportVoterCount > 0) {
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = when (article.type) {
-                ArticleType.Answer -> ContentStrings.answerAiVotes(viewModel.aigc.supportVoterCount, formatCompactCount(viewModel.aigc.supportVoterCount))
-                ArticleType.Article -> ContentStrings.articleAiVotes(viewModel.aigc.supportVoterCount, formatCompactCount(viewModel.aigc.supportVoterCount))
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-        )
-    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

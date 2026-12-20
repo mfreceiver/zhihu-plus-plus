@@ -42,7 +42,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.app.NotificationManagerCompat
 import androidx.webkit.WebViewCompat
@@ -52,7 +51,6 @@ import com.github.zly2006.zhihu.data.isZhihuRequestHost
 import com.github.zly2006.zhihu.runtime.account.rememberZhihuAccountStore
 import com.github.zly2006.zhihu.ui.components.setupWebViewClient
 import com.github.zly2006.zhihu.util.isZhihuLoginRiskControl
-import com.github.zly2006.zhihu.util.telemetry
 import io.ktor.http.URLProtocol
 import io.ktor.http.Url
 import kotlinx.coroutines.launch
@@ -72,13 +70,11 @@ actual fun decodePhoneLoginCaptchaImage(content: String) = runCatching {
 
 @Composable
 actual fun QrLoginPane() {
-    val context = LocalContext.current
-    AccountQrLoginPane { telemetry(context, "login") }
+    AccountQrLoginPane()
 }
 
 @Composable
 actual fun WebLoginPane() {
-    val context = LocalContext.current
     val accountStore = rememberZhihuAccountStore()
     val accountClient = accountStore.client
     val scope = rememberCoroutineScope()
@@ -102,7 +98,6 @@ actual fun WebLoginPane() {
                             try {
                                 if (accountStore.login(accountClient, cookies.toMutableMap())) {
                                     accountStore.reportLoginSuccess(accountStore.client, accountStore.session.username)
-                                    telemetry(context, "login")
                                 }
                             } finally {
                                 isVerifying = false

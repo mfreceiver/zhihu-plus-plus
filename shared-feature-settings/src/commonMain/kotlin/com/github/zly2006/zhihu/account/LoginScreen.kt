@@ -81,7 +81,6 @@ expect fun WebLoginPane()
 @Composable
 fun LoginScreen(
     onLoginComplete: () -> Unit,
-    onOpenTelemetrySettings: () -> Unit,
     onBack: (() -> Unit)? = null,
 ) {
     val uriHandler = LocalUriHandler.current
@@ -97,7 +96,6 @@ fun LoginScreen(
         LoginWelcomeStage(
             onBack = onBack,
             onOpenTerms = { uriHandler.openUri(ZHIHU_TERMS_URL) },
-            onOpenTelemetrySettings = onOpenTelemetrySettings,
             onOpenOfficialApp = { uriHandler.openUri(ZHIHU_OFFICIAL_APP_URL) },
             onConfirm = { noticesConfirmed = true },
         )

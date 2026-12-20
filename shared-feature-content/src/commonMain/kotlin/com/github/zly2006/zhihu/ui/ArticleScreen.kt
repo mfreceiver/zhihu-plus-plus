@@ -88,7 +88,6 @@ import com.github.zly2006.zhihu.runtime.platform.rememberSettingsStore
 import com.github.zly2006.zhihu.runtime.platform.rememberUserMessageSink
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
 import com.github.zly2006.zhihu.ui.AnswerDoubleTapAction
-import com.github.zly2006.zhihu.ui.article.AigcFlagSheet
 import com.github.zly2006.zhihu.ui.article.ArticleContentSearchState
 import com.github.zly2006.zhihu.ui.article.ArticleSummarySheet
 import com.github.zly2006.zhihu.ui.article.CachedAnswerPreview
@@ -129,7 +128,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-private enum class ArticlePanel { Collection, Summary, Marking, Export }
+private enum class ArticlePanel { Collection, Summary, Export }
 
 private val ScrollThresholdDp = 10.dp
 
@@ -375,11 +374,8 @@ fun ArticleScreen(
             visit.scrollSynchronized = true
         }
     }
-    val markingEnabled by rememberUpdatedState(preferences.aigcMarkingEnabled)
     LaunchedEffect(scrollState, viewModel, environment) {
         snapshotFlow { scrollState.value }.collectLatest { currentScroll ->
-            viewModel.aigc.updateReadProgress(currentScroll, latestEffectiveScrollMaxValue)
-            if (markingEnabled) viewModel.aigc.syncReadIfEligible(environment)
             if (visit.scrollSynchronized && latestScrollContentReady && viewModel.hasBody) {
                 visit.scrollY = currentScroll
             }
@@ -405,23 +401,6 @@ fun ArticleScreen(
             viewModel.loadArticle(environment)
             if (!seededAuxiliary) {
                 viewModel.loadCollections(environment)
-                viewModel.aigc.loadFlagStatus(environment)
-            }
-        }
-    }
-
-    AccountLaunchedEffect(viewModel, article.type, article.id, viewModel.content, environment) {
-        if (viewModel.content.isNotBlank()) {
-            viewModel.aigc.updateReadProgress(scrollState.value, latestEffectiveScrollMaxValue)
-            delay(15_000)
-            viewModel.aigc.updateReadProgress(scrollState.value, latestEffectiveScrollMaxValue)
-            if (markingEnabled) viewModel.aigc.syncReadIfEligible(environment)
-        }
-    }
-    LaunchedEffect(viewModel, scrollState, viewModel.content) {
-        snapshotFlow { effectiveScrollMaxValue }.collectLatest { maxValue ->
-            if (viewModel.content.isNotBlank()) {
-                viewModel.aigc.updateReadProgress(scrollState.value, maxValue)
             }
         }
     }
@@ -460,7 +439,6 @@ fun ArticleScreen(
                 showWebViewLimits = showWebViewLimits,
                 onWebViewLimitsVisibilityChange = { showWebViewLimits = it },
                 onShowSummaryDialog = { panel = ArticlePanel.Summary },
-                onShowAigcFlagSheet = { panel = ArticlePanel.Marking },
                 onShowExportDialog = { panel = ArticlePanel.Export },
                 onShowVoters = { showVoters = true },
                 markdownSearch = markdownSearch,
@@ -691,14 +669,6 @@ fun ArticleScreen(
     PlatformBackHandler(enabled = isImmersiveMode) {
         isImmersiveMode = false
     }
-
-    AigcFlagSheet(
-        showDialog = panel == ArticlePanel.Marking,
-        enabled = preferences.aigcMarkingEnabled,
-        votes = viewModel.aigc,
-        onDismissRequest = { if (panel == ArticlePanel.Marking) panel = null },
-        onSubmitRequest = { viewModel.aigc.submitFlag(environment) },
-    )
 
     key(viewModel) {
         CollectionDialogComponent(

@@ -69,7 +69,7 @@ internal class ArticleAnswerNavigationState(
      * 让切换目标页直接用预取正文呈现。
      *
      * 缓存正文只负责呈现；详情请求原本附带的历史记录、相邻预取、赞同者与收藏夹状态在这里一并补齐，
-     * 返回 true 表示已发起收藏夹与 AIGC 辅助加载，调用方无需重复发起。
+     * 返回 true 表示已发起收藏夹等辅助加载，调用方无需重复发起。
      */
     fun prepareArticle(environment: ArticleLoadEnvironment): Boolean {
         val state = switchState ?: return false
@@ -99,7 +99,6 @@ internal class ArticleAnswerNavigationState(
             }
         }
         viewModel.loadCollections(environment)
-        viewModel.aigc.loadFlagStatus(environment)
         viewModel.loadAnswerRelationshipEndorsement(environment)
         viewModel.loadMoreVoters(environment, reset = true)
         return true

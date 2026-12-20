@@ -336,16 +336,6 @@
     <string-array name="system_check_nightly_updates">
         <item>每日构建</item>
     </string-array>
-    <string-array name="system_allow_telemetry">
-        <item>统计</item>
-        <item>隐私</item>
-        <item>数据收集</item>
-        <item>使用数据</item>
-    </string-array>
-    <string-array name="system_aigc_marking">
-        <item>AI</item>
-        <item>AIGC</item>
-    </string-array>
     <string-array name="system_reminder">
         <item>连续使用</item>
         <item>休息提醒</item>
@@ -505,13 +495,6 @@
         <item>WebDAV</item>
         <item>连接</item>
         <item>坚果云</item>
-    </string-array>
-    <string-array name="about_community_credits">
-        <item>贡献者</item>
-        <item>测试者</item>
-        <item>社区榜单</item>
-        <item>PR</item>
-        <item>Issue</item>
     </string-array>
     <string-array name="about_licenses">
         <item>许可证</item>

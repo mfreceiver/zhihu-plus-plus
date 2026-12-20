@@ -335,18 +335,6 @@
         <item>daily builds</item>
         <item>nightly builds</item>
     </string-array>
-    <string-array name="system_allow_telemetry">
-        <item>statistics</item>
-        <item>privacy</item>
-        <item>data collection</item>
-        <item>usage data</item>
-        <item>telemetry</item>
-    </string-array>
-    <string-array name="system_aigc_marking">
-        <item>AI</item>
-        <item>AIGC</item>
-        <item>AI-generated content</item>
-    </string-array>
     <string-array name="system_reminder">
         <item>continuous use</item>
         <item>break reminder</item>
@@ -497,13 +485,6 @@
         <item>WebDAV</item>
         <item>connection</item>
         <item>Nutstore</item>
-    </string-array>
-    <string-array name="about_community_credits">
-        <item>contributors</item>
-        <item>testers</item>
-        <item>community credits</item>
-        <item>pull requests</item>
-        <item>issues</item>
     </string-array>
     <string-array name="about_licenses">
         <item>license</item>

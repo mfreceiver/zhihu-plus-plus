@@ -192,19 +192,6 @@ class ArticleViewModel(
         readTitle = { title },
     )
 
-    val aigc = ArticleAigcController(
-        article = article,
-        userMessages = userMessages,
-        scope = { viewModelScope },
-        titleValue = { title },
-        contentValue = { content },
-        updatedAtValue = { updatedAt },
-        createdAtValue = { createdAt },
-        authorIdValue = { authorId },
-        authorUrlTokenValue = { authorUrlToken },
-        authorNameValue = { authorName },
-    )
-
     private val collectionsController = ArticleCollectionsController(
         article = article,
         httpClient = httpClient,

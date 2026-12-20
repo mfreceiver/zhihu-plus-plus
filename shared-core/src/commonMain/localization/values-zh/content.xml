@@ -93,18 +93,8 @@
     <string name="summarize_content">总结本文</string>
     <string name="generating_summary">正在生成总结...</string>
     <string name="regenerate_summary">重新总结</string>
-    <string name="flag_ai_content">标记疑似 AIGC</string>
-    <string name="ai_flagging_disabled">AIGC 标记未启用</string>
-    <string name="ai_vote_login_required">未登录，无法记名投票</string>
-    <string name="no_effective_flags">当前还没有有效标记</string>
-    <string name="not_enabled">未启用</string>
-    <string name="flagged">已标记</string>
     <string name="submitting">提交中</string>
     <string name="login_required">需登录</string>
-    <string name="flag_without_credit">免积分标记</string>
-    <string name="insufficient_credits">积分不足</string>
-    <string name="keep_reading">继续阅读</string>
-    <string name="flag_with_credit">消耗 1 点标记</string>
     <string name="topic_avatar">话题头像</string>
     <string name="user_avatar">用户头像</string>
     <string name="my_collections">我的收藏夹</string>
@@ -125,7 +115,6 @@
     <string name="copy_markdown">复制 Markdown</string>
     <string name="export_with_comments">带评论导出</string>
     <string name="export_image_with_comments">导出图片（含评论）</string>
-    <string name="export_project_footer">在导出底部加入知乎++开源项目说明</string>
     <string name="exporting">导出中...</string>
     <string name="select_collection">选择收藏夹</string>
     <string name="activity">动态</string>
@@ -376,14 +365,6 @@
         <item quantity="other">%2$s 人赞同了该回答</item>
     </plurals>
     <string name="double_tap_action_saved">已将双击回答动作设为：%1$s</string>
-    <string name="ai_flagging_help">每浏览 20 篇内容获得 1 点投票积分，最多保留 %1$s 点。标记会上传当前正文 HTML、编辑时间和投票人身份，服务端按内容版本统计。</string>
-    <string name="voter_name">投票人：%1$s</string>
-    <string name="credits_exempt">积分 %1$s/%2$s · 当前账号可免积分标记</string>
-    <string name="credits_progress">积分 %1$s/%2$s · 进度 %3$s/20</string>
-    <plurals name="effective_flag_count">
-        <item quantity="other">已有 %1$d 个有效标记</item>
-    </plurals>
-    <string name="voter_credit_exempt">%1$s（免积分）</string>
     <string name="collection_stats">%1$s 内容 · %2$s 关注</string>
     <string name="question_stats">%1$s 回答 · %2$s 关注</string>
     <string name="pin_stats">%1$s 赞 · %2$s 评论</string>
@@ -471,7 +452,6 @@
     <string name="following_people">关注</string>
     <string name="link">链接</string>
     <string name="code_placeholder">代码</string>
-    <string name="named_voters">记名投票：%1$s</string>
     <string name="list_separator">、</string>
     <string name="follow_failed">关注失败：%1$s</string>
     <string name="unfollow_failed">取消关注失败：%1$s</string>
@@ -485,11 +465,5 @@
     <string name="headers_omitted">[请求头已省略]</string>
     <plurals name="article_upvotes">
         <item quantity="other">%2$s 人赞同了该文章</item>
-    </plurals>
-    <plurals name="answer_ai_votes">
-        <item quantity="other">有 %2$s 人认为此回答包含AIGC内容</item>
-    </plurals>
-    <plurals name="article_ai_votes">
-        <item quantity="other">有 %2$s 人认为此文章包含AIGC内容</item>
     </plurals>
 </resources>

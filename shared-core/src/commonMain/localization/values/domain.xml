@@ -26,15 +26,6 @@
         <item quantity="one">%1$d save</item>
         <item quantity="other">%1$d saves</item>
     </plurals>
-    <string name="aigc_credit_sync_failed">Could not sync AI-content reading credits.</string>
-    <string name="aigc_flag_failed">Could not flag AI-generated content.</string>
-    <string name="aigc_flag_failed_detail">Could not flag AI-generated content: %1$s</string>
-    <string name="aigc_flag_saved">Flagged as potentially AI-generated.</string>
-    <string name="aigc_login_needed">Sign in to cast a public vote.</string>
-    <string name="aigc_no_credit">Not enough voting credits.</string>
-    <string name="aigc_not_configured">AI-content voting is not configured.</string>
-    <string name="aigc_read_more">Read more before flagging this content.</string>
-    <string name="aigc_status_failed">Could not load AI-content voting status.</string>
     <string name="anonymous_author">Anonymous</string>
     <string name="article_clipboard">Zhihu article</string>
     <string name="article_copied">Article copied to clipboard.</string>

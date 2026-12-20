@@ -45,7 +45,6 @@ import com.github.zly2006.zhihu.ui.components.AppDimens
 import com.github.zly2006.zhihu.ui.components.AppSpinner
 import com.github.zly2006.zhihu.ui.components.AppTextButton
 import com.github.zly2006.zhihu.ui.platform.rememberPlainTextClipboard
-import com.github.zly2006.zhihu.ui.platform.rememberWebViewUrlOpener
 import com.github.zly2006.zhihu.util.formatFullDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -61,7 +60,6 @@ internal fun NetworkRequestDiagnostics(
     val verification by client.humanVerification.state.collectAsState()
     val scope = rememberCoroutineScope()
     val copyText = rememberPlainTextClipboard()
-    val openUrl = rememberWebViewUrlOpener()
     var first by remember(log) { mutableStateOf<HttpFailureRecord?>(null) }
     var loading by remember(log) { mutableStateOf(true) }
     var readFailed by remember(log) { mutableStateOf(false) }
@@ -120,12 +118,6 @@ internal fun NetworkRequestDiagnostics(
                             copied = true
                         },
                     )
-                    AppTextButton(
-                        text = SettingsStrings.reportToDeveloper,
-                        modifier = Modifier.testTag("network_diagnostics_feedback"),
-                        onClick = { openUrl("https://github.com/zly2006/zhihu-plus-plus/issues") },
-                    )
-                    Text(SettingsStrings.feedbackInstructions, style = MaterialTheme.typography.bodySmall)
                 }
             }
         },

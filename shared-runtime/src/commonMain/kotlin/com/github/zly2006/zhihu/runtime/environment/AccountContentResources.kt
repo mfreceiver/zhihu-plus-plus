@@ -18,26 +18,18 @@
 package com.github.zly2006.zhihu.runtime.environment
 
 import com.github.zly2006.zhihu.account.ZhihuAccountClient
-import com.github.zly2006.zhihu.account.createDirectHttpClient
-import com.github.zly2006.zhihu.platform.SettingsStore
 import com.github.zly2006.zhihu.viewmodel.ArticleAnswerSwitchData
-import io.ktor.client.HttpClient
-import io.ktor.client.HttpClientConfig
 import kotlinx.atomicfu.locks.reentrantLock
 import kotlinx.atomicfu.locks.withLock
 
 /** 同一账号客户端的来源页、详情页和后台阅读共用资源；页面只借用，不持有关闭权。 */
 internal class AccountContentResources private constructor(
     private val accountClient: ZhihuAccountClient,
-    settings: SettingsStore,
-    createAigcHttpClient: (HttpClientConfig<*>.() -> Unit) -> HttpClient,
 ) {
     val answerSwitchState = ArticleAnswerSwitchData()
-    val aigcVoteEnvironment = AccountAigcVoteEnvironment(accountClient, settings, createAigcHttpClient)
 
     private fun close() = accountClient.sessionLock.withLock {
         accountClient.sessionLock.releaseAfterUnlock { answerSwitchState.clear() }
-        accountClient.sessionLock.releaseAfterUnlock { aigcVoteEnvironment.close() }
     }
 
     companion object {
@@ -46,17 +38,14 @@ internal class AccountContentResources private constructor(
 
         /**
          * 锁顺序始终为账号锁、缓存锁；关闭回调在账号事务解锁后移除资源，不等待页面重新组合。
-         * 同一客户端沿用首次装配的设置与传输工厂，后续页面不能替换它们。
          */
         fun forClient(
             accountClient: ZhihuAccountClient,
-            settings: SettingsStore,
-            createAigcHttpClient: (HttpClientConfig<*>.() -> Unit) -> HttpClient = ::createDirectHttpClient,
         ): AccountContentResources = accountClient.sessionLock.withLock {
             check(accountClient.isCurrent) { "账号客户端已失效" }
             ownersLock.withLock {
                 owners.getOrPut(accountClient) {
-                    AccountContentResources(accountClient, settings, createAigcHttpClient).also { resources ->
+                    AccountContentResources(accountClient).also { resources ->
                         accountClient.invokeOnClose {
                             ownersLock.withLock { owners.remove(accountClient) }
                             resources.close()

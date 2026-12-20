@@ -35,16 +35,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.github.zly2006.zhihu.i18n.ContentStrings
 import com.github.zly2006.zhihu.ui.components.AppBottomSheet
-import com.github.zly2006.zhihu.ui.components.AppButton
 import com.github.zly2006.zhihu.ui.components.AppSpinner
 import com.github.zly2006.zhihu.ui.components.AppTextButton
 import com.github.zly2006.zhihu.ui.components.rememberAppBottomSheetState
-import com.github.zly2006.zhihu.viewmodel.AigcFlagOperation
-import com.github.zly2006.zhihu.viewmodel.ArticleAigcController
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -106,120 +102,6 @@ internal fun ArticleSummarySheet(
                         onClick = onRetryRequest,
                     )
                 }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun AigcFlagSheet(
-    showDialog: Boolean,
-    enabled: Boolean,
-    votes: ArticleAigcController,
-    onDismissRequest: () -> Unit,
-    onSubmitRequest: () -> Unit,
-) {
-    if (!showDialog) return
-    val sheetState = rememberAppBottomSheetState(skipPartiallyExpanded = true)
-    AppBottomSheet(
-        onDismissRequest = onDismissRequest,
-        sheetState = sheetState,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            val canSubmitAigcFlag = enabled &&
-                votes.operation == AigcFlagOperation.Idle &&
-                !votes.flagged &&
-                votes.voterName.isNotBlank() &&
-                (
-                    votes.creditBypassAvailable ||
-                        (votes.credit > 0 && votes.isEvidenceReady())
-                )
-            Text(
-                text = ContentStrings.flagAiContent,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = ContentStrings.aiFlaggingHelp(votes.creditCap),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = if (!enabled) {
-                    ContentStrings.aiFlaggingDisabled
-                } else if (votes.voterName.isBlank()) {
-                    ContentStrings.aiVoteLoginRequired
-                } else {
-                    ContentStrings.voterName(votes.voterName)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = if (votes.creditBypassAvailable) {
-                    ContentStrings.creditsExempt(votes.credit, votes.creditCap)
-                } else {
-                    ContentStrings.creditsProgress(votes.credit, votes.creditCap, votes.progress)
-                },
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = if (votes.effectiveFlagCount > 0) {
-                    ContentStrings.effectiveFlagCount(votes.effectiveFlagCount)
-                } else {
-                    ContentStrings.noEffectiveFlags
-                },
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            if (votes.namedVoters.isNotEmpty()) {
-                Text(
-                    text = ContentStrings.namedVoters(
-                        votes.namedVoters.joinToString(ContentStrings.listSeparator) { voter ->
-                            if (voter.creditBypassed) ContentStrings.voterCreditExempt(voter.voterName) else voter.voterName
-                        },
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            votes.errorMessage?.let { error ->
-                Text(
-                    text = error,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AppTextButton(
-                    text = ContentStrings.close,
-                    onClick = onDismissRequest,
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                AppButton(
-                    text = when {
-                        !enabled -> ContentStrings.notEnabled
-                        votes.flagged -> ContentStrings.flagged
-                        votes.operation == AigcFlagOperation.Checking -> ContentStrings.loading
-                        votes.operation == AigcFlagOperation.Submitting -> ContentStrings.submitting
-                        votes.voterName.isBlank() -> ContentStrings.loginRequired
-                        votes.creditBypassAvailable -> ContentStrings.flagWithoutCredit
-                        votes.credit <= 0 -> ContentStrings.insufficientCredits
-                        !votes.isEvidenceReady() -> ContentStrings.keepReading
-                        else -> ContentStrings.flagWithCredit
-                    },
-                    onClick = onSubmitRequest,
-                    enabled = canSubmitAigcFlag,
-                )
             }
         }
     }
