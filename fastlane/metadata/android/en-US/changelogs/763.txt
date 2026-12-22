@@ -1,0 +1,4 @@
+- New hand-drawn Arctic fox icon with a blue question mark.
+- Tighter comment threads with guides, clearer reply targets and a highlighted original comment.
+- With auto-hide enabled, the answer title and bottom actions hide together and return when you scroll back or approach the end.
+- Pin images now appear to the right of the text, with a compact grid for multiple images.
