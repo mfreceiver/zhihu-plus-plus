@@ -201,7 +201,7 @@ internal fun FeedCardContent(
         }
     }
     Column {
-        if (summary != null || thumbnail != null) {
+        if (summary != null || thumbnail != null || visiblePinImages.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.FeedCardThumbnailSpacing)) {
                 if (summary != null) {
                     Text(
@@ -218,7 +218,9 @@ internal fun FeedCardContent(
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
-                if (thumbnail != null) {
+                if (visiblePinImages.isNotEmpty()) {
+                    PinFeedImages(visiblePinImages, Modifier.padding(top = AppDimens.Space8))
+                } else if (thumbnail != null) {
                     AsyncImage(
                         model = thumbnail,
                         contentDescription = WidgetsStrings.thumbnail,
@@ -233,7 +235,6 @@ internal fun FeedCardContent(
                 }
             }
         }
-        PinFeedImages(images = visiblePinImages, modifier = Modifier.padding(top = AppDimens.Space8))
         val customDetails = detailsContent.takeIf { prominentMetadata == null && !item.isFiltered }
         val details = if (prominentMetadata == null && customDetails == null) item.displayDetails else ""
         val metricCounts = item.metricCounts.takeIf { prominentMetadata == null && customDetails == null }
@@ -393,84 +394,35 @@ private fun PinFeedImages(
     images: List<DataHolder.Pin.ContentImage>,
     modifier: Modifier = Modifier,
 ) {
-    when (images.size) {
-        0 -> {
-            return
-        }
-
-        1 -> {
-            val image = images.single()
-            AsyncImage(
-                model = image.feedThumbnailUrl,
-                contentDescription = WidgetsStrings.pinImagePosition(1, 1),
-                modifier = modifier
-                    .fillMaxWidth(1f / 3f)
-                    .aspectRatio(1f)
-                    .clip(RoundedCornerShape(8.dp))
-                    .testTag("pin_feed_image_0"),
-                contentScale = ContentScale.Crop,
-            )
-        }
-
-        in 2..4 -> {
-            Row(
-                modifier = modifier
-                    .fillMaxWidth()
-                    .testTag("pin_feed_images"),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                images.forEachIndexed { index, image ->
-                    PinFeedImage(
-                        image = image,
-                        index = index,
-                        totalCount = images.size,
-                        modifier = Modifier
-                            .weight(1f)
-                            .aspectRatio(1f),
-                    )
-                }
-                repeat((3 - images.size).coerceAtLeast(0)) {
-                    Spacer(
-                        modifier = Modifier
-                            .weight(1f)
-                            .aspectRatio(1f),
-                    )
-                }
-            }
-        }
-
-        else -> {
-            val visibleImages = images.take(9)
-            Column(
-                modifier = modifier
-                    .fillMaxWidth()
-                    .testTag("pin_feed_images"),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                visibleImages.chunked(3).forEachIndexed { rowIndex, rowImages ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        rowImages.forEachIndexed { columnIndex, image ->
-                            val index = rowIndex * 3 + columnIndex
-                            PinFeedImage(
-                                image = image,
-                                index = index,
-                                totalCount = images.size,
-                                remainingCount = (images.size - 9).takeIf { index == 8 && it > 0 },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .aspectRatio(1f),
-                            )
-                        }
-                        repeat(3 - rowImages.size) {
-                            Spacer(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .aspectRatio(1f),
-                            )
-                        }
+    val count = minOf(images.size, 9)
+    val columns = when (count) {
+        1 -> 1
+        in 2..4 -> 2
+        else -> 3
+    }
+    val rows = (count + columns - 1) / columns
+    val gap = AppDimens.Space2
+    val cellSize = (AppDimens.FeedCardThumbnailMaxHeight - gap * (rows - 1)) / rows
+    val width = minOf(AppDimens.FeedCardThumbnailMaxWidth, cellSize * columns + gap * (columns - 1))
+    Column(
+        modifier = modifier.width(width).testTag("pin_feed_images"),
+        verticalArrangement = Arrangement.spacedBy(gap),
+    ) {
+        repeat(rows) { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                repeat(columns) { column ->
+                    val index = row * columns + column
+                    val cell = Modifier.weight(1f).aspectRatio(1f)
+                    if (index >= count) {
+                        Spacer(cell)
+                    } else {
+                        PinFeedImage(
+                            image = images[index],
+                            index = index,
+                            totalCount = images.size,
+                            remainingCount = (images.size - count).takeIf { index == count - 1 && it > 0 },
+                            modifier = cell,
+                        )
                     }
                 }
             }
@@ -488,7 +440,7 @@ private fun PinFeedImage(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(if (totalCount == 1) AppDimens.SmallCornerRadius else AppDimens.Space4))
             .testTag("pin_feed_image_$index"),
     ) {
         AsyncImage(
@@ -507,7 +459,7 @@ private fun PinFeedImage(
                 Text(
                     text = "+$remainingCount",
                     color = Color.White,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = LocalAppSkinTokens.current.footnote2,
                 )
             }
         }

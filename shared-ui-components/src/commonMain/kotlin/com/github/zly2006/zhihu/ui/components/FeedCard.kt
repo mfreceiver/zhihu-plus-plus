@@ -184,7 +184,7 @@ fun FeedCard(
         }
     }
     if (showPreview) {
-        val pinCover = pinImages.firstOrNull()?.let { it.thumbnail.ifBlank { it.url } }?.takeIf(String::isNotBlank)
+        val pinCover = pinImages.firstOrNull()?.feedThumbnailUrl?.takeIf(String::isNotBlank)
         val cover = thumbnailUrl?.takeIf(String::isNotBlank) ?: pinCover
         FeedCardPreviewDialog(
             item = item,
