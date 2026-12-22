@@ -33,7 +33,7 @@ rg '<组件名或 preference key>' app shared* desktopApp macosApp iosApp webApp
 - 桌面窗口只保留框架的返回 dispatcher；焦点控件先处理按键，未消费才转换为返回。真实 ESC 链路在打包应用中验证，离屏 handler 测试不能代替。
 - 原生 chrome 只渲染调用侧提供的模型、选中态和动作，不硬编码产品目的地，不用可变回调槽转发。macOS 分组侧栏使用 source-list 语义，保留 Compose 根视图，并在全部 overlay 的共同父布局施加侧栏 inset。
 - Android Launcher 的 `SplashActivity` 是指向 `MainActivity` 的别名，不创建额外 Activity。Android 12 及以上由系统 `SplashScreen` 播放标识动画，首个应用页面就绪即交接，不在 Compose 中重播，也不强制系统等动画播完。旧版 Android 和 iOS 的系统启动页显示同一初始姿态，再由共享组件接续。
-- 开场只做一次加号展开：蓝色加号从猫耳附近移到左上方，猫标同步轻抬归位。Android 矢量和 Compose 的时间轴、缓动、初始姿态一致；底色跟随系统日夜模式。尊重系统动画倍率；无循环、固定停留或二次退场。部署时从真实 Launcher 检查冷启动和热重入。
+- 开场时侧脸挠头的北极狐轻抬归位，蓝色问号在头顶放大上浮一次。Android 矢量和 Compose 的时间轴、缓动、初始姿态一致；底色跟随系统日夜模式。尊重系统动画倍率；无循环、固定停留或二次退场。部署时从真实 Launcher 检查冷启动和热重入。
 
 ## 设置
 

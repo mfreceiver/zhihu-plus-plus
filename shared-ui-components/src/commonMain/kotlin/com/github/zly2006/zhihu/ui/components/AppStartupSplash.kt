@@ -48,7 +48,7 @@ import com.github.zly2006.zhihu.i18n.WidgetsStrings
 import org.jetbrains.compose.resources.painterResource
 import zhihu.uicomponents.generated.resources.Res
 import zhihu.uicomponents.generated.resources.splash_accent
-import zhihu.uicomponents.generated.resources.splash_cat
+import zhihu.uicomponents.generated.resources.splash_fox
 import kotlin.math.PI
 import kotlin.math.cos
 
@@ -57,7 +57,7 @@ const val APP_STARTUP_SPLASH_TAG = "app_startup_splash"
 /** 与 Android 的 splash_launch 矢量共用时间轴和 accelerate_decelerate 曲线。 */
 private val StartupMarkMotion = tween<Float>(840, easing = Easing { ((1.0 - cos(PI * it)) / 2.0).toFloat() })
 private val StartupMarkSize = 288.dp
-private val StartupViewportUnit = StartupMarkSize * (0.85f / 648f)
+private val StartupViewportUnit = StartupMarkSize / 960f
 
 @Composable
 fun AppStartupSplash(enabled: Boolean = true, content: @Composable () -> Unit) {
@@ -89,11 +89,11 @@ fun AppStartupSplash(enabled: Boolean = true, content: @Composable () -> Unit) {
     ) {
         Box(Modifier.size(StartupMarkSize)) {
             Image(
-                painterResource(Res.drawable.splash_cat),
+                painterResource(Res.drawable.splash_fox),
                 contentDescription = null,
                 modifier = Modifier.matchParentSize().graphicsLayer {
                     val remaining = 1f - motion.value
-                    transformOrigin = TransformOrigin(0.5f, 371.6f / 648f)
+                    transformOrigin = TransformOrigin(0.5f, 588f / 960f)
                     scaleX = 1f - 0.10f * remaining
                     scaleY = scaleX
                     translationY = StartupViewportUnit.toPx() * (24f * remaining)
@@ -104,11 +104,10 @@ fun AppStartupSplash(enabled: Boolean = true, content: @Composable () -> Unit) {
                 contentDescription = null,
                 modifier = Modifier.matchParentSize().graphicsLayer {
                     val remaining = 1f - motion.value
-                    transformOrigin = TransformOrigin(239f / 648f, 239f / 648f)
+                    transformOrigin = TransformOrigin(484f / 960f, 434f / 960f)
                     scaleX = 1f - 0.60f * remaining
                     scaleY = scaleX
-                    translationX = StartupViewportUnit.toPx() * (76f * remaining)
-                    translationY = StartupViewportUnit.toPx() * (52f * remaining)
+                    translationY = StartupViewportUnit.toPx() * (22f * remaining)
                 },
             )
         }

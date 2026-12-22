@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="288dp" android:height="288dp" android:viewportWidth="648" android:viewportHeight="648">
-    <group android:scaleX="0.85" android:scaleY="0.85" android:pivotX="324" android:pivotY="324">
-        <group android:name="splash_accent">
-            <path android:pathData="M223.79,324.3c-15.32,0 -27.74,-12.42 -27.74,-27.74v-44.32L151.73,252.24c-15.32,0 -27.74,-12.42 -27.74,-27.74s12.42,-27.74 27.74,-27.74L223.79,196.76c15.32,0 27.74,12.42 27.74,27.74v72.06c0,15.32 -12.42,27.74 -27.74,27.74Z" android:strokeAlpha="0.5" android:strokeWidth="0" android:fillColor="#3996d1" android:fillAlpha="0.5" />
-            <path android:pathData="M295.85,252.24L223.79,252.24c-15.32,0 -27.74,-12.42 -27.74,-27.74L196.05,152.44c0,-15.32 12.42,-27.74 27.74,-27.74s27.74,12.42 27.74,27.74v44.32h44.32c15.32,0 27.74,12.42 27.74,27.74s-12.42,27.74 -27.74,27.74Z" android:strokeAlpha="0.5" android:strokeWidth="0" android:fillColor="#3996d1" android:fillAlpha="0.5" />
-        </group>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <group android:translateX="224" android:translateY="224">
+        <path
+            android:fillColor="#008FF5"
+            android:pathData="M181,62 C202,6 280,-8 325,33 C368,76 340,104 293,123 Q270,136 270,157 C270,185 221,184 225,151 C228,110 261,103 286,81 C310,58 257,32 224,79 C210,106 170,93 181,62 Z M234,208 C238,178 280,173 290,199 C300,235 232,254 234,208 Z" />
     </group>
 </vector>
