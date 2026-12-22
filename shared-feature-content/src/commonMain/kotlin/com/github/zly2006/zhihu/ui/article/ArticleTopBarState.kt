@@ -22,6 +22,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -36,12 +37,16 @@ import kotlinx.coroutines.flow.collectLatest
 internal class ArticleTopBarState(
     initialHiddenFraction: Float = 0f,
 ) {
-    val hiddenFraction = Animatable(initialHiddenFraction)
+    internal val independentFraction = Animatable(initialHiddenFraction)
+    internal var followBottomBar by mutableStateOf<ArticleBottomBarState?>(null)
+    val hiddenFraction: Float
+        get() = followBottomBar?.hiddenFraction ?: independentFraction.value
+
     var heightPx by mutableFloatStateOf(0f)
     internal var isSnapping by mutableStateOf(false)
 
     companion object {
-        val Saver = Saver<ArticleTopBarState, Float>(save = { it.hiddenFraction.value }, restore = ::ArticleTopBarState)
+        val Saver = Saver<ArticleTopBarState, Float>(save = { it.independentFraction.value }, restore = ::ArticleTopBarState)
     }
 }
 
@@ -49,11 +54,16 @@ internal class ArticleTopBarState(
 internal fun rememberArticleTopBarState(
     scrollState: ScrollState,
     autoHide: Boolean,
+    followBottomBar: ArticleBottomBarState?,
 ): ArticleTopBarState {
     val state = rememberSaveable(saver = ArticleTopBarState.Saver) { ArticleTopBarState() }
 
+    SideEffect { state.followBottomBar = followBottomBar }
+    // 联动时直接使用底栏的滚动、吸附和文末回显进度，避免两套动画竞争。
+    if (followBottomBar != null) return state
+
     LaunchedEffect(autoHide) {
-        if (!autoHide) state.hiddenFraction.snapTo(0f)
+        if (!autoHide) state.independentFraction.snapTo(0f)
     }
     LaunchedEffect(scrollState, autoHide) {
         /** 恢复的正文位置是基线，不是一次新滚动。 */
@@ -64,10 +74,10 @@ internal fun rememberArticleTopBarState(
             if (!state.isSnapping) {
                 val height = state.heightPx
                 if (currentScroll == 0) {
-                    state.hiddenFraction.snapTo(0f)
+                    state.independentFraction.snapTo(0f)
                 } else if (autoHide && height > 0f && delta != 0) {
-                    val hidden = state.hiddenFraction.value + delta / height
-                    state.hiddenFraction.snapTo(hidden.coerceIn(0f, 1f))
+                    val hidden = state.independentFraction.value + delta / height
+                    state.independentFraction.snapTo(hidden.coerceIn(0f, 1f))
                 }
             }
         }
@@ -76,11 +86,11 @@ internal fun rememberArticleTopBarState(
     LaunchedEffect(scrollState, autoHide) {
         snapshotFlow { scrollState.isScrollInProgress }.collectLatest { isScrollInProgress ->
             if (isScrollInProgress || !autoHide || state.heightPx <= 0f) return@collectLatest
-            val target = if (state.hiddenFraction.value > 0.5f) 1f else 0f
-            if (target != state.hiddenFraction.value) {
+            val target = if (state.independentFraction.value > 0.5f) 1f else 0f
+            if (target != state.independentFraction.value) {
                 try {
                     state.isSnapping = true
-                    state.hiddenFraction.animateTo(target, tween(150))
+                    state.independentFraction.animateTo(target, tween(150))
                 } finally {
                     state.isSnapping = false
                 }

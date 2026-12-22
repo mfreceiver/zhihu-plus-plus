@@ -51,6 +51,9 @@ internal class ArticleBottomBarState {
     internal var previousOffsetScrollValue by mutableIntStateOf(0)
     internal var isSnapping by mutableStateOf(false)
 
+    val hiddenFraction: Float
+        get() = if (heightPx > 0f) (offset.value / heightPx).coerceIn(0f, 1f) else 0f
+
     val visibleHeightPx by derivedStateOf {
         if (showSlot) {
             (heightPx - offset.value).coerceIn(0f, heightPx)

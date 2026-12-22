@@ -367,7 +367,7 @@ internal fun ArticleMainContent(
                         object : PaddingValues by innerPadding {
                             override fun calculateTopPadding(): Dp = maxOf(
                                 safePadding.calculateTopPadding(),
-                                innerPadding.calculateTopPadding() * (1f - topBarState.hiddenFraction.value),
+                                innerPadding.calculateTopPadding() * (1f - topBarState.hiddenFraction),
                             )
 
                             override fun calculateBottomPadding(): Dp = maxOf(
@@ -412,7 +412,7 @@ private fun ArticleMainTopBar(
             .onSizeChanged {
                 topBarState.heightPx = it.height.toFloat()
             }.graphicsLayer {
-                val hidden = topBarState.hiddenFraction.value
+                val hidden = topBarState.hiddenFraction
                 translationY = -size.height * hidden
                 alpha = 1f - hidden
             },
@@ -482,11 +482,7 @@ private fun ArticleMainBottomBar(
                     .onSizeChanged { bottomBarState.heightPx = it.height.toFloat() }
                     .graphicsLayer {
                         translationY = bottomBarState.offset.value
-                        alpha = if (bottomBarState.heightPx > 0f) {
-                            1f - (bottomBarState.offset.value / bottomBarState.heightPx)
-                        } else {
-                            1f
-                        }
+                        alpha = 1f - bottomBarState.hiddenFraction
                     },
             ) {
                 ArticleActionBar(

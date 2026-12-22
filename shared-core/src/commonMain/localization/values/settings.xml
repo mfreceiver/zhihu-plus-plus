@@ -158,10 +158,10 @@
     <string name="restore_typography_basic">Resets only font size, title font scale, line height, and paragraph spacing.</string>
     <string name="typography_restored">Default typography restored</string>
     <string name="answer_page">Answer page</string>
-    <string name="auto_hide_answer_title">Auto-hide answer title</string>
-    <string name="auto_hide_answer_title_description">Automatically hide the answer title bar while scrolling.</string>
-    <string name="auto_hide_answer_toolbar">Auto-hide answer toolbar</string>
-    <string name="auto_hide_answer_toolbar_description">Hide the floating action bar when swiping up through content and show it again when swiping down.</string>
+    <string name="auto_hide_answer_title">Auto-hide title bar separately</string>
+    <string name="auto_hide_answer_title_description">Applies to articles and to answers when synchronized hiding is off.</string>
+    <string name="auto_hide_answer_toolbar">Auto-hide both answer bars</string>
+    <string name="auto_hide_answer_toolbar_description">Hide the title and action bars together while reading. Show both when scrolling back or nearing the end.</string>
     <string name="pin_answer_date">Move answer dates to the top</string>
     <string name="pin_answer_date_description">Show the publication and edit dates before the answer content.</string>
     <string name="next_answer_button">Show next-answer button</string>
@@ -551,8 +551,8 @@
     <string name="search_feed_style_description">Choose rounded cards or a divided list. Applies to shared feeds immediately.</string>
     <string name="search_feed_thumbnails_description">Choose whether feed cards show images.</string>
     <string name="search_legacy_webview_description">A compatibility fallback that is no longer updated. Disables Compose-only text search and highlighting, underlined likes, and sentence comments. Confirmation is required each time it is enabled.</string>
-    <string name="search_hide_title_description">Automatically collapse the top title while reading.</string>
-    <string name="search_hide_toolbar_description">Automatically hide the bottom action bar while scrolling through content.</string>
+    <string name="search_hide_title_description">Hide the title bar independently while scrolling.</string>
+    <string name="search_hide_toolbar_description">Hide the answer title and bottom actions together while scrolling.</string>
     <string name="search_pin_date_description">Change the position of answer dates in the content.</string>
     <string name="search_answer_switch_description">Choose vertical or horizontal swipes to switch answers.</string>
     <string name="search_volume_page_turn_description">Use hardware buttons to turn pages in supported scrollable views.</string>

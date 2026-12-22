@@ -209,10 +209,6 @@ fun ArticleScreen(
     val markdownSearch = rememberMarkdownSearchState(viewModel.content)
     val contentSearch = remember(article.type, article.id, markdownSearch) { ArticleContentSearchState(markdownSearch) }
     LaunchedEffect(contentSearch) { contentSearch.observeQuery() }
-    val topBarState = rememberArticleTopBarState(
-        scrollState = scrollState,
-        autoHide = preferences.titleAutoHide && !contentSearch.visible,
-    )
     LaunchedEffect(legacyWebViewActive, contentSearch.visible, contentSearch.requestId, contentSearch.matchCount) {
         if (legacyWebViewActive) {
             if (contentSearch.visible) contentSearch.hide()
@@ -233,7 +229,15 @@ fun ArticleScreen(
                 .coerceAtLeast(0f)
         },
     )
-    val sharedData = environment.answerSwitchState.takeIf { article.type == ArticleType.Answer }
+    val isAnswer = article.type == ArticleType.Answer
+    val topBarState = rememberArticleTopBarState(
+        scrollState = scrollState,
+        autoHide = preferences.titleAutoHide && !contentSearch.visible,
+        followBottomBar = bottomBarState.takeIf {
+            isAnswer && preferences.autoHideArticleBottomBar && it.showSlot && !contentSearch.visible
+        },
+    )
+    val sharedData = environment.answerSwitchState.takeIf { isAnswer }
     var isImmersiveMode by remember(sharedData) {
         mutableStateOf(sharedData?.isImmersiveMode ?: false)
     }
@@ -248,7 +252,6 @@ fun ArticleScreen(
             article = article,
         )
     }
-    val isAnswer = article.type == ArticleType.Answer
     val usesVerticalAnswerSwitch = isAnswer && preferences.answerSwitchMode == "vertical"
     var showSegmentComments by remember { mutableStateOf(false) }
     val pageTurnActive = !legacyWebViewActive &&

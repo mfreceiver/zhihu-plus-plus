@@ -158,10 +158,10 @@
     <string name="restore_typography_basic">仅恢复字号、标题字号倍率、行高和段间距。</string>
     <string name="typography_restored">已恢复默认排版</string>
     <string name="answer_page">回答页</string>
-    <string name="auto_hide_answer_title">自动隐藏回答标题</string>
-    <string name="auto_hide_answer_title_description">滚动时自动隐藏回答标题栏。</string>
-    <string name="auto_hide_answer_toolbar">自动隐藏回答底部按钮</string>
-    <string name="auto_hide_answer_toolbar_description">手指向上滑动正文时隐藏悬浮操作栏，向下滑动时重新显示。</string>
+    <string name="auto_hide_answer_title">单独隐藏标题栏</string>
+    <string name="auto_hide_answer_title_description">回答页未开启上下栏联动时，滚动隐藏标题栏。文章页也使用此设置。</string>
+    <string name="auto_hide_answer_toolbar">自动隐藏回答标题栏和底部按钮</string>
+    <string name="auto_hide_answer_toolbar_description">向下阅读时两栏一起隐藏，回滚或接近文末时一起显示。</string>
     <string name="pin_answer_date">置顶回答日期</string>
     <string name="pin_answer_date_description">将回答的发布日期和编辑日期移动到内容最前面显示。</string>
     <string name="next_answer_button">显示跳转下一个回答按钮</string>
@@ -551,8 +551,8 @@
     <string name="search_feed_style_description">选择圆角卡片或分割线列表，立即应用于共用信息流。</string>
     <string name="search_feed_thumbnails_description">控制信息流卡片图片显示。</string>
     <string name="search_legacy_webview_description">仅作兼容性回退，不再更新；开启后正文查找定位与高亮、正文内划线喜欢与句子评论交互等 Compose 专属功能不可用，每次开启都需确认。</string>
-    <string name="search_hide_title_description">阅读时自动收起顶部标题。</string>
-    <string name="search_hide_toolbar_description">滚动阅读时自动隐藏底部操作栏。</string>
+    <string name="search_hide_title_description">单独控制标题栏随滚动隐藏。</string>
+    <string name="search_hide_toolbar_description">滚动回答时同步隐藏标题栏和底部按钮。</string>
     <string name="search_pin_date_description">调整回答日期在正文中的位置。</string>
     <string name="search_answer_switch_description">设置回答之间的上下或左右切换。</string>
     <string name="search_volume_page_turn_description">在支持翻页的可滚动页面使用物理按键翻页。</string>
