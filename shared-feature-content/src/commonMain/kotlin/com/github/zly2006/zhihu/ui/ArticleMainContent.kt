@@ -298,24 +298,26 @@ internal fun ArticleMainContent(
                     ) {
                         when {
                             !hasBody -> {
-                                val preview = viewModel.previewHtml
-                                val excerpt = article.excerpt
-                                when {
-                                    !legacyWebViewActive && !preview.isNullOrBlank() -> {
-                                        RenderMarkdown(
-                                            html = preview,
-                                            modifier = Modifier.testTag("article_preview").articleMarkdownSelectionWorkaround(),
-                                            scrollState = scrollState,
-                                            enableScroll = false,
-                                        )
-                                    }
+                                if (article.type != ArticleType.Answer || !awaitingDetail) {
+                                    val preview = viewModel.previewHtml
+                                    val excerpt = article.excerpt
+                                    when {
+                                        !legacyWebViewActive && !preview.isNullOrBlank() -> {
+                                            RenderMarkdown(
+                                                html = preview,
+                                                modifier = Modifier.testTag("article_preview").articleMarkdownSelectionWorkaround(),
+                                                scrollState = scrollState,
+                                                enableScroll = false,
+                                            )
+                                        }
 
-                                    !excerpt.isNullOrBlank() && !viewModel.hasLoaded -> {
-                                        Text(
-                                            text = parseEmphasizedHtmlText(excerpt, MaterialTheme.colorScheme.primary),
-                                            style = skin.body2,
-                                            modifier = Modifier.fillMaxWidth().testTag("article_preview"),
-                                        )
+                                        !excerpt.isNullOrBlank() && !viewModel.hasLoaded -> {
+                                            Text(
+                                                text = parseEmphasizedHtmlText(excerpt, MaterialTheme.colorScheme.primary),
+                                                style = skin.body2,
+                                                modifier = Modifier.fillMaxWidth().testTag("article_preview"),
+                                            )
+                                        }
                                     }
                                 }
                                 ArticleMainLoadState(viewModel, environment, skin, hasBody, awaitingDetail)
