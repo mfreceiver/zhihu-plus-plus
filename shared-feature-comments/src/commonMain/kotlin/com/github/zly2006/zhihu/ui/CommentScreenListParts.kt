@@ -20,16 +20,13 @@ package com.github.zly2006.zhihu.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,23 +39,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.zly2006.zhihu.data.CommentSortOrder
 import com.github.zly2006.zhihu.i18n.CommentsStrings
 import com.github.zly2006.zhihu.navigation.SegmentCommentHolder
 import com.github.zly2006.zhihu.runtime.platform.rememberUserMessageSink
 import com.github.zly2006.zhihu.theme.AppSkinTokens
+import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
 import com.github.zly2006.zhihu.ui.components.AppAlertDialog
-import com.github.zly2006.zhihu.ui.components.AppButton
 import com.github.zly2006.zhihu.ui.components.AppDimens
 import com.github.zly2006.zhihu.ui.components.AppIcon
 import com.github.zly2006.zhihu.ui.components.AppIconButton
@@ -225,8 +222,6 @@ internal fun CommentScreenRow(
     sentenceQuotes: Map<String, String>,
     viewModel: BaseCommentViewModel,
     paginationEnvironment: PaginationEnvironment,
-    actionChipColor: Color,
-    actionChipIconColor: Color,
     onDeleteComment: (CommentItem) -> Unit,
     onQuickReply: ((parent: CommentItem, row: CommentItem) -> Unit)?,
     onChildCommentClick: ((parent: CommentItem, row: CommentItem) -> Unit)?,
@@ -235,7 +230,7 @@ internal fun CommentScreenRow(
     val userMessages = rememberUserMessageSink()
 
     @Composable
-    fun SwipeableComment(row: CommentItem) {
+    fun SwipeableComment(row: CommentItem, isPreview: Boolean = false) {
         val data = row.item
         // 刷新会换成同 ID 的新数据，本地状态随数据对象重建，不沿用旧的点赞结果。
         var liked by remember(data) { mutableStateOf(data.liked) }
@@ -246,6 +241,7 @@ internal fun CommentScreenRow(
         ) {
             CommentItem(
                 comment = row,
+                isPreview = isPreview,
                 readOnly = readOnly,
                 voicePlayer = voicePreviewPlayer,
                 localVoice = data.voiceInfo?.voiceId?.let(submittedVoices::get),
@@ -274,50 +270,45 @@ internal fun CommentScreenRow(
         }
     }
 
-    FeedItemSurface(modifier = modifier) {
+    val skin = LocalAppSkinTokens.current
+    FeedItemSurface(
+        modifier = modifier,
+        containerTint = if (isThreadHeader) skin.primary.copy(alpha = 0.06f) else Color.Transparent,
+    ) {
         SwipeableComment(commentItem)
 
         if (showChildPreview && onChildCommentClick != null && commentItem.item.childCommentCount > 0) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 40.dp, top = 8.dp),
-            ) {
-                if (commentItem.item.childComments.isNotEmpty()) {
-                    commentItem.item.childComments.forEach { childComment ->
+            val children = commentItem.item.childComments
+            if (children.isNotEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .drawBehind {
+                            val inset = (AppDimens.AvatarSizeMedium / 2).toPx()
+                            val x = if (layoutDirection == LayoutDirection.Ltr) inset else size.width - inset
+                            drawLine(skin.outline.copy(alpha = 0.35f), Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
+                        }.padding(start = AppDimens.Space28),
+                    verticalArrangement = Arrangement.spacedBy(AppDimens.Space4),
+                ) {
+                    children.forEach { childComment ->
                         key(childComment.id) {
-                            SwipeableComment(viewModel.createCommentItem(childComment, commentItem.clickTarget?.article ?: viewModel.article))
+                            SwipeableComment(
+                                row = viewModel.createCommentItem(childComment, commentItem.clickTarget?.article ?: viewModel.article),
+                                isPreview = true,
+                            )
                         }
                     }
                 }
-                val repliesLabel = CommentsStrings.viewChildCommentCount(commentItem.item.childCommentCount)
-                AppButton(
-                    onClick = { onChildCommentClick(commentItem, commentItem) },
-                    modifier = Modifier
-                        .heightIn(min = AppDimens.TouchTarget)
-                        .testTag("comment_child_button_${commentItem.item.id}")
-                        .semantics { contentDescription = repliesLabel },
-                    shape = RoundedCornerShape(50),
-                    containerColor = actionChipColor,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    contentPadding = PaddingValues(horizontal = AppDimens.Space12, vertical = AppDimens.Space4),
-                ) {
-                    AppIcon(
-                        Icons.AutoMirrored.Outlined.Comment,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = actionChipIconColor,
-                    )
-                    Text(
-                        repliesLabel,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(vertical = 1.dp, horizontal = 4.dp),
-                    )
-                }
             }
+            AppTextButton(
+                text = CommentsStrings.viewChildCommentCount(commentItem.item.childCommentCount),
+                onClick = { onChildCommentClick(commentItem, commentItem) },
+                modifier = Modifier
+                    .padding(start = AppDimens.Space28)
+                    .heightIn(min = AppDimens.TouchTarget)
+                    .testTag("comment_child_button_${commentItem.item.id}"),
+                contentColor = skin.primary,
+            )
         }
     }
 }

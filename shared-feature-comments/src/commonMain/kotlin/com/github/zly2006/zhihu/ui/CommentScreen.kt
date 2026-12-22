@@ -91,7 +91,6 @@ import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
 import com.github.zly2006.zhihu.ui.components.AppDimens
 import com.github.zly2006.zhihu.ui.components.CommentThreadState
 import com.github.zly2006.zhihu.ui.components.PageTurnFab
-import com.github.zly2006.zhihu.ui.components.appPageActionColor
 import com.github.zly2006.zhihu.ui.components.prefersCommentComposerSheet
 import com.github.zly2006.zhihu.ui.components.rememberPageTurnTarget
 import com.github.zly2006.zhihu.ui.components.settingSkinIsMiuix
@@ -328,8 +327,6 @@ internal fun CommentScreen(
     }
     val commentBackgroundColor = MaterialTheme.colorScheme.surfaceContainerLow
     val commentInputBarColor = LocalAppSkinTokens.current.surfaceContainer
-    val actionChipColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val actionChipIconColor = appPageActionColor()
 
     commentPendingDeletion?.let { target ->
         CommentScreenDeleteDialog(
@@ -721,8 +718,6 @@ internal fun CommentScreen(
                         submittedVoices = listVoice.submittedVoices,
                         sentenceQuotes = sentenceQuotes,
                         rootContent = rootContent,
-                        actionChipColor = actionChipColor,
-                        actionChipIconColor = actionChipIconColor,
                         onDeleteComment = { item ->
                             commentPendingDeletion = item
                             deleteCommentError = null

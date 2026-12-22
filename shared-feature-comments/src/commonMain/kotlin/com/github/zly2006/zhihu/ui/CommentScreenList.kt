@@ -43,7 +43,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.github.zly2006.zhihu.data.DataHolder
@@ -95,8 +94,6 @@ internal fun CommentScreenList(
     submittedVoices: Map<String, RecordedVoiceComment>,
     sentenceQuotes: Map<String, String>,
     rootContent: NavDestination,
-    actionChipColor: Color,
-    actionChipIconColor: Color,
     onDeleteComment: (CommentItem) -> Unit,
     /** 根评论列表里进入子评论；子评论列表中仅在可回复时提供动作。 */
     onCommentClick: ((CommentItem, CommentItem) -> Unit)?,
@@ -169,8 +166,6 @@ internal fun CommentScreenList(
                                         sentenceQuotes = sentenceQuotes,
                                         viewModel = viewModel,
                                         paginationEnvironment = paginationEnvironment,
-                                        actionChipColor = actionChipColor,
-                                        actionChipIconColor = actionChipIconColor,
                                         onDeleteComment = onDeleteComment,
                                         onQuickReply = onQuickReply,
                                         onChildCommentClick = null,
@@ -196,8 +191,6 @@ internal fun CommentScreenList(
                                 sentenceQuotes = sentenceQuotes,
                                 viewModel = viewModel,
                                 paginationEnvironment = paginationEnvironment,
-                                actionChipColor = actionChipColor,
-                                actionChipIconColor = actionChipIconColor,
                                 onDeleteComment = onDeleteComment,
                                 onQuickReply = onQuickReply,
                                 onChildCommentClick = onCommentClick,

@@ -31,7 +31,7 @@
     </plurals>
     <string name="close_panel">关闭%1$s</string>
     <plurals name="view_child_comment_count">
-        <item quantity="other">查看 %1$d 条子评论</item>
+        <item quantity="other">查看 %1$d 条回复</item>
     </plurals>
     <string name="sentence_comments">句子评论</string>
     <string name="stop_recording_first">请先停止录音</string>

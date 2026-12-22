@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -91,6 +92,7 @@ import kotlin.time.Instant
 internal fun CommentItem(
     comment: CommentItem,
     readOnly: Boolean,
+    isPreview: Boolean,
     voicePlayer: VoiceCommentPlayer,
     modifier: Modifier = Modifier,
     localVoice: RecordedVoiceComment? = null,
@@ -146,6 +148,7 @@ internal fun CommentItem(
     CommentRowLayout(
         tag = "comment_${commentData.id}",
         avatarUrl = commentData.author.avatarUrl,
+        avatarSize = if (isPreview) AppDimens.AvatarSizeSmall else AppDimens.AvatarSizeMedium,
         onAvatarClick = { navigator.onNavigate(authorPerson) },
         time = commentData.createdTime,
         region = commentData.commentTag.firstOrNull { it.type == "ip_info" }?.text,
@@ -237,11 +240,11 @@ internal fun CommentRowLayout(
     time: Long?,
     region: String?,
     modifier: Modifier = Modifier,
+    avatarSize: Dp = AppDimens.AvatarSizeMedium,
     actions: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val skin = LocalAppSkinTokens.current
-    val avatarSize = AppDimens.AvatarSizeMedium
     val gap = AppDimens.Space8
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth()) {

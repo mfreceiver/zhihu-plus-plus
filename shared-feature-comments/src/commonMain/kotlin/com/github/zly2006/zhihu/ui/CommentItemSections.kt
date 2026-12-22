@@ -112,6 +112,7 @@ internal fun CommentItemHeader(
 ) {
     val commentData = comment.item
     FlowRow(
+        modifier = Modifier.padding(bottom = AppDimens.Space4),
         horizontalArrangement = Arrangement.spacedBy(AppDimens.Space4),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
@@ -136,8 +137,11 @@ internal fun CommentItemHeader(
         if (replyToAuthor != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.Space4), verticalAlignment = Alignment.CenterVertically) {
                 Text(CommentsStrings.reply, style = LocalAppSkinTokens.current.body2, color = LocalAppSkinTokens.current.onSurfaceVariantSummary)
-                CommentAuthorName(
+                Text(
                     text = replyToAuthor.name,
+                    style = LocalAppSkinTokens.current.body2,
+                    color = LocalAppSkinTokens.current.primary,
+                    fontWeight = FontWeight.Medium,
                     modifier = Modifier
                         .testTag("comment_reply_to_author_${commentData.id}")
                         .contentClickable(onClickLabel = CommentsStrings.openProfile) {
@@ -152,13 +156,13 @@ internal fun CommentItemHeader(
         Surface(
             color = LocalAppSkinTokens.current.surfaceContainerHigh,
             shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.fillMaxWidth().padding(vertical = AppDimens.Space8),
+            modifier = Modifier.fillMaxWidth().padding(bottom = AppDimens.Space6),
         ) {
             Text(
                 text = "“$quotedSentence”",
                 style = LocalAppSkinTokens.current.footnote1,
                 color = LocalAppSkinTokens.current.onSurfaceVariantSummary,
-                modifier = Modifier.padding(AppDimens.Space12).testTag("comment_sentence_quote_${commentData.id}"),
+                modifier = Modifier.padding(horizontal = AppDimens.Space10, vertical = AppDimens.Space6).testTag("comment_sentence_quote_${commentData.id}"),
             )
         }
     }
