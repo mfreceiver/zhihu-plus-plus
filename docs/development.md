@@ -13,7 +13,7 @@
   仓库实际使用 Gradle 9.9.4 与 AGP 9.5.3，超出该表，已由 Android Lite Debug 构建验证；与官方兼容表不一致时仍需实际构建验证，不视为官方已保证，也不隐式降级。
 - Maven 依赖版本只固定在版本目录，构建脚本引用别名，不写版本字面量；最终解析用目标变体的 `dependencyInsight` 核对，不互换 JetBrains 与 AndroidX 版本号。
   应用版本、独立脚本不是依赖，版本留在各自所有者；settings 的工具链解析插件在目录装载前解析，版本写在 `settings.gradle.kts`。
-  具体工具版本和 CI 参数以[构建工作流](../.github/workflows/other-branches-test.yml)为准。
+  具体工具版本以版本目录及构建配置为准。
 
 ## 本地入口
 
@@ -90,7 +90,7 @@ Cookie 持久化和账号状态共用 `shared-core` 的 `AccountSessionLock`。�
 
 ### F-Droid
 
-- 商店信息放在 `fastlane/metadata/android/<语言>/`，`en-US` 必须存在，缺图的语言回落到 `en-US`。每次发版按新的 `app.versionCode` 补 `changelogs/<versionCode>.txt`（每种语言 500 字以内）。
+- 商店信息放在 `fastlane/metadata/android/<语言>/`，`en-US` 必须存在，缺图的语言回落到 `en-US`。每次发版按新的 `app.versionCode` 补 `changelogs/<versionCode>.txt`（每种语言 500 字以内）。中英文记录同一版的用户可见变化，Release 正文以这些记录为事实来源，突出升级操作和使用影响；校验值放在包信息中。内容缺失或仅为占位文字时先核实，不发布空正文。
 - F-Droid 用 `gradle.properties` 的 `app.versionName` / `app.versionCode` 与纯数字标签检查更新，改版本号的方式不要偏离这两行。
 - Release APK 不写入签名块里的依赖清单（`dependenciesInfo`），否则第三方源无法复核。
 - 轻量检查更新：`shared-updater` 仅调用 GitHub `releases/latest` 比对版本并跳转发布页，不下载、不安装，也不声明 `REQUEST_INSTALL_PACKAGES`。新版本通过重新安装同一密钥签名的 APK 更新，签名变更会导致无法覆盖安装。
@@ -125,7 +125,7 @@ Cookie 持久化和账号状态共用 `shared-core` 的 `AccountSessionLock`。�
 
 ### 执行与门禁
 
-- 触发规则、平台版本及任务以 [PR 工作流](../.github/workflows/pr.yml)为准：仅改动工作流列为文档的路径时跳过构建，其余改动一律运行 `ktlintCheck` 与 `:app:assembleLiteDebug`。聚合门禁保留 `android-instrument-tests` / `Mock Instrumented Tests` 名称以兼容分支保护，汇总所选检查，不运行应用设备测试。
+- 现有仓库未配置 GitHub Actions 工作流；恢复工作流时按以下职责设置：仅改动工作流列为文档的路径时跳过构建，其余改动一律运行 `ktlintCheck` 与 `:app:assembleLiteDebug`。聚合门禁保留 `android-instrument-tests` / `Mock Instrumented Tests` 名称以兼容分支保护，汇总所选检查，不运行应用设备测试。
 - 门禁只接受选定任务成功、未选任务跳过；系统故障与产品失败分别报告，不用忽略失败或重试掩盖。
 - PR 只检查格式与 Debug 构建，不覆盖仅在 Release 打包或优化时出现的问题，未纳入回归的行为需定向验收。
 
@@ -142,7 +142,7 @@ Windows 可用 `gradlew.bat`。模块统一应用 `zhihu.formatting`，根任务
 
 ### 手动构建与打包
 
-Actions → **Build Check** → **Run workflow** 构建 Android Lite Debug APK，上传 Actions 制品，不执行回归、启动应用或部署服务。完整命令见[工作流](../.github/workflows/other-branches-test.yml)。
+在仓库根目录运行 `./gradlew :app:assembleLiteDebug` 构建 Android Lite Debug APK；该命令不执行设备回归、启动应用或部署服务。
 
 文件存在、归档检查或构建成功不能证明启动、通知、录音、导出或账号写入可用；运行中任务标为“构建中”，不得预报成功。
 
