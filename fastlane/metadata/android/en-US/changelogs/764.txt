@@ -1,0 +1,3 @@
+- Reduce the risk of a crash when the networking library initializes at startup.
+- Update the launch animation with an arctic fox and a blue question mark, and adapt splash icon settings to the Android version.
+- Show only a loading skeleton while an answer opens so the preview text no longer flashes on screen.
