@@ -83,24 +83,51 @@ data class FeedDisplayItem(
             FeedContentKind.Advertisement
         } else {
             when (val target = feed?.target) {
-                is Feed.AnswerTarget -> FeedContentKind.Answer
-                is Feed.ArticleTarget -> FeedContentKind.Article
-                is Feed.PinTarget -> FeedContentKind.Pin
-                is Feed.VideoTarget -> FeedContentKind.Video
-                is Feed.QuestionTarget -> FeedContentKind.Question
-                else -> when (val dest = destination) {
-                    is Article -> when (dest.type) {
-                        ArticleType.Answer -> FeedContentKind.Answer
-                        ArticleType.Article -> FeedContentKind.Article
+                is Feed.AnswerTarget -> {
+                    FeedContentKind.Answer
+                }
+
+                is Feed.ArticleTarget -> {
+                    FeedContentKind.Article
+                }
+
+                is Feed.PinTarget -> {
+                    FeedContentKind.Pin
+                }
+
+                is Feed.VideoTarget -> {
+                    FeedContentKind.Video
+                }
+
+                is Feed.QuestionTarget -> {
+                    FeedContentKind.Question
+                }
+
+                else -> {
+                    when (val dest = destination) {
+                        is Article -> {
+                            when (dest.type) {
+                                ArticleType.Answer -> FeedContentKind.Answer
+                                ArticleType.Article -> FeedContentKind.Article
+                            }
+                        }
+
+                        is Pin -> {
+                            FeedContentKind.Pin
+                        }
+
+                        is Question -> {
+                            FeedContentKind.Question
+                        }
+
+                        is Video -> {
+                            FeedContentKind.Video
+                        }
+
+                        else -> {
+                            null
+                        }
                     }
-
-                    is Pin -> FeedContentKind.Pin
-
-                    is Question -> FeedContentKind.Question
-
-                    is Video -> FeedContentKind.Video
-
-                    else -> null
                 }
             }
         }
@@ -109,15 +136,32 @@ data class FeedDisplayItem(
     val metricCounts: FeedMetricCounts?
         get() {
             val counts = when (val target = feed?.target) {
-                is Feed.AnswerTarget -> FeedMetricCounts(target.voteupCount, target.commentCount)
-                is Feed.ArticleTarget -> FeedMetricCounts(target.voteupCount, target.commentCount)
-                is Feed.PinTarget -> FeedMetricCounts(target.likeCount, target.commentCount)
-                is Feed.VideoTarget -> FeedMetricCounts(target.voteCount, target.commentCount)
-                is Feed.QuestionTarget -> FeedMetricCounts(target.followerCount, target.answerCount, FeedMetricKind.Question)
-                else -> if (voteCount != null || commentCount != null) {
-                    FeedMetricCounts(voteCount ?: -1, commentCount ?: -1)
-                } else {
-                    null
+                is Feed.AnswerTarget -> {
+                    FeedMetricCounts(target.voteupCount, target.commentCount)
+                }
+
+                is Feed.ArticleTarget -> {
+                    FeedMetricCounts(target.voteupCount, target.commentCount)
+                }
+
+                is Feed.PinTarget -> {
+                    FeedMetricCounts(target.likeCount, target.commentCount)
+                }
+
+                is Feed.VideoTarget -> {
+                    FeedMetricCounts(target.voteCount, target.commentCount)
+                }
+
+                is Feed.QuestionTarget -> {
+                    FeedMetricCounts(target.followerCount, target.answerCount, FeedMetricKind.Question)
+                }
+
+                else -> {
+                    if (voteCount != null || commentCount != null) {
+                        FeedMetricCounts(voteCount ?: -1, commentCount ?: -1)
+                    } else {
+                        null
+                    }
                 }
             }
             return counts?.takeIf { it.primaryCount >= 0 || it.secondaryCount >= 0 }

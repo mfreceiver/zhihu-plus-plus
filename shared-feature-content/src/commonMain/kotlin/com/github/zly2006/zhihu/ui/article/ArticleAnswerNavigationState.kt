@@ -141,7 +141,11 @@ internal class ArticleAnswerNavigationState(
             var attemptIssued = false
             try {
                 switched = switchTo(
-                    direction, axis, answerNavigator, inHistory.article, inHistory,
+                    direction,
+                    axis,
+                    answerNavigator,
+                    inHistory.article,
+                    inHistory,
                     onAttempt = { attemptIssued = true },
                 )
             } finally {
@@ -169,7 +173,11 @@ internal class ArticleAnswerNavigationState(
                         beforeCommit = { answerNavigator.pushAnswer(currentContent(answerNavigator)) },
                         trySwitch = { cached ->
                             switchTo(
-                                direction, axis, answerNavigator, cached.article, cached,
+                                direction,
+                                axis,
+                                answerNavigator,
+                                cached.article,
+                                cached,
                                 onAttempt = { attemptIssued = true },
                             )
                         },
@@ -180,7 +188,11 @@ internal class ArticleAnswerNavigationState(
                         beforeCommit = { answerNavigator.pushAnswer(currentContent(answerNavigator)) },
                         trySwitch = { target ->
                             switchTo(
-                                direction, axis, answerNavigator, target.article, target.cached,
+                                direction,
+                                axis,
+                                answerNavigator,
+                                target.article,
+                                target.cached,
                                 onAttempt = { attemptIssued = true },
                             )
                         },

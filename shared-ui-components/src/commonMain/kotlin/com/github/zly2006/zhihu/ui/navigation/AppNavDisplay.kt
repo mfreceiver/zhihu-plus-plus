@@ -210,13 +210,14 @@ fun AppNavDisplay(
                     if (entry == null) base else entryTransition(entry, base)
 
                 private fun resolveTopMatchingEntry(): AppNavEntry? =
-                    navHost.entries.asReversed()
+                    navHost.entries
+                        .asReversed()
                         .asSequence()
                         .map { it as AppNavEntry }
                         .firstOrNull(matchesEntry)
 
                 private fun resolveEntry(scope: NavTransitionScope): AppNavEntry? {
-                    /** 尺寸变化或退场重建 scope 后，同一层仍须读取原条目的实时深度。 */
+                    // 尺寸变化或退场重建 scope 后，同一层仍须读取原条目的实时深度。
                     scopedEntries[scope]?.let { return it }
                     scopedEntries.entries
                         .singleOrNull { it.key.relativeDepth == scope.relativeDepth }
@@ -228,7 +229,8 @@ fun AppNavDisplay(
                     if (scope.relativeDepth < 0f) return resolveTopMatchingEntry()
                     /** 首次组合 DisposableEffect 尚未注册时，按未登记条目回退匹配，避免首帧错向。 */
                     val registeredIds = scopedEntries.values.mapTo(HashSet()) { it.id }
-                    return entries.asReversed()
+                    return entries
+                        .asReversed()
                         .asSequence()
                         .map { it as AppNavEntry }
                         .firstOrNull { it.id !in registeredIds && matchesEntry(it) }

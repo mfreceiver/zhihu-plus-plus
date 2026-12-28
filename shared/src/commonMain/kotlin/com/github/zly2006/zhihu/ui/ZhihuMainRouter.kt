@@ -312,22 +312,27 @@ internal class ZhihuMainRouter(
                 answerSwitchState.flushPendingReplaced(detailHost)
                 openListDetail(destination)
             }
+
             current.hasMainReadingListContext && destination.isDetailPaneDestination() -> {
                 answerSwitchState.flushPendingReplaced(navHost)
                 navigationCoordinator.navigate(destination, targetHost = navHost)
             }
+
             destination is Question && current.hasMainReadingListContext -> {
                 answerSwitchState.flushPendingReplaced(detailHost)
                 openListDetail(destination)
             }
+
             destination is Video && current.hasMainReadingListContext -> {
                 answerSwitchState.flushPendingReplaced(navHost)
                 navigationCoordinator.navigate(destination, targetHost = navHost)
             }
+
             destination is Video || destination.opensInDetailPane() -> {
                 answerSwitchState.flushPendingReplaced(detailHost)
                 openListDetail(destination)
             }
+
             else -> {
                 answerSwitchState.flushPendingReplaced(navHost)
                 navigationCoordinator.navigate(destination, targetHost = navHost)

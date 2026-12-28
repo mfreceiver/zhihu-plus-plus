@@ -101,14 +101,15 @@ class GithubReleaseCheckTest {
                 userAgent = request.headers[HttpHeaders.UserAgent]
                 accept = request.headers[HttpHeaders.Accept]
                 respond(
-                    content = """
+                    content =
+                        """
                         {
                           "tag_name": "0.32.1-lite.11",
                           "html_url": "https://github.com/mfreceiver/zhihu-plus-plus/releases/tag/0.32.1-lite.11",
                           "body": "notes",
                           "draft": false
                         }
-                    """.trimIndent(),
+                        """.trimIndent(),
                     status = HttpStatusCode.OK,
                     headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                 )
