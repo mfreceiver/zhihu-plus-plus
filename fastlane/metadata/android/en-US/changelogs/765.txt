@@ -1,0 +1,3 @@
+- Add a Debug logs page (Settings → Account and login maintenance → Network request diagnostics) that captures redacted HTTP failures and WARN/ERROR logs, with verbose mode, copy, and clear actions.
+- Automatically retry loading when reopening a comment or segment-comment panel that failed with an empty list.
+- Fix a predictive back gesture progress stall on Honor devices running Android 15 or later.
