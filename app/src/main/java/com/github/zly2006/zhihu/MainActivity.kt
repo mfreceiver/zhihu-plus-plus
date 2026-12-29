@@ -228,6 +228,19 @@ class MainActivity : ComponentActivity() {
         installSplashScreen().setOnExitAnimationListener { it.remove() }
         enableEdgeToEdgeCompat()
         super.onCreate(savedInstanceState)
+        // 荣耀 MagicOS 9（Android 15+）预测性返回进度死锁 workaround：
+        // 首次 attach 后重设一次 window.attributes，清掉 PRIVATE_FLAG_APP_PROGRESS_GENERATION_ALLOWED，
+        // 迫使系统回退走 Binder 逐帧回调 onBackProgressed。仅限定 Android 15+ 且荣耀设备。
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
+            (Build.MANUFACTURER.equals("HONOR", ignoreCase = true) || Build.BRAND.equals("HONOR", ignoreCase = true))
+        ) {
+            window.decorView.post {
+                if (!isDestroyed && !isFinishing) {
+                    window.attributes = window.attributes
+                }
+            }
+        }
         unsupportedLinkUrl.value = savedInstanceState?.getString(UNSUPPORTED_LINK_URL_KEY)
         clearShareImageCache(this)
         continuousUsageReminderManager = ContinuousUsageReminderManager(this)

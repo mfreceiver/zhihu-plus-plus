@@ -386,7 +386,9 @@ internal fun CommentScreen(
         if (viewModel.article.commentThreadKey() != resolvedContent.commentThreadKey()) {
             error("Internal Error: Detected content mismatch")
         }
-        if (viewModel.errorMessage == null && !viewModel.hasLoaded && viewModel.allData.isEmpty()) {
+        if (viewModel.errorMessage != null && viewModel.allData.isEmpty()) {
+            viewModel.refresh(paginationEnvironment)
+        } else if (viewModel.errorMessage == null && !viewModel.hasLoaded && viewModel.allData.isEmpty()) {
             viewModel.loadMore(paginationEnvironment)
         }
     }
