@@ -17,19 +17,91 @@
 
 package com.github.zly2006.zhihu.data
 
+import com.github.zly2006.zhihu.util.AppLogLevel
+import com.github.zly2006.zhihu.util.DebugLog
 import io.ktor.client.HttpClientConfig
+import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.plugins.observer.ResponseObserver
 import io.ktor.client.request.HttpRequest
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.URLProtocol
 import io.ktor.http.contentType
 import io.ktor.util.AttributeKey
 import kotlinx.coroutines.CancellationException
 import kotlin.time.Clock
+import kotlin.time.TimeSource
 import kotlin.uuid.Uuid
+
+private val safeAppVersionRegex = Regex("""^[0-9][0-9.]{0,15}$""")
+private val safeZse93Regex = Regex("""^[0-9][0-9_.]{0,15}$""")
+
+/** 仅输出安全版本号与凭据存在标志位，绝不记录 Cookie、Token 或签名原值。 */
+private fun formatHttpDiagnosticHeaderFlags(headers: Headers): String {
+    val cookieNames = headers
+        .getAll(HttpHeaders.Cookie)
+        .orEmpty()
+        .asSequence()
+        .flatMap { it.split(';').asSequence() }
+        .mapNotNull { part ->
+            val name = part.substringBefore('=').trim()
+            val value = part.substringAfter('=', "").trim()
+            name.takeIf { it.isNotEmpty() && value.isNotEmpty() }
+        }.toSet()
+    val appVersion = headers["x-app-version"]?.takeIf { safeAppVersionRegex.matches(it) }
+    val zse93 = headers["x-zse-93"]?.takeIf { safeZse93Regex.matches(it) }
+    return buildList {
+        appVersion?.let { add("ver=$it") }
+        zse93?.let { add("zse93=$it") }
+        add("zse96=${if (!headers["x-zse-96"].isNullOrBlank()) 1 else 0}")
+        add("auth=${if (!headers[HttpHeaders.Authorization].isNullOrBlank()) 1 else 0}")
+        add("d_c0=${if ("d_c0" in cookieNames) 1 else 0}")
+        add("zse_ck=${if ("__zse_ck" in cookieNames) 1 else 0}")
+        add("z_c0=${if ("z_c0" in cookieNames) 1 else 0}")
+    }.joinToString(" ")
+}
+
+private val DebugHttpLogger = createClientPlugin("ZhihuDebugHttpLogger", {}) {
+    on(Send) { request ->
+        val started = TimeSource.Monotonic.markNow()
+        val isZhihu = (request.url.protocol == URLProtocol.HTTP || request.url.protocol == URLProtocol.HTTPS) &&
+            isZhihuRequestHost(request.url.host)
+        try {
+            val call = proceed(request)
+            val status = call.response.status.value
+            if (isZhihu && status < 400 && DebugLog.verboseEnabled.value) {
+                val elapsedMs = started.elapsedNow().inWholeMilliseconds
+                val flags = formatHttpDiagnosticHeaderFlags(call.request.headers)
+                DebugLog.record(
+                    level = AppLogLevel.Info,
+                    tag = "HTTP",
+                    message = "${call.request.method.value} ${call.request.url} -> $status (${elapsedMs}ms) $flags",
+                )
+            }
+            call
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            if (isZhihu) {
+                val elapsedMs = started.elapsedNow().inWholeMilliseconds
+                val reason = error.message
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { ": $it" }
+                    .orEmpty()
+                DebugLog.record(
+                    level = AppLogLevel.Warn,
+                    tag = "HTTP",
+                    message = "${request.method.value} ${request.url} -> FAILED (${elapsedMs}ms) ${error::class.simpleName}$reason",
+                    force = true,
+                )
+            }
+            throw error
+        }
+    }
+}
 
 private data class RequestSession(
     val loggedIn: Boolean?,
@@ -54,6 +126,7 @@ internal fun HttpClientConfig<*>.installHttpFailureObserver(
     onFailure: suspend (HttpFailureRecord, HttpRequest) -> Unit,
 ) {
     install(RequestSessionSnapshot) { this.loggedIn = loggedIn }
+    install(DebugHttpLogger)
     install(ResponseObserver) {
         filter { call ->
             val response = call.response
@@ -94,6 +167,17 @@ internal fun HttpClientConfig<*>.installHttpFailureObserver(
                     null
                 }
                 val failure = classifyHttpFailure(record, response.headers[HttpHeaders.Location], body)
+                if (failure.status >= 400 || failure.kind != HttpFailureKind.FORBIDDEN) {
+                    val flags = formatHttpDiagnosticHeaderFlags(request.headers)
+                    val codePart = failure.errorCode?.let { " code=$it" }.orEmpty()
+                    val detail = failure.forbiddenDisplayMessage()?.let { " msg=$it" }.orEmpty()
+                    DebugLog.record(
+                        level = if (failure.status >= 500) AppLogLevel.Error else AppLogLevel.Warn,
+                        tag = "HTTP",
+                        message = "${request.method.value} ${request.url} -> ${failure.status} kind=${failure.kind.name}$codePart $flags$detail",
+                        force = true,
+                    )
+                }
                 if (failure.status == 401 && failure.kind == HttpFailureKind.SESSION_EXPIRED && request.attributes.contains(RecoverableTicketRequest)) return@onResponse
                 if (failure.status == 403 || failure.kind != HttpFailureKind.FORBIDDEN) onFailure(failure, request)
             } catch (error: CancellationException) {

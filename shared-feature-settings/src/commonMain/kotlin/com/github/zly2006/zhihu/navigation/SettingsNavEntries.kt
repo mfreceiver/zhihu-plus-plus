@@ -29,6 +29,7 @@ import com.github.zly2006.zhihu.ui.subscreens.AppearanceSettingsScreen
 import com.github.zly2006.zhihu.ui.subscreens.BlockedFeedHistoryScreen
 import com.github.zly2006.zhihu.ui.subscreens.COLLECTION_DIRECT_BROWSE_PREFERENCE_KEY
 import com.github.zly2006.zhihu.ui.subscreens.ContentFilterSettingsScreen
+import com.github.zly2006.zhihu.ui.subscreens.DebugLogScreen
 import com.github.zly2006.zhihu.ui.subscreens.FEED_SETTINGS_KEYS
 import com.github.zly2006.zhihu.ui.subscreens.FeedSettingsScreen
 import com.github.zly2006.zhihu.ui.subscreens.IdentityManagementScreen
@@ -130,5 +131,8 @@ fun AppNavEntryBuilder.accountSettings(
     }
     entry<Account.AccountTools>(swipeDismiss = swipeBack) {
         AccountToolsScreen()
+    }
+    entry<Account.DebugLogs>(swipeDismiss = swipeBack) {
+        DebugLogScreen()
     }
 }

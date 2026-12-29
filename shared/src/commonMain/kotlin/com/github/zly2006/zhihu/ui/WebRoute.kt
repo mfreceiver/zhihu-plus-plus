@@ -92,6 +92,7 @@ private val fixedPages = mapOf(
     "settings/identities" to Account.IdentityManagement,
     "settings/licenses" to Account.OpenSourceLicenses,
     "settings/account-tools" to Account.AccountTools,
+    "settings/debug-logs" to Account.DebugLogs,
     "write/question" to WriteQuestion,
     "write/article" to WriteArticle,
     "write/pin" to WritePin(),

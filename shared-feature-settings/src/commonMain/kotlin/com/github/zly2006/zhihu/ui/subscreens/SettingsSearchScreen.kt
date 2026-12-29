@@ -427,6 +427,16 @@ private fun buildSettingsSearchEntries(sharedMainNavigationBarAvailable: Boolean
     )
     add(
         SettingsSearchEntry(
+            id = "developer.debugLogs",
+            title = SettingsStrings.debugLogs,
+            section = SettingsSearchSection.AccountSecurity,
+            description = SettingsStrings.searchDebugLogsDescription,
+            destination = Account.DebugLogs,
+            keywords = searchAliases(SettingsSearchStrings::debugLogs),
+        ),
+    )
+    add(
+        SettingsSearchEntry(
             id = "about.webdav",
             title = SettingsStrings.webdavSync,
             section = SettingsSearchSection.About,

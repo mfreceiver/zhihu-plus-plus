@@ -172,6 +172,10 @@ data object Account : TopLevelDestination {
     /** 账号与登录维护入口。 */
     @Serializable
     data object AccountTools : NavDestination
+
+    /** 运行与网络诊断调试日志。 */
+    @Serializable
+    data object DebugLogs : NavDestination
 }
 
 @Serializable

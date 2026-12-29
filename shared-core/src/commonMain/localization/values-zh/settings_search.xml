@@ -549,5 +549,15 @@
         <item>邀请你回答问题</item>
         <item>回答邀请</item>
     </string-array>
+    <string-array name="debug_logs">
+        <item>调试日志</item>
+        <item>日志</item>
+        <item>复制日志</item>
+        <item>网络日志</item>
+        <item>报错</item>
+        <item>403</item>
+        <item>风控</item>
+        <item>debug log</item>
+    </string-array>
     <string name="system_notifications_summary">管理通知类别与本机权限；进入通知设置可查看当前设备的可用状态和后台投递限制。</string>
 </resources>

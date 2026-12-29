@@ -99,6 +99,8 @@ import com.github.zly2006.zhihu.ui.navigation.rememberAppNavHost
 import com.github.zly2006.zhihu.ui.rememberZhihuMainTabsState
 import com.github.zly2006.zhihu.ui.subscreens.PREF_VOLUME_KEY_PAGE_TURN
 import com.github.zly2006.zhihu.util.ContinuousUsageReminderManager
+import com.github.zly2006.zhihu.util.DEBUG_LOG_VERBOSE_PREFERENCE_KEY
+import com.github.zly2006.zhihu.util.DebugLog
 import com.github.zly2006.zhihu.util.EmojiManager
 import com.github.zly2006.zhihu.util.PowerSaveModeCompat
 import com.github.zly2006.zhihu.util.clipboardManager
@@ -125,6 +127,7 @@ open class ZhihuApplication :
         super.onCreate()
         val settings = androidSettingsStore(this)
         applySavedAppLanguage(settings)
+        DebugLog.setVerboseEnabled(settings.getBoolean(DEBUG_LOG_VERBOSE_PREFERENCE_KEY, false))
         val processName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             Application.getProcessName()
         } else {

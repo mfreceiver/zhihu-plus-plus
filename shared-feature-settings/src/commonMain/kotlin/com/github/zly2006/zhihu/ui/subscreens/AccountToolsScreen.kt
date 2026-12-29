@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Cookie
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.PersonOff
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.VerifiedUser
@@ -49,6 +50,7 @@ import androidx.compose.ui.platform.testTag
 import com.github.zly2006.zhihu.account.ZhihuAccountClient
 import com.github.zly2006.zhihu.account.parseCookieAssignments
 import com.github.zly2006.zhihu.i18n.SettingsStrings
+import com.github.zly2006.zhihu.navigation.Account
 import com.github.zly2006.zhihu.navigation.LocalNavigator
 import com.github.zly2006.zhihu.runtime.account.rememberZhihuAccountStore
 import com.github.zly2006.zhihu.ui.components.AppAlertDialog
@@ -257,6 +259,16 @@ fun AccountToolsScreen() {
                 },
                 modifier = Modifier.testTag("network_diagnostics_open"),
                 onClick = { showDiagnostics = true },
+            )
+            SettingItem(
+                title = { Text(SettingsStrings.debugLogs) },
+                description = { Text(SettingsStrings.debugLogsDescription) },
+                icon = { AppIcon(Icons.Default.Description, null) },
+                endAction = {
+                    AppIcon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                },
+                modifier = Modifier.testTag("debug_logs_open"),
+                onClick = { navigator.onNavigate(Account.DebugLogs) },
             )
         }
     }

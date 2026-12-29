@@ -541,5 +541,14 @@
         <item>invited you to answer a question</item>
         <item>answer invitations</item>
     </string-array>
+    <string-array name="debug_logs">
+        <item>debug logs</item>
+        <item>debug log</item>
+        <item>logs</item>
+        <item>copy logs</item>
+        <item>network log</item>
+        <item>403</item>
+        <item>error</item>
+    </string-array>
     <string name="system_notifications_summary">Manage notification categories and device permissions. Open notification settings to check availability and background delivery limits on this device.</string>
 </resources>

@@ -33,10 +33,11 @@ object AppLog {
         } catch (_: Exception) {
             // 输出端不可用时不递归记录自身失败，也不要求业务调用方再次兜底。
         }
+        DebugLog.record(level, tag, message, throwable)
     }
 }
 
-internal enum class AppLogLevel(
+enum class AppLogLevel(
     val label: String,
 ) {
     Debug("DEBUG"),
