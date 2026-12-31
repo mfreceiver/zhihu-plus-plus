@@ -1,0 +1,1 @@
+- Images shared from answer or article excerpts now show the author’s profile headline below their name. Long headlines wrap automatically. If the headline is blank, the original author label remains.
