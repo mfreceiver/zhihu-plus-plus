@@ -191,11 +191,13 @@ fun buildArticleExportHtml(
     exportData: ArticleExportData,
     extraSectionsHtml: String = "",
     pageWidth: ArticleExportImageWidth = ArticleExportImageWidth.Standard,
+    forImage: Boolean = false,
 ): String = renderArticleExportHtml(
     template = loadAssetText(ARTICLE_EXPORT_TEMPLATE_ASSET),
     exportData = exportData,
     extraSectionsHtml = extraSectionsHtml,
     pageWidth = pageWidth,
+    forImage = forImage,
 )
 
 fun buildArticleExportHtml(
@@ -204,6 +206,7 @@ fun buildArticleExportHtml(
     includeAppAttribution: Boolean,
     extraSectionsHtml: String = "",
     pageWidth: ArticleExportImageWidth = ArticleExportImageWidth.Standard,
+    forImage: Boolean = false,
 ): String = buildArticleExportHtml(
     loadAssetText = loadAssetText,
     exportData = buildArticleExportData(
@@ -212,6 +215,7 @@ fun buildArticleExportHtml(
     ),
     extraSectionsHtml = extraSectionsHtml,
     pageWidth = pageWidth,
+    forImage = forImage,
 )
 
 suspend fun buildOfflineArticleExportHtml(
@@ -257,6 +261,7 @@ fun renderArticleExportHtml(
     exportData: ArticleExportData,
     extraSectionsHtml: String = "",
     pageWidth: ArticleExportImageWidth = ArticleExportImageWidth.Standard,
+    forImage: Boolean = false,
 ): String {
     val bodyHtml = prepareArticleExportContentHtml(exportData.content)
     val extraHtml = prepareArticleExportContentHtml(extraSectionsHtml)
@@ -283,6 +288,7 @@ fun renderArticleExportHtml(
 
     val placeholders = mapOf(
         "{{languageTag}}" to AppLocale.languageTag,
+        "{{pageClass}}" to if (forImage) "image-export" else "",
         "{{pageWidth}}" to pageWidth.pageWidthCss.toString(),
         "{{horizontalPadding}}" to ARTICLE_EXPORT_BODY_HORIZONTAL_PADDING_CSS.toString(),
         "{{title}}" to escapeArticleExportHtml(exportData.title),

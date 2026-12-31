@@ -40,6 +40,7 @@ kotlin {
             implementation(libs.ksoup)
         }
         androidMain.dependencies {
+            implementation(project(":shared-ui-components"))
             implementation(libs.jb.compose.ui)
             implementation(libs.androidx.core.ktx)
         }

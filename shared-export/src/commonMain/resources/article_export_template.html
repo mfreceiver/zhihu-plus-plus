@@ -252,9 +252,46 @@
                 page-break-inside: avoid;
             }
         }
+        .image-export {
+            background: #faf9f5;
+            padding-block: 0;
+        }
+        .image-export .page {
+            background: transparent;
+            padding: 5% 4%;
+            border-radius: 0;
+            box-shadow: none;
+            overflow-wrap: anywhere;
+        }
+        .image-export .title {
+            color: #172e36;
+            font-size: clamp(26px, 4.6vw, 38px);
+            line-height: 1.45;
+        }
+        .image-export .author-card {
+            border-bottom: 0;
+            padding-bottom: 0;
+        }
+        .image-export .stats {
+            margin: 16px 0 24px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #217672;
+        }
+        .image-export .stat-chip {
+            background: transparent;
+            padding: 0;
+            min-height: 24px;
+            color: #217672;
+        }
+        .image-export .stat-chip-value { color: inherit; }
+        .image-export .content {
+            color: #202e3b;
+            font-size: 21px;
+            line-height: 1.75;
+        }
     </style>
 </head>
-<body>
+<body class="{{pageClass}}">
     <main class="page">
         <h1 class="title">{{title}}</h1>
         <section class="author-card">

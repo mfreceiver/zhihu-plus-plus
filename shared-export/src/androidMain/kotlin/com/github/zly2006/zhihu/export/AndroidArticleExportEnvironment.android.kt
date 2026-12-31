@@ -29,7 +29,10 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -37,9 +40,11 @@ import com.github.zly2006.zhihu.account.ZhihuAccountClient
 import com.github.zly2006.zhihu.account.ZhihuLoginRequiredException
 import com.github.zly2006.zhihu.data.DataHolder
 import com.github.zly2006.zhihu.i18n.DomainStrings
+import com.github.zly2006.zhihu.i18n.WidgetsStrings
 import com.github.zly2006.zhihu.runtime.account.rememberZhihuAccountStore
 import com.github.zly2006.zhihu.runtime.platform.androidUserMessageSink
 import com.github.zly2006.zhihu.runtime.platform.saveBitmapToGallery
+import com.github.zly2006.zhihu.ui.components.ImageExportPreview
 import com.github.zly2006.zhihu.util.AppLog
 import com.github.zly2006.zhihu.util.ArticleExportImageWidth
 import com.github.zly2006.zhihu.util.HttpStatusException
@@ -51,6 +56,7 @@ import com.github.zly2006.zhihu.viewmodel.ArticleExportPermission
 import com.github.zly2006.zhihu.viewmodel.ArticleExportResult
 import com.github.zly2006.zhihu.viewmodel.ensureExportAccountActive
 import com.github.zly2006.zhihu.viewmodel.zhihuFetchFailureMessage
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -60,13 +66,29 @@ import java.io.File
 actual fun rememberArticleExportEnvironment(): ArticleExportContentEnvironment {
     val context = LocalContext.current
     val owner = rememberZhihuAccountStore().client
-    return remember(owner, context) { AndroidArticleExportEnvironment(context, owner) }
+    val environment = remember(owner, context) { AndroidArticleExportEnvironment(context, owner) }
+    environment.preview?.let { preview ->
+        ImageExportPreview(
+            bitmap = preview.bitmap,
+            action = WidgetsStrings.saveImage,
+            onDismiss = { preview.save.complete(false) },
+            onConfirm = { preview.save.complete(true) },
+        )
+    }
+    return environment
+}
+
+private class PendingImageExport(val bitmap: Bitmap) {
+    val save = CompletableDeferred<Boolean>()
 }
 
 private class AndroidArticleExportEnvironment(
     private val context: Context,
     override val accountClient: ZhihuAccountClient,
 ) : ArticleExportContentEnvironment {
+    var preview by mutableStateOf<PendingImageExport?>(null)
+        private set
+
     private val userMessageSink by lazy { androidUserMessageSink(context) }
 
     override suspend fun handleFetchFailure(tag: String?, error: Exception) {
@@ -158,12 +180,32 @@ private class AndroidArticleExportEnvironment(
                     includeAppAttribution = includeAppAttribution,
                     extraSectionsHtml = extraSectionsHtml,
                     pageWidth = width,
+                    forImage = true,
                 ),
                 viewportWidthCss = width.viewportWidthCss,
                 timeoutMs = if (includeComments) 18_000L else 15_000L,
             )
             val captured = renderer.captureExportBitmap(prepared)
             bitmap = captured
+            val webView = prepared.webView
+            prepared = null
+            withContext(NonCancellable) {
+                runCatching { renderer.destroyExportWebView(webView) }.onFailure {
+                    AppLog.e("ArticleExport", "Export renderer cleanup failed", it)
+                    cleanupWarning = true
+                }
+            }
+            val confirmed = withContext(Dispatchers.Main) {
+                ensureExportAccountActive()
+                val pending = PendingImageExport(captured)
+                preview = pending
+                try {
+                    pending.save.await()
+                } finally {
+                    preview = null
+                }
+            }
+            if (!confirmed) return ArticleExportResult.Cancelled
             withContext(Dispatchers.Default) {
                 ensureExportAccountActive()
                 saveBitmapToGallery(context, buildArticleExportFileName(content, "jpg"), captured)
@@ -172,7 +214,7 @@ private class AndroidArticleExportEnvironment(
             primaryError = error
             throw error
         } finally {
-            withContext(NonCancellable) {
+            withContext(NonCancellable + Dispatchers.Main) {
                 val recycleError = runCatching { bitmap?.recycle() }.exceptionOrNull()
                 val destroyError = runCatching { prepared?.let { renderer.destroyExportWebView(it.webView) } }.exceptionOrNull()
                 val primary = primaryError ?: recycleError ?: destroyError
