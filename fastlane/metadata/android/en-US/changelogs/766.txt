@@ -1,0 +1,4 @@
+- Select text across paragraphs in an answer or article and tap Share image. Preview the full title, author avatar and name, source link and QR code.
+- Use Create image from clipboard in Export to share copied text. Check the attribution before sharing as it uses the current page’s author and link.
+- Preview redesigned full-page images before saving, with or without comments.
+- A clearer message explains why new highlights must stay within one source paragraph.
