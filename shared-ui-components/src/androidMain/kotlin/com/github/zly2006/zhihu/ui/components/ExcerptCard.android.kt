@@ -78,9 +78,12 @@ internal fun renderExcerpt(text: String, source: ExcerptSource?, avatar: Bitmap?
     val title = source?.title?.takeIf(String::isNotBlank)?.let { cardText(it, 848, 48f, 0xff16222c.toInt(), Typeface.DEFAULT_BOLD, 16f) }
     val author = source?.authorName.orEmpty().ifBlank { WidgetsStrings.anonymousAuthor }
     val name = cardText(author, 758, 32f, ink, medium, 10f)
-    val role = cardText(if (answer) WidgetsStrings.answerContributor else WidgetsStrings.articleContributor, 758, 24f, muted)
+    val bio = source?.authorBio.orEmpty().trim().ifBlank {
+        if (answer) WidgetsStrings.answerContributor else WidgetsStrings.articleContributor
+    }
+    val subtitle = cardText(bio, 758, 24f, muted, spacing = 6f)
     val authorTop = 160 + (title?.height?.plus(36) ?: 0)
-    val authorHeight = name.height + 4 + role.height
+    val authorHeight = name.height + 4 + subtitle.height
     val divider = authorTop + maxOf(68, authorHeight) + 40
     val bodyTop = if (source == null) 160 else divider + 46
     val paragraphs = mutableListOf<Pair<Int, StaticLayout>>()
@@ -123,7 +126,7 @@ internal fun renderExcerpt(text: String, source: ExcerptSource?, avatar: Bitmap?
             drawAuthorAvatar(avatar, author, authorTop)
             val nameTop = authorTop + (68 - authorHeight).coerceAtLeast(0) / 2
             place(name, 206, nameTop)
-            place(role, 206, nameTop + name.height + 4)
+            place(subtitle, 206, nameTop + name.height + 4)
             paint.color = rule
             drawLine(116f, divider.toFloat(), 964f, divider.toFloat(), paint)
 

@@ -243,6 +243,7 @@ data class ExcerptSource(
     val type: ArticleType,
     val title: String,
     val authorName: String,
+    val authorBio: String,
     val avatarUrl: String,
     val url: String,
 )

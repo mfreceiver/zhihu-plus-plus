@@ -662,6 +662,7 @@ internal fun ArticleViewModel.excerptSource(article: Article) = ExcerptSource(
     type = article.type,
     title = title,
     authorName = authorName,
+    authorBio = authorBio,
     avatarUrl = authorAvatarSrc,
     url = articleWebUrl(article, questionId),
 )
