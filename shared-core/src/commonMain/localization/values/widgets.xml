@@ -189,4 +189,13 @@
     <string name="editor_edit_link">Edit</string>
     <string name="editor_save_link">Save</string>
     <string name="editor_remove_link">Remove</string>
+    <string name="excerpt_too_long">Selection too long. Share shorter excerpts.</string>
+    <string name="clipboard_text_unavailable">Could not read clipboard text. Copy some text first.</string>
+    <string name="answer_contributor">Zhihu contributor</string>
+    <string name="article_contributor">Zhihu author</string>
+    <string name="anonymous_author">Anonymous</string>
+    <string name="scan_full_answer">Scan to read the full answer</string>
+    <string name="scan_full_article">Scan to read the full article</string>
+    <string name="creating_excerpt">Creating image…</string>
+    <string name="scroll_to_source">Scroll for QR code and link</string>
 </resources>

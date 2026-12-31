@@ -50,6 +50,8 @@ import com.github.zly2006.zhihu.runtime.environment.rememberPageEnvironment
 import com.github.zly2006.zhihu.ui.comments.CommentPanel
 import com.github.zly2006.zhihu.ui.comments.CommentPanelTarget
 import com.github.zly2006.zhihu.ui.components.AppDialog
+import com.github.zly2006.zhihu.ui.components.ExcerptImagePreview
+import com.github.zly2006.zhihu.ui.components.ExcerptSource
 import com.github.zly2006.zhihu.ui.components.LocalOnRequestContentRefresh
 import com.github.zly2006.zhihu.ui.components.LocalOnSegmentHighlightClick
 import com.github.zly2006.zhihu.ui.components.LocalSegmentActionSheetHost
@@ -94,6 +96,7 @@ fun RenderMarkdown(
     footer: (@Composable () -> Unit)? = null,
     searchState: MarkdownSearchState? = null,
     sourceHtml: String? = html,
+    excerptSource: ExcerptSource? = null,
     segmentCommentSnapshot: SegmentCommentEvents.Snapshot? = null,
     onContentReadyChange: ((Boolean) -> Unit)? = null,
 ) {
@@ -101,6 +104,7 @@ fun RenderMarkdown(
     RenderMarkdownDocument(
         document = document,
         sourceMarkdown = null,
+        excerptSource = excerptSource,
         sourceHtml = sourceHtml,
         segmentCommentSnapshot = segmentCommentSnapshot,
         onContentReadyChange = onContentReadyChange,
@@ -129,6 +133,7 @@ fun RenderMarkdownText(
     RenderMarkdownDocument(
         document = document,
         sourceMarkdown = markdown,
+        excerptSource = null,
         sourceHtml = null,
         segmentCommentSnapshot = null,
         onContentReadyChange = null,
@@ -147,6 +152,7 @@ fun RenderMarkdownText(
 private fun RenderMarkdownDocument(
     document: Document,
     sourceMarkdown: String?,
+    excerptSource: ExcerptSource?,
     sourceHtml: String?,
     segmentCommentSnapshot: SegmentCommentEvents.Snapshot?,
     onContentReadyChange: ((Boolean) -> Unit)?,
@@ -213,6 +219,8 @@ private fun RenderMarkdownDocument(
     var pendingCommentTarget by remember(creationScope) { mutableStateOf<SegmentCommentHolder?>(null) }
     val creationEnvironment = rememberPageEnvironment(allowGuestAccess = false)
     var segmentError by remember(creationScope) { mutableStateOf<(() -> String)?>(null) }
+    var excerpt by remember(creationScope) { mutableStateOf<String?>(null) }
+    excerpt?.let { ExcerptImagePreview(it, excerptSource) { excerpt = null } }
     var processingSegment by remember(creationScope) { mutableStateOf(false) }
 
     suspend fun ensureSegmentRequestIsCurrent() {
@@ -420,6 +428,8 @@ private fun RenderMarkdownDocument(
                         segmentCommentColor = segmentCommentColor,
                         segmentCommentPainter = segmentCommentPainter,
                         openImageGallery = openImageGallery,
+                        onShareExcerpt = { excerpt = it },
+                        onMultipleParagraphs = { segmentError = { ReaderStrings.segmentSelectionMultipleParagraphs } },
                         onCreateSegment = onCreateSegment,
                         containingSegmentProvider = containingSegmentProvider,
                         onCancelSegmentLike = onCancelSegmentLike,

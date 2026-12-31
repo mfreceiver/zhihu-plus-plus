@@ -29,6 +29,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.GetApp
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PictureAsPdf
@@ -54,7 +55,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.zly2006.zhihu.i18n.ContentStrings
+import com.github.zly2006.zhihu.runtime.account.rememberZhihuAccountStore
 import com.github.zly2006.zhihu.runtime.platform.rememberSettingsStore
+import com.github.zly2006.zhihu.ui.platform.rememberClipboardTextReader
 import com.github.zly2006.zhihu.util.ARTICLE_EXPORT_IMAGE_WIDTH_KEY
 import com.github.zly2006.zhihu.util.ArticleExportImageWidth
 import kotlinx.coroutines.CoroutineStart
@@ -64,6 +67,7 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExportDialogComponent(
+    excerptSource: ExcerptSource,
     showDialog: Boolean,
     onDismiss: () -> Unit,
     onExportPdf: suspend (includeAppAttribution: Boolean, onComplete: (Boolean) -> Unit) -> Unit,
@@ -84,6 +88,8 @@ fun ExportDialogComponent(
     if (showDialog) {
         val coroutineScope = rememberCoroutineScope()
         val settings = rememberSettingsStore()
+        val readClipboardText = rememberClipboardTextReader()
+        var excerpt by remember(rememberZhihuAccountStore().client) { mutableStateOf<String?>(null) }
         val commentCount = rememberSliderState(value = 3f, steps = 9, trackRange = 0f..10f)
         var isExporting by remember { mutableStateOf(false) }
         var includeAppAttribution by remember { mutableStateOf(false) }
@@ -137,6 +143,12 @@ fun ExportDialogComponent(
                         icon = Icons.Filled.Image,
                         enabled = !isExporting,
                         onClick = { export { onExportImage(includeAppAttribution, imageWidth, ::complete) } },
+                    )
+                    ExportOption(
+                        title = ContentStrings.pasteExcerptImage,
+                        icon = Icons.Filled.ContentPaste,
+                        enabled = !isExporting,
+                        onClick = { excerpt = readClipboardText() },
                     )
                     ExportOption(
                         title = ContentStrings.copyMarkdown,
@@ -224,6 +236,7 @@ fun ExportDialogComponent(
                 }
             },
         )
+        excerpt?.let { ExcerptImagePreview(it, excerptSource) { excerpt = null } }
     }
 }
 

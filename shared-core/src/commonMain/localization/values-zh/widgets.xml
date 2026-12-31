@@ -185,4 +185,13 @@
     <string name="editor_edit_link">编辑</string>
     <string name="editor_save_link">保存</string>
     <string name="editor_remove_link">移除</string>
+    <string name="excerpt_too_long">选区过长，请分段分享</string>
+    <string name="clipboard_text_unavailable">未能读取剪贴板文字，请先复制文字</string>
+    <string name="answer_contributor">知乎回答者</string>
+    <string name="article_contributor">知乎作者</string>
+    <string name="anonymous_author">匿名用户</string>
+    <string name="scan_full_answer">扫码查看完整回答</string>
+    <string name="scan_full_article">扫码查看完整文章</string>
+    <string name="creating_excerpt">正在生成分享图…</string>
+    <string name="scroll_to_source">滑动查看二维码和链接</string>
 </resources>

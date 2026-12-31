@@ -733,6 +733,7 @@ fun ArticleScreen(
         )
     }
     ExportDialogComponent(
+        excerptSource = viewModel.excerptSource(article),
         showDialog = panel == ArticlePanel.Export,
         onDismiss = { if (panel == ArticlePanel.Export) panel = null },
         onExportPdf = { includeAppAttribution, onComplete ->

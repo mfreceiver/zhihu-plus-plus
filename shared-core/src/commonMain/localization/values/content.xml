@@ -486,4 +486,5 @@
         <item quantity="one">%2$s person upvoted this article</item>
         <item quantity="other">%2$s people upvoted this article</item>
     </plurals>
+    <string name="paste_excerpt_image">Create image from clipboard</string>
 </resources>

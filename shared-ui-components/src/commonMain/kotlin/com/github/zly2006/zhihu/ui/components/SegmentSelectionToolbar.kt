@@ -17,7 +17,7 @@
 
 package com.github.zly2006.zhihu.ui.components
 
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +27,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -40,6 +39,7 @@ import com.github.zly2006.zhihu.markdown.SEGMENT_SELECTION_BLOCK_ATTRIBUTE
 import com.github.zly2006.zhihu.markdown.SegmentSelectionRange
 import com.github.zly2006.zhihu.markdown.expandPlainTextSegmentSelection
 import com.github.zly2006.zhihu.markdown.validatePlainTextSegmentSelection
+import com.github.zly2006.zhihu.navigation.ArticleType
 import com.github.zly2006.zhihu.util.SegmentHighlightSpan
 import com.hrm.markdown.parser.ast.ContainerNode
 import com.hrm.markdown.parser.ast.Document
@@ -56,6 +56,8 @@ fun SegmentSelectionToolbar(
     actions: MarkdownSelectionActions,
     document: Document,
     sourceHtml: String?,
+    onShareExcerpt: (String) -> Unit,
+    onMultipleParagraphs: () -> Unit,
     onCreateSegment: (SegmentCreationRange?, Boolean) -> Unit,
     containingSegmentOf: ((SegmentCreationRange) -> SegmentHighlightSpan?)? = null,
     onCancelLike: ((SegmentCreationRange?) -> Unit)? = null,
@@ -111,7 +113,12 @@ fun SegmentSelectionToolbar(
 
     fun createAndFinish(openCommentEditor: Boolean) {
         actions.dismiss()
-        onCreateSegment(range, openCommentEditor)
+        val pids = info.ranges.mapNotNull { it.blockAttributes["data-pid"]?.takeIf(String::isNotBlank) }
+        if (range == null && pids.distinct().size > 1) {
+            onMultipleParagraphs()
+        } else {
+            onCreateSegment(range, openCommentEditor)
+        }
     }
 
     /** 向下弹出时，行底以下仍是手柄的触摸区，不属于菜单。 */
@@ -127,6 +134,10 @@ fun SegmentSelectionToolbar(
             actions = buildSegmentSelectionMenuActions(
                 selectedText = info.text,
                 liked = containing?.meta?.isLike == true,
+                onShareExcerpt = {
+                    actions.dismiss()
+                    onShareExcerpt(it)
+                },
                 onCopy = actions::copySelection,
                 onSelectAll = actions::selectAll,
                 onLike = { createAndFinish(openCommentEditor = false) },
@@ -171,6 +182,7 @@ fun resolveSegmentDecorationState(
 fun buildSegmentSelectionMenuActions(
     selectedText: String,
     liked: Boolean,
+    onShareExcerpt: (String) -> Unit,
     onCopy: () -> Unit,
     onSelectAll: () -> Unit,
     onLike: ((String) -> Unit)?,
@@ -186,6 +198,9 @@ fun buildSegmentSelectionMenuActions(
     }
     if (onComment != null) {
         add(SegmentSelectionMenuItem(WidgetsStrings.comment) { onComment(selectedText) })
+    }
+    if (selectedText.isNotBlank()) {
+        add(SegmentSelectionMenuItem(WidgetsStrings.shareImage) { onShareExcerpt(selectedText) })
     }
 }
 
@@ -208,9 +223,8 @@ fun SegmentSelectionMenu(actions: List<SegmentSelectionMenuItem>) {
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shadowElevation = 6.dp,
     ) {
-        Row(
+        FlowRow(
             modifier = Modifier.padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
             for (action in actions) {
                 TextButton(onClick = action.onClick) {
@@ -223,3 +237,15 @@ fun SegmentSelectionMenu(actions: List<SegmentSelectionMenuItem>) {
         }
     }
 }
+
+/** 摘录所属的原文，链接同时用于页脚和二维码。 */
+data class ExcerptSource(
+    val type: ArticleType,
+    val title: String,
+    val authorName: String,
+    val avatarUrl: String,
+    val url: String,
+)
+
+@Composable
+expect fun ExcerptImagePreview(text: String, source: ExcerptSource?, onDismiss: () -> Unit)

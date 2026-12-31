@@ -34,8 +34,10 @@ import io.ktor.client.request.get
 import io.ktor.client.statement.readRawBytes
 import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.OutputStream
 
@@ -159,21 +161,7 @@ suspend fun shareImage(
     try {
         val response = accountClient.httpClient().get(imageUrl)
         val bytes = response.readRawBytes()
-        currentCoroutineContext().ensureActive()
-        if (!accountClient.isCurrent) throw CancellationException(DomainStrings.accountChangedReopen)
-        val shareDir = File(context.externalCacheDir, "share_images").apply { mkdirs() }
-        val file = File(shareDir, "share_${System.currentTimeMillis()}.jpg")
-        file.writeBytes(bytes)
-        val imageUri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
-        val shareIntent = Intent().apply {
-            action = Intent.ACTION_SEND
-            putExtra(Intent.EXTRA_STREAM, imageUri)
-            type = "image/jpeg"
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        currentCoroutineContext().ensureActive()
-        if (!accountClient.isCurrent) throw CancellationException(DomainStrings.accountChangedReopen)
-        context.startActivity(Intent.createChooser(shareIntent, DomainStrings.shareImage))
+        shareJpeg(context, accountClient) { it.write(bytes) }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -186,4 +174,35 @@ suspend fun shareImage(
  */
 fun clearShareImageCache(context: Context) {
     File(context.externalCacheDir, "share_images").deleteRecursively()
+}
+
+/** 将生成或下载的 JPEG 临时交给系统分享面板。 */
+suspend fun shareJpeg(
+    context: Context,
+    accountClient: ZhihuAccountClient,
+    write: (OutputStream) -> Unit,
+) {
+    currentCoroutineContext().ensureActive()
+    if (!accountClient.isCurrent) throw CancellationException(DomainStrings.accountChangedReopen)
+    val file = withContext(Dispatchers.IO) {
+        val shareDir = File(context.externalCacheDir, "share_images").apply { mkdirs() }
+        val target = File.createTempFile("share_", ".jpg", shareDir)
+        try {
+            target.outputStream().use(write)
+            target
+        } catch (error: Throwable) {
+            target.delete()
+            throw error
+        }
+    }
+    val imageUri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
+    val shareIntent = Intent().apply {
+        action = Intent.ACTION_SEND
+        putExtra(Intent.EXTRA_STREAM, imageUri)
+        type = "image/jpeg"
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    currentCoroutineContext().ensureActive()
+    if (!accountClient.isCurrent) throw CancellationException(DomainStrings.accountChangedReopen)
+    context.startActivity(Intent.createChooser(shareIntent, DomainStrings.shareImage))
 }

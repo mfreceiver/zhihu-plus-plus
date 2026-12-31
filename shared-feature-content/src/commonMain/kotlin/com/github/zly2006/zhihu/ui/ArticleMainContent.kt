@@ -92,6 +92,7 @@ import com.github.zly2006.zhihu.ui.components.AppScaffold
 import com.github.zly2006.zhihu.ui.components.AppTextButton
 import com.github.zly2006.zhihu.ui.components.ContentEndMarker
 import com.github.zly2006.zhihu.ui.components.ContentSkeleton
+import com.github.zly2006.zhihu.ui.components.ExcerptSource
 import com.github.zly2006.zhihu.ui.components.LocalOnRequestContentRefresh
 import com.github.zly2006.zhihu.ui.components.LocalSegmentSelectionTarget
 import com.github.zly2006.zhihu.ui.components.PageTurnTarget
@@ -657,6 +658,14 @@ private fun ArticleMainWebView(
     Spacer(modifier = Modifier.height((16 + 36).dp))
 }
 
+internal fun ArticleViewModel.excerptSource(article: Article) = ExcerptSource(
+    type = article.type,
+    title = title,
+    authorName = authorName,
+    avatarUrl = authorAvatarSrc,
+    url = articleWebUrl(article, questionId),
+)
+
 @Composable
 private fun ArticleMainMarkdown(
     article: Article,
@@ -685,6 +694,7 @@ private fun ArticleMainMarkdown(
     ) {
         RenderMarkdown(
             html = viewModel.content,
+            excerptSource = viewModel.excerptSource(article),
             sourceHtml = viewModel.sourceContent,
             segmentCommentSnapshot = viewModel.segmentCommentSnapshot,
             modifier = Modifier

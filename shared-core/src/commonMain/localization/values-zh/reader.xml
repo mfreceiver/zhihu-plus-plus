@@ -134,4 +134,5 @@
     <string name="license_http_error">%1$s（HTTP %2$d）</string>
     <string name="selected_file_unreadable">无法读取所选文件</string>
     <string name="font_file_save_failed">无法保存所选字体文件</string>
+    <string name="segment_selection_multiple_paragraphs">选区跨越了多个原始段落。新建划线请只选一段，跨段摘录可用「分享图片」。</string>
 </resources>

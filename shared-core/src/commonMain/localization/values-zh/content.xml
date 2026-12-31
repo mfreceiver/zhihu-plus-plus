@@ -466,4 +466,5 @@
     <plurals name="article_upvotes">
         <item quantity="other">%2$s 人赞同了该文章</item>
     </plurals>
+    <string name="paste_excerpt_image">粘贴文字生成图片</string>
 </resources>
