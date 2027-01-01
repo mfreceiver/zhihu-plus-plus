@@ -54,12 +54,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.github.zly2006.zhihu.export.ExcerptImagePreview
 import com.github.zly2006.zhihu.i18n.ContentStrings
 import com.github.zly2006.zhihu.runtime.account.rememberZhihuAccountStore
 import com.github.zly2006.zhihu.runtime.platform.rememberSettingsStore
 import com.github.zly2006.zhihu.ui.platform.rememberClipboardTextReader
 import com.github.zly2006.zhihu.util.ARTICLE_EXPORT_IMAGE_WIDTH_KEY
 import com.github.zly2006.zhihu.util.ArticleExportImageWidth
+import com.github.zly2006.zhihu.util.ArticleExportSource
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -67,7 +69,7 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExportDialogComponent(
-    excerptSource: ExcerptSource,
+    excerptSource: ArticleExportSource,
     showDialog: Boolean,
     onDismiss: () -> Unit,
     onExportPdf: suspend (includeAppAttribution: Boolean, onComplete: (Boolean) -> Unit) -> Unit,

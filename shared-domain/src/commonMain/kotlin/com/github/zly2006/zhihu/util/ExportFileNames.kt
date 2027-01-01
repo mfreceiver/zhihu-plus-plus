@@ -63,6 +63,15 @@ fun buildArticleExportFileName(
     return "zhihu++_${safeTitle}_${authorAndType}_${typeKey}_${articleId}_$timestamp.$normalizedExtension"
 }
 
+fun buildExcerptExportFileName(source: ArticleExportSource?, extension: String): String {
+    val timestamp = formatArticleExportFileTimestamp()
+    val normalizedExtension = extension.trimStart('.')
+    if (source == null) return "zhihu++_excerpt_$timestamp.$normalizedExtension"
+    val title = sanitizeArticleExportFileNamePart(source.title).ifBlank { DomainStrings.untitled }
+    val author = sanitizeArticleExportFileNamePart(source.authorName).ifBlank { DomainStrings.anonymousAuthor }
+    return "zhihu++_${title}_${author}_${source.type}_$timestamp.$normalizedExtension"
+}
+
 fun buildCollectionExportZipFileName(
     collectionTitle: String,
     timestampMillis: Long = Clock.System.now().toEpochMilliseconds(),

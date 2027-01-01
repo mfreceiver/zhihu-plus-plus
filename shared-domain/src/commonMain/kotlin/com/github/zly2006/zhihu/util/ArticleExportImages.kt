@@ -29,6 +29,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.readBuffer
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -36,6 +38,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.readByteArray
 import kotlin.io.encoding.Base64
@@ -53,28 +56,106 @@ suspend fun inlineArticleExportImagesForOfflineHtml(
     useOriginalOnImageFetchFailure: Boolean = false,
     replaceFailedImagesWithPlaceholder: Boolean = false,
     maxTotalImageBytes: Long = Long.MAX_VALUE,
+    imageTimeoutMs: Long = ARTICLE_EXPORT_IMAGE_TIMEOUT_MS,
     validateImage: suspend (bytes: ByteArray, mimeType: String) -> Unit = { _, _ -> },
 ): String = HttpClient(httpClient.engine) {
     followRedirects = false
-    install(HttpTimeout) { requestTimeoutMillis = ARTICLE_EXPORT_IMAGE_TIMEOUT_MS }
+    install(HttpTimeout) { requestTimeoutMillis = imageTimeoutMs }
 }.use { imageClient ->
     require(maxTotalImageBytes > 0)
-    val budgetLock = Mutex()
+    require(imageTimeoutMs > 0)
+    if (!includeImages) return@use html
+    val document = Ksoup.parse(html)
+    val nodes = document.select("img")
     var totalImageBytes = 0L
-    inlineArticleExportImagesInHtml(
-        html = html,
-        includeImages = includeImages,
+    val occurrences = mutableMapOf<String, Int>()
+    nodes.forEach { image ->
+        val inlineSource = image.attr("src").takeIf { it.startsWith("data:", ignoreCase = true) }
+        val source = extractImageUrl(image::attr) ?: return@forEach
+        if (inlineSource != null) {
+            if (inlineSource.length.toLong() > maxTotalImageBytes - totalImageBytes) throw ArticleExportBudgetExceeded()
+            totalImageBytes += inlineSource.length
+        }
+        if (source.startsWith("data:", ignoreCase = true)) {
+            if (source != inlineSource) {
+                if (source.length.toLong() > maxTotalImageBytes - totalImageBytes) throw ArticleExportBudgetExceeded()
+                totalImageBytes += source.length
+            }
+            try {
+                val header = source.substringBefore(',')
+                require(header.startsWith("data:image/", ignoreCase = true) && header.endsWith(";base64", ignoreCase = true) && ',' in source)
+                val bytes = Base64.Default.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(source.substringAfter(','))
+                validateImage(bytes, header.substringAfter(':').substringBefore(';').lowercase())
+                image.attr("src", source)
+                image.removeAttr("srcset")
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (error is ArticleExportBudgetExceeded) throw error
+                if (replaceFailedImagesWithPlaceholder) replaceImageWithPlaceholder(image)
+            }
+        } else {
+            safeArticleExportUrl(source, image = true)?.let { url -> occurrences[url] = (occurrences[url] ?: 0) + 1 }
+        }
+    }
+    val budgetLock = Mutex()
+    var reservedBytes = 0L
+    var budgetChanged = CompletableDeferred<Unit>()
+    val maxDataUrlForSingleCap = ((ARTICLE_EXPORT_IMAGE_MAX_BYTES.toLong() + 2) / 3) * 4 + 128L
+    inlineArticleExportImages(
+        imageNodes = nodes,
         useOriginalOnImageFetchFailure = useOriginalOnImageFetchFailure,
         replaceFailedImagesWithPlaceholder = replaceFailedImagesWithPlaceholder,
     ) { imageUrl ->
-        val image = downloadArticleExportImage(imageClient, imageUrl)
-        budgetLock.withLock {
-            totalImageBytes += image.bytes.size
-            if (totalImageBytes > maxTotalImageBytes) throw ArticleExportBudgetExceeded()
+        val count = occurrences.getValue(imageUrl).toLong()
+        var reservation = 0L
+        var maxDownload = 0
+        var budgetLimited = false
+        while (reservation == 0L) {
+            val waitFor = budgetLock.withLock {
+                val remaining = maxTotalImageBytes - totalImageBytes - reservedBytes
+                val fullReservation = if (count > Long.MAX_VALUE / maxDataUrlForSingleCap) Long.MAX_VALUE else count * maxDataUrlForSingleCap
+                if (remaining < fullReservation && reservedBytes > 0) {
+                    budgetChanged
+                } else {
+                    val remainingPerOccurrence = remaining / count
+                    budgetLimited = remainingPerOccurrence < maxDataUrlForSingleCap
+                    maxDownload = if (budgetLimited) {
+                        val payloadAllowance = (remainingPerOccurrence - 128L).coerceAtLeast(0L)
+                        val decodedAllowance = (payloadAllowance / 4L) * 3L
+                        decodedAllowance.coerceAtMost(ARTICLE_EXPORT_IMAGE_MAX_BYTES.toLong()).toInt()
+                    } else {
+                        ARTICLE_EXPORT_IMAGE_MAX_BYTES
+                    }
+                    if (budgetLimited && maxDownload < 1) throw ArticleExportBudgetExceeded()
+                    reservation = minOf(remaining, fullReservation)
+                    reservedBytes += reservation
+                    null
+                }
+            }
+            waitFor?.await()
         }
-        validateImage(image.bytes, image.mimeType)
-        "data:${image.mimeType};base64,${Base64.Default.encode(image.bytes)}"
+        try {
+            val image = downloadArticleExportImage(imageClient, imageUrl, maxDownload, imageTimeoutMs, budgetLimited)
+            repeat(count.toInt()) { validateImage(image.bytes, image.mimeType) }
+            val dataUrl = "data:${image.mimeType};base64,${Base64.Default.encode(image.bytes)}"
+            budgetLock.withLock {
+                val actual = dataUrl.length.toLong() * count
+                if (actual > reservation) throw ArticleExportBudgetExceeded()
+                totalImageBytes += actual
+            }
+            dataUrl
+        } finally {
+            withContext(NonCancellable) {
+                budgetLock.withLock {
+                    reservedBytes -= reservation
+                    budgetChanged.complete(Unit)
+                    budgetChanged = CompletableDeferred()
+                }
+            }
+        }
     }
+    document.outerHtml()
 }
 
 data class ArticleExportImageDownload(
@@ -90,12 +171,15 @@ suspend fun downloadArticleExportImage(
     httpClient: HttpClient,
     imageUrl: String,
     maxBytes: Int = ARTICLE_EXPORT_IMAGE_MAX_BYTES,
+    imageTimeoutMs: Long = ARTICLE_EXPORT_IMAGE_TIMEOUT_MS,
+    budgetLimited: Boolean = false,
 ): ArticleExportImageDownload {
     require(maxBytes in 1..ARTICLE_EXPORT_IMAGE_MAX_BYTES)
+    require(imageTimeoutMs > 0)
     var currentUrl = safeArticleExportUrl(imageUrl, image = true) ?: throw DisplayFailure { DomainStrings.exportImageUrlUnsupported }
     if (currentUrl.startsWith("data:", ignoreCase = true)) throw DisplayFailure { DomainStrings.exportImageInlineDownload }
     // 整条重定向链共用期限，不能每跳重新获得完整下载预算。
-    return withTimeoutOrNull(ARTICLE_EXPORT_IMAGE_TIMEOUT_MS) {
+    return withTimeoutOrNull(imageTimeoutMs) {
         val visitedUrls = mutableSetOf<String>()
         var downloaded: ArticleExportImageDownload? = null
         while (downloaded == null) {
@@ -112,7 +196,10 @@ suspend fun downloadArticleExportImage(
                         throw DisplayFailure { DomainStrings.downloadImageStatus(response.status.value) }
                     }
                     val bytes = response.bodyAsChannel().readBuffer(maxBytes.toLong() + 1).readByteArray()
-                    if (bytes.size > maxBytes) throw DisplayFailure { DomainStrings.exportImageTooLarge }
+                    if (bytes.size > maxBytes) {
+                        if (budgetLimited) throw ArticleExportBudgetExceeded()
+                        throw DisplayFailure { DomainStrings.exportImageTooLarge }
+                    }
                     if (bytes.isEmpty()) {
                         throw DisplayFailure { DomainStrings.emptyImage }
                     }
@@ -263,15 +350,7 @@ suspend fun inlineArticleExportImages(
         val dataUrl = dataUrlsByUrl.getValue(imageUrl)
         images.forEach { image ->
             if (dataUrl == null) {
-                image.replaceWith(
-                    Element("span").addClass("export-image-placeholder").text(
-                        "[${WidgetsStrings.imageLoadFailed}]" + image
-                            .attr("alt")
-                            .takeIf { it.isNotBlank() }
-                            ?.let { " $it" }
-                            .orEmpty(),
-                    ),
-                )
+                replaceImageWithPlaceholder(image)
             } else {
                 image.attr("src", dataUrl)
                 image.removeClass("lazy")
@@ -281,4 +360,16 @@ suspend fun inlineArticleExportImages(
             }
         }
     }
+}
+
+private fun replaceImageWithPlaceholder(image: Element) {
+    image.replaceWith(
+        Element("span").addClass("export-image-placeholder").text(
+            "[${WidgetsStrings.imageLoadFailed}]" + image
+                .attr("alt")
+                .takeIf { it.isNotBlank() }
+                ?.let { " $it" }
+                .orEmpty(),
+        ),
+    )
 }

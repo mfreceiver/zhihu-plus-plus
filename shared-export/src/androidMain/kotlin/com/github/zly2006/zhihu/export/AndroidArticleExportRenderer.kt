@@ -19,9 +19,11 @@ package com.github.zly2006.zhihu.export
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Handler
 import android.os.Looper
+import android.util.Xml
 import android.view.View
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -29,14 +31,23 @@ import android.webkit.WebView
 import com.github.zly2006.zhihu.account.ZhihuAccountClient
 import com.github.zly2006.zhihu.i18n.DomainStrings
 import com.github.zly2006.zhihu.util.AppLog
+import com.github.zly2006.zhihu.util.ArticleExportBudgetExceeded
+import com.github.zly2006.zhihu.util.downloadArticleExportImage
 import com.github.zly2006.zhihu.util.inlineArticleExportImagesForOfflineHtml
+import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeout
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import org.xmlpull.v1.XmlPullParser
+import java.io.ByteArrayInputStream
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.io.encoding.Base64
 import kotlin.math.roundToInt
 
 internal data class AndroidPreparedExportWebView(
@@ -47,6 +58,133 @@ internal data class AndroidPreparedExportWebView(
 
 private const val ARTICLE_EXPORT_DPI = 200f
 
+internal class ExcerptTooLongException : IllegalStateException()
+
+/** 使用不携带账号凭据的临时客户端下载摘录头像，失败时交由调用方使用占位图。 */
+internal suspend fun downloadExcerptAvatarDataUri(accountClient: ZhihuAccountClient, avatarUrl: String): String? = withContext(Dispatchers.Default) {
+    if (avatarUrl.isBlank()) return@withContext null
+    try {
+        HttpClient(accountClient.httpClient().engine) {
+            followRedirects = false
+            install(HttpTimeout) { requestTimeoutMillis = 3_000L }
+        }.use { client ->
+            val image = downloadArticleExportImage(client, avatarUrl, maxBytes = 2 * 1024 * 1024, imageTimeoutMs = 3_000L)
+            require(image.mimeType != "image/svg+xml")
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(image.bytes, 0, image.bytes.size, bounds)
+            require(bounds.outWidth in 1..4096 && bounds.outHeight in 1..4096)
+            var sample = 1
+            while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 192) sample *= 2
+            val decoded = BitmapFactory.decodeByteArray(image.bytes, 0, image.bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+                ?: error("Invalid avatar image")
+            try {
+                "data:${image.mimeType};base64,${Base64.Default.encode(image.bytes)}"
+            } finally {
+                decoded.recycle()
+            }
+        }
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        null
+    }
+}
+
+private fun validateImageBounds(bytes: ByteArray, maxDimension: Int, maxPixels: Long): Long {
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+    val pixels = options.outWidth.toLong() * options.outHeight
+    require(options.outWidth in 1..maxDimension && options.outHeight in 1..maxDimension && pixels <= maxPixels)
+    return pixels
+}
+
+private fun validateSvgBounds(bytes: ByteArray): Long {
+    require(bytes.size <= 256 * 1024) { "Unsupported SVG" }
+    try {
+        val parser = Xml.newPullParser()
+        parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false)
+        parser.setInput(ByteArrayInputStream(bytes), null)
+        val forbidden = setOf(
+            "script",
+            "style",
+            "foreignobject",
+            "image",
+            "use",
+            "filter",
+            "pattern",
+            "mask",
+            "marker",
+            "animate",
+            "animatetransform",
+            "animatemotion",
+            "set",
+        )
+        val forbiddenAttrs = setOf("style", "font-size", "marker-start", "marker-mid", "marker-end", "filter", "mask")
+        val lengthPattern = Regex("^(?:\\d+(?:\\.\\d+)?|\\.\\d+)(px|pt)?$")
+        var elements = 0
+        var pixels = 0L
+        var event = parser.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            require(event != XmlPullParser.DOCDECL) { "Unsupported SVG" }
+            if (event == XmlPullParser.START_TAG) {
+                val name = parser.name.lowercase()
+                require(name !in forbidden && !name.startsWith("fe") && ++elements <= 500) { "Unsupported SVG" }
+                for (i in 0 until parser.attributeCount) {
+                    require(parser.getAttributeName(i).lowercase() !in forbiddenAttrs) { "Unsupported SVG" }
+                }
+                if (elements == 1) {
+                    require(name == "svg") { "Unsupported SVG" }
+
+                    // 按 XML 规范精确匹配无命名空间且大小写一致的属性，拒绝重复声明。
+                    fun exactAttr(attrName: String): String? {
+                        var found: String? = null
+                        for (i in 0 until parser.attributeCount) {
+                            if (parser.getAttributeNamespace(i).isEmpty() && parser.getAttributeName(i) == attrName) {
+                                require(found == null) { "Unsupported SVG" }
+                                found = parser.getAttributeValue(i)
+                            }
+                        }
+                        return found
+                    }
+
+                    val viewBoxRaw = exactAttr("viewBox")
+                    if (viewBoxRaw != null) {
+                        val ws = "[ \\t\\n\\r\\u000C]"
+                        val num = "[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:[eE][+-]?\\d+)?"
+                        val sep = "(?:$ws*,$ws*|$ws+)"
+                        val match = Regex("^$ws*($num)$sep($num)$sep($num)$sep($num)$ws*$").matchEntire(viewBoxRaw)
+                        val nums = match?.groupValues?.drop(1)?.map { it.toDoubleOrNull() }
+                        require(nums != null && nums.all { it != null && it.isFinite() }) { "Unsupported SVG" }
+                        val vbWidth = requireNotNull(nums[2])
+                        val vbHeight = requireNotNull(nums[3])
+                        require(vbWidth > 0.0 && vbWidth <= 4096.0 && vbHeight > 0.0 && vbHeight <= 4096.0) { "Unsupported SVG" }
+                    }
+
+                    // 仅接受绝对像素/磅值且不做 Unicode trim，避免与 Chromium 空白解析分叉。
+                    fun parseLengthPx(raw: String): Double? {
+                        val match = lengthPattern.matchEntire(raw) ?: return null
+                        val unit = match.groupValues[1]
+                        val number = raw.removeSuffix(unit).toDoubleOrNull() ?: return null
+                        val px = if (unit == "pt") number * (4.0 / 3.0) else number
+                        return px.takeIf { it.isFinite() && it > 0.0 }
+                    }
+
+                    val width = exactAttr("width")?.let(::parseLengthPx)
+                    val height = exactAttr("height")?.let(::parseLengthPx)
+                    require(width != null && height != null && width <= 4096.0 && height <= 4096.0) { "Unsupported SVG" }
+                    pixels = kotlin.math.ceil(width).toLong() * kotlin.math.ceil(height).toLong()
+                    require(pixels in 1L..16_000_000L) { "Unsupported SVG" }
+                }
+            }
+            event = parser.nextToken()
+        }
+        require(elements > 0 && pixels > 0L) { "Unsupported SVG" }
+        return pixels
+    } catch (error: Exception) {
+        throw IllegalArgumentException("Unsupported SVG", error)
+    }
+}
+
 internal class AndroidArticleExportRenderer(
     private val context: Context,
     private val accountClient: ZhihuAccountClient,
@@ -56,19 +194,37 @@ internal class AndroidArticleExportRenderer(
         htmlContent: String,
         viewportWidthCss: Int,
         timeoutMs: Long,
+        skipFootnotes: Boolean = false,
+        initialCheckDelayMs: Long = 450L,
+        pollDelayMs: Long = 180L,
+        inlineImages: Boolean = true,
     ): AndroidPreparedExportWebView {
         val mainHandler = Handler(Looper.getMainLooper())
         var pendingWebView: WebView? = null
         var isFinished = false
         try {
-            val offlineHtml = withContext(Dispatchers.Default) {
-                withTimeoutOrNull(timeoutMs) {
-                    inlineArticleExportImagesForOfflineHtml(
-                        html = htmlContent,
-                        httpClient = accountClient.httpClient(),
-                        replaceFailedImagesWithPlaceholder = true,
-                    )
-                } ?: throw IllegalStateException(DomainStrings.renderTimedOut)
+            val offlineHtml = if (!inlineImages) {
+                htmlContent
+            } else {
+                withContext(Dispatchers.Default) {
+                    withTimeoutOrNull(timeoutMs) {
+                        val decodedPixels = AtomicLong()
+                        inlineArticleExportImagesForOfflineHtml(
+                            html = htmlContent,
+                            httpClient = accountClient.httpClient(),
+                            replaceFailedImagesWithPlaceholder = true,
+                            maxTotalImageBytes = 128L * 1024 * 1024,
+                            validateImage = { bytes, mime ->
+                                val pixels = if (mime == "image/svg+xml") {
+                                    validateSvgBounds(bytes)
+                                } else {
+                                    validateImageBounds(bytes, 16384, 64_000_000L)
+                                }
+                                if (decodedPixels.addAndGet(pixels) > 128_000_000L) throw ArticleExportBudgetExceeded()
+                            },
+                        )
+                    } ?: throw IllegalStateException(DomainStrings.renderTimedOut)
+                }
             }
             return withContext(Dispatchers.Main) {
                 suspendCancellableCoroutine { continuation ->
@@ -142,7 +298,7 @@ internal class AndroidArticleExportRenderer(
                                     stablePasses = nextStablePasses,
                                 )
                             }
-                        }, if (attempt == 0) 450L else 180L)
+                        }, if (attempt == 0) initialCheckDelayMs else pollDelayMs)
                     }
 
                     timeoutRunnable = Runnable { fail(IllegalStateException(DomainStrings.renderTimedOut)) }
@@ -158,8 +314,12 @@ internal class AndroidArticleExportRenderer(
                         override fun onPageFinished(view: WebView?, url: String?) {
                             super.onPageFinished(view, url)
                             if (!isFinished) {
-                                injectExportFootnoteScript(webView) {
-                                    if (!isFinished) scheduleReadinessCheck()
+                                if (skipFootnotes) {
+                                    scheduleReadinessCheck()
+                                } else {
+                                    injectExportFootnoteScript(webView) {
+                                        if (!isFinished) scheduleReadinessCheck()
+                                    }
                                 }
                             }
                         }
@@ -243,7 +403,7 @@ internal class AndroidArticleExportRenderer(
         webView.layout(0, 0, widthPx.coerceAtLeast(1), safeHeight)
     }
 
-    suspend fun captureExportBitmap(preparedWebView: AndroidPreparedExportWebView): Bitmap {
+    suspend fun captureExportBitmap(preparedWebView: AndroidPreparedExportWebView, maxHeightPx: Int? = null): Bitmap {
         var pendingBitmap: Bitmap? = null
         try {
             return withContext(Dispatchers.Main) {
@@ -254,6 +414,10 @@ internal class AndroidArticleExportRenderer(
                     .toFloat()
                 val bitmapWidth = (rawWidth * scale).roundToInt().coerceAtLeast(1)
                 val bitmapHeight = (rawHeight * scale).roundToInt().coerceAtLeast(1)
+
+                if (maxHeightPx != null && bitmapHeight > maxHeightPx) throw ExcerptTooLongException()
+                check(bitmapWidth <= 32766 && bitmapHeight <= 32766) { DomainStrings.exportTooLarge }
+                check(bitmapWidth.toLong() * bitmapHeight * 4L <= 128L * 1024 * 1024) { DomainStrings.exportTooLarge }
 
                 Bitmap.createBitmap(bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888).also { bitmap ->
                     pendingBitmap = bitmap

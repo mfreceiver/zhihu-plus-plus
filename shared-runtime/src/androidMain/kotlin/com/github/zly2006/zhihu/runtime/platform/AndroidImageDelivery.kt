@@ -17,10 +17,13 @@
 
 package com.github.zly2006.zhihu.runtime.platform
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -29,36 +32,44 @@ import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import com.github.zly2006.zhihu.account.ZhihuAccountClient
 import com.github.zly2006.zhihu.i18n.DomainStrings
+import com.github.zly2006.zhihu.i18n.WidgetsStrings
+import com.github.zly2006.zhihu.util.AppLog
 import com.github.zly2006.zhihu.util.resolveArticleExportImageMimeType
 import io.ktor.client.request.get
 import io.ktor.client.statement.readRawBytes
 import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.OutputStream
+import java.util.UUID
 
-fun saveBitmapToGallery(
+suspend fun saveBitmapToGallery(
     context: Context,
     displayName: String,
     bitmap: Bitmap,
+    accountClient: ZhihuAccountClient,
+    shouldCommit: () -> Boolean = { true },
 ) {
-    saveImageToMediaStore(
-        context = context,
-        displayName = displayName,
-        mimeType = "image/jpeg",
-        relativePath = Environment.DIRECTORY_PICTURES + "/Zhihu++",
-    ) { outputStream ->
-        if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 80, outputStream)) {
-            throw IllegalStateException(DomainStrings.imageEncodeFailed)
+    val temporary = File.createTempFile("export_", ".jpg", context.cacheDir)
+    try {
+        temporary.outputStream().use {
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it)) throw IllegalStateException(DomainStrings.imageEncodeFailed)
         }
+        saveImageToMediaStore(context, displayName, "image/jpeg", Environment.DIRECTORY_PICTURES + "/Zhihu++", {
+            currentCoroutineContext().ensureActive()
+            if (!accountClient.isCurrent || !shouldCommit()) throw CancellationException(DomainStrings.accountChangedReopen)
+        }) { output -> temporary.inputStream().use { it.copyTo(output) } }
+    } finally {
+        temporary.delete()
     }
 }
 
-private fun saveDownloadedImageToGallery(
+private suspend fun saveDownloadedImageToGallery(
     context: Context,
     imageUrl: String,
     contentTypeHeader: String?,
@@ -79,13 +90,66 @@ private fun saveDownloadedImageToGallery(
     }
 }
 
-private fun saveImageToMediaStore(
+private fun safeImageFileName(name: String): String = name
+    .substringAfterLast('/')
+    .substringAfterLast('\\')
+    .replace("..", "_")
+    .map { if (it.isISOControl() || it in ":*?\"<>|/\\") '_' else it }
+    .joinToString("")
+    .trim { it == '.' || it.isWhitespace() }
+    .ifEmpty { "image.jpg" }
+
+private fun truncateUtf8(text: String, maxBytes: Int): String {
+    var bytes = 0
+    val out = StringBuilder()
+    var i = 0
+    while (i < text.length) {
+        val cp = text.codePointAt(i)
+        val charCount = Character.charCount(cp)
+        val cpBytes = text.substring(i, i + charCount).encodeToByteArray().size
+        if (bytes + cpBytes > maxBytes) break
+        out.appendCodePoint(cp)
+        bytes += cpBytes
+        i += charCount
+    }
+    return out.toString()
+}
+
+private suspend fun saveImageToMediaStore(
     context: Context,
     displayName: String,
     mimeType: String,
     relativePath: String,
+    checkCommit: suspend () -> Unit = {},
     writeImage: (OutputStream) -> Unit,
 ) {
+    checkCommit()
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+        @Suppress("DEPRECATION")
+        val directory = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), relativePath.removePrefix(Environment.DIRECTORY_PICTURES).trimStart('/'))
+        check(directory.isDirectory || directory.mkdirs()) { DomainStrings.mediaCreateFailed }
+        val id = UUID.randomUUID().toString()
+        val temporary = File(directory, ".pending_$id")
+        val safeName = safeImageFileName(displayName)
+        val extension = safeName.substringAfterLast('.', "").take(16).let { if (it.isEmpty()) "" else ".$it" }
+        val maxBaseBytes = (200 - id.length - 1 - extension.encodeToByteArray().size).coerceAtLeast(8)
+        val base = truncateUtf8(safeName.substringBeforeLast('.', safeName), maxBaseBytes).ifEmpty { "image" }
+        val finalFile = File(directory, "${base}_$id$extension")
+        require(finalFile.canonicalFile.parentFile == directory.canonicalFile) { DomainStrings.mediaCreateFailed }
+        try {
+            temporary.outputStream().use(writeImage)
+            checkCommit()
+            check(temporary.renameTo(finalFile)) { DomainStrings.mediaWriteFailed }
+            MediaScannerConnection.scanFile(context, arrayOf(finalFile.absolutePath), arrayOf(mimeType), null)
+        } catch (error: Throwable) {
+            withContext(NonCancellable) {
+                runCatching { if (temporary.exists() && !temporary.delete()) error("Failed to delete temporary image") }
+                    .onFailure { error.addSuppressed(it) }
+            }
+            throw error
+        }
+        return
+    }
     val contentValues = ContentValues().apply {
         put(MediaColumns.DISPLAY_NAME, displayName)
         put(MediaColumns.MIME_TYPE, mimeType)
@@ -105,16 +169,23 @@ private fun saveImageToMediaStore(
         ?: throw IllegalStateException(DomainStrings.mediaCreateFailed)
 
     try {
+        checkCommit()
         resolver.openOutputStream(imageUri)?.use(writeImage)
             ?: throw IllegalStateException(DomainStrings.mediaWriteFailed)
 
+        checkCommit()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             contentValues.clear()
             contentValues.put(MediaColumns.IS_PENDING, 0)
-            resolver.update(imageUri, contentValues, null, null)
+            checkCommit()
+            if (resolver.update(imageUri, contentValues, null, null) != 1) throw IllegalStateException(DomainStrings.mediaWriteFailed)
         }
-    } catch (e: Exception) {
-        resolver.delete(imageUri, null, null)
+    } catch (e: Throwable) {
+        withContext(NonCancellable) {
+            runCatching { resolver.delete(imageUri, null, null) }
+                .onSuccess { if (it != 1) AppLog.w("ImageDelivery", "MediaStore cleanup left an image record: $imageUri") }
+                .onFailure { e.addSuppressed(it) }
+        }
         throw e
     }
 }
@@ -130,7 +201,7 @@ suspend fun saveImageToGallery(
         val bytes = response.readRawBytes()
         currentCoroutineContext().ensureActive()
         if (!accountClient.isCurrent) throw CancellationException(DomainStrings.accountChangedReopen)
-        val fileName = imageUrl.toUri().lastPathSegment ?: "downloaded_image.jpg"
+        val fileName = safeImageFileName(imageUrl.toUri().lastPathSegment ?: "image.jpg")
         currentCoroutineContext().ensureActive()
         if (!accountClient.isCurrent) throw CancellationException(DomainStrings.accountChangedReopen)
         saveDownloadedImageToGallery(
@@ -180,29 +251,42 @@ fun clearShareImageCache(context: Context) {
 suspend fun shareJpeg(
     context: Context,
     accountClient: ZhihuAccountClient,
+    filePrefix: String = "share_",
+    shouldCommit: () -> Boolean = { true },
     write: (OutputStream) -> Unit,
 ) {
     currentCoroutineContext().ensureActive()
     if (!accountClient.isCurrent) throw CancellationException(DomainStrings.accountChangedReopen)
-    val file = withContext(Dispatchers.IO) {
-        val shareDir = File(context.externalCacheDir, "share_images").apply { mkdirs() }
-        val target = File.createTempFile("share_", ".jpg", shareDir)
+    var target: File? = null
+    var launched = false
+    try {
+        withContext(Dispatchers.IO) {
+            val shareDir = File(context.externalCacheDir, "share_images").apply { mkdirs() }
+            val safePrefix = filePrefix.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(32).padEnd(3, '_')
+            target = File.createTempFile(safePrefix, ".jpg", shareDir)
+            requireNotNull(target).outputStream().use(write)
+        }
+        val imageUri = FileProvider.getUriForFile(context, "${context.packageName}.provider", requireNotNull(target))
+        val shareIntent = Intent().apply {
+            action = Intent.ACTION_SEND
+            putExtra(Intent.EXTRA_STREAM, imageUri)
+            type = "image/jpeg"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        currentCoroutineContext().ensureActive()
+        if (!accountClient.isCurrent || !shouldCommit()) throw CancellationException(DomainStrings.accountChangedReopen)
+        val chooser = Intent.createChooser(shareIntent, DomainStrings.shareImage)
+        if (context !is Activity) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try {
-            target.outputStream().use(write)
-            target
-        } catch (error: Throwable) {
-            target.delete()
-            throw error
+            context.startActivity(chooser)
+            launched = true
+        } catch (error: ActivityNotFoundException) {
+            throw IllegalStateException(WidgetsStrings.systemShareFailed, error)
+        }
+    } finally {
+        if (!launched && target != null) {
+            runCatching { if (!target!!.delete() && target!!.exists()) AppLog.w("ImageDelivery", "Failed to delete temporary share image") }
+                .onFailure { AppLog.w("ImageDelivery", "Failed to clean up temporary share image", it) }
         }
     }
-    val imageUri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
-    val shareIntent = Intent().apply {
-        action = Intent.ACTION_SEND
-        putExtra(Intent.EXTRA_STREAM, imageUri)
-        type = "image/jpeg"
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-    currentCoroutineContext().ensureActive()
-    if (!accountClient.isCurrent) throw CancellationException(DomainStrings.accountChangedReopen)
-    context.startActivity(Intent.createChooser(shareIntent, DomainStrings.shareImage))
 }

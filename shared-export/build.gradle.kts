@@ -40,7 +40,11 @@ kotlin {
             implementation(libs.ksoup)
         }
         androidMain.dependencies {
-            implementation(project(":shared-ui-components"))
+            implementation(libs.zxing.core)
+            implementation(project(":shared-design-system"))
+            implementation(libs.jb.compose.foundation)
+            implementation(libs.material3)
+            implementation(libs.jb.compose.components.resources)
             implementation(libs.jb.compose.ui)
             implementation(libs.androidx.core.ktx)
         }

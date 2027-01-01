@@ -165,7 +165,7 @@ private suspend fun prepareAndroidPdfImages(html: String): String {
             require(source.startsWith("data:image/") && source.substringBefore(',').endsWith(";base64"))
             val encoded = source.substringAfter(',')
             require(encoded.length <= 44 * 1024 * 1024)
-            val bytes = Base64.Default.decode(encoded)
+            val bytes = Base64.Default.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(encoded)
             bytesTotal += bytes.size
             if (bytesTotal > 128L * 1024 * 1024) throw ArticleExportBudgetExceeded()
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

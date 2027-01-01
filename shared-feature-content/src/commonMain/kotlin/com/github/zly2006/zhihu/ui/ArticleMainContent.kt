@@ -92,7 +92,6 @@ import com.github.zly2006.zhihu.ui.components.AppScaffold
 import com.github.zly2006.zhihu.ui.components.AppTextButton
 import com.github.zly2006.zhihu.ui.components.ContentEndMarker
 import com.github.zly2006.zhihu.ui.components.ContentSkeleton
-import com.github.zly2006.zhihu.ui.components.ExcerptSource
 import com.github.zly2006.zhihu.ui.components.LocalOnRequestContentRefresh
 import com.github.zly2006.zhihu.ui.components.LocalSegmentSelectionTarget
 import com.github.zly2006.zhihu.ui.components.PageTurnTarget
@@ -104,6 +103,7 @@ import com.github.zly2006.zhihu.ui.components.pageTurnViewportWithGuide
 import com.github.zly2006.zhihu.ui.components.parseEmphasizedHtmlText
 import com.github.zly2006.zhihu.ui.components.settingSkinIsMiuix
 import com.github.zly2006.zhihu.ui.components.usesFeedCards
+import com.github.zly2006.zhihu.util.ArticleExportSource
 import com.github.zly2006.zhihu.viewmodel.ArticleAnswerSwitchData
 import com.github.zly2006.zhihu.viewmodel.ArticleViewModel
 import com.github.zly2006.zhihu.viewmodel.PageEnvironment
@@ -658,7 +658,7 @@ private fun ArticleMainWebView(
     Spacer(modifier = Modifier.height((16 + 36).dp))
 }
 
-internal fun ArticleViewModel.excerptSource(article: Article) = ExcerptSource(
+internal fun ArticleViewModel.excerptSource(article: Article) = ArticleExportSource(
     type = article.type,
     title = title,
     authorName = authorName,

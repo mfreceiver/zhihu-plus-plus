@@ -39,7 +39,6 @@ import com.github.zly2006.zhihu.markdown.SEGMENT_SELECTION_BLOCK_ATTRIBUTE
 import com.github.zly2006.zhihu.markdown.SegmentSelectionRange
 import com.github.zly2006.zhihu.markdown.expandPlainTextSegmentSelection
 import com.github.zly2006.zhihu.markdown.validatePlainTextSegmentSelection
-import com.github.zly2006.zhihu.navigation.ArticleType
 import com.github.zly2006.zhihu.util.SegmentHighlightSpan
 import com.hrm.markdown.parser.ast.ContainerNode
 import com.hrm.markdown.parser.ast.Document
@@ -237,16 +236,3 @@ fun SegmentSelectionMenu(actions: List<SegmentSelectionMenuItem>) {
         }
     }
 }
-
-/** 摘录所属的原文，链接同时用于页脚和二维码。 */
-data class ExcerptSource(
-    val type: ArticleType,
-    val title: String,
-    val authorName: String,
-    val authorBio: String,
-    val avatarUrl: String,
-    val url: String,
-)
-
-@Composable
-expect fun ExcerptImagePreview(text: String, source: ExcerptSource?, onDismiss: () -> Unit)

@@ -172,7 +172,6 @@ internal class ArticleExportController(
 
         try {
             withExportAccount(environment, httpClient) {
-                if (!ensureExportPermission(environment, DomainStrings.imagePermission, onComplete)) return@withExportAccount
                 ensureExportAccountActive()
                 val commentsHtml = if (includeComments && commentCount > 0) {
                     buildArticleExportCommentsHtml(
@@ -190,7 +189,7 @@ internal class ArticleExportController(
                     includeComments = includeComments,
                     width = width,
                 )
-                completeExport(result, onComplete)
+                withContext(Dispatchers.Main) { onComplete(result == ArticleImageExportResult.Delivered) }
             }
         } catch (e: CancellationException) {
             throw e

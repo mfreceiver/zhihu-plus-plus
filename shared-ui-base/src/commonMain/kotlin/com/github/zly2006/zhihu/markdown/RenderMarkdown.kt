@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalUriHandler
 import com.github.zly2006.zhihu.data.SegmentInfoMeta
+import com.github.zly2006.zhihu.export.ExcerptImagePreview
 import com.github.zly2006.zhihu.i18n.ReaderStrings
 import com.github.zly2006.zhihu.navigation.SegmentCommentHolder
 import com.github.zly2006.zhihu.runtime.account.rememberZhihuAccountStore
@@ -50,8 +51,6 @@ import com.github.zly2006.zhihu.runtime.environment.rememberPageEnvironment
 import com.github.zly2006.zhihu.ui.comments.CommentPanel
 import com.github.zly2006.zhihu.ui.comments.CommentPanelTarget
 import com.github.zly2006.zhihu.ui.components.AppDialog
-import com.github.zly2006.zhihu.ui.components.ExcerptImagePreview
-import com.github.zly2006.zhihu.ui.components.ExcerptSource
 import com.github.zly2006.zhihu.ui.components.LocalOnRequestContentRefresh
 import com.github.zly2006.zhihu.ui.components.LocalOnSegmentHighlightClick
 import com.github.zly2006.zhihu.ui.components.LocalSegmentActionSheetHost
@@ -71,6 +70,7 @@ import com.github.zly2006.zhihu.ui.components.toSegmentHighlightSpan
 import com.github.zly2006.zhihu.ui.components.toggleSegmentLike
 import com.github.zly2006.zhihu.ui.platform.rememberImageGalleryOpener
 import com.github.zly2006.zhihu.ui.subscreens.rememberReadingTextPreferences
+import com.github.zly2006.zhihu.util.ArticleExportSource
 import com.github.zly2006.zhihu.util.SegmentHighlightSpan
 import com.github.zly2006.zhihu.viewmodel.comment.SegmentCommentEvents
 import com.hrm.markdown.parser.ast.Document
@@ -96,7 +96,7 @@ fun RenderMarkdown(
     footer: (@Composable () -> Unit)? = null,
     searchState: MarkdownSearchState? = null,
     sourceHtml: String? = html,
-    excerptSource: ExcerptSource? = null,
+    excerptSource: ArticleExportSource? = null,
     segmentCommentSnapshot: SegmentCommentEvents.Snapshot? = null,
     onContentReadyChange: ((Boolean) -> Unit)? = null,
 ) {
@@ -152,7 +152,7 @@ fun RenderMarkdownText(
 private fun RenderMarkdownDocument(
     document: Document,
     sourceMarkdown: String?,
-    excerptSource: ExcerptSource?,
+    excerptSource: ArticleExportSource?,
     sourceHtml: String?,
     segmentCommentSnapshot: SegmentCommentEvents.Snapshot?,
     onContentReadyChange: ((Boolean) -> Unit)?,

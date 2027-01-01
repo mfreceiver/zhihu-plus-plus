@@ -21,6 +21,8 @@ import com.fleeksoft.ksoup.Ksoup
 import com.github.zly2006.zhihu.data.DataHolder
 import com.github.zly2006.zhihu.i18n.AppLocale
 import com.github.zly2006.zhihu.i18n.DomainStrings
+import com.github.zly2006.zhihu.i18n.WidgetsStrings
+import com.github.zly2006.zhihu.navigation.ArticleType
 import io.ktor.client.HttpClient
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -49,6 +51,16 @@ enum class ArticleExportImageWidth(
         fun fromSetting(value: String?): ArticleExportImageWidth = entries.firstOrNull { it.name == value } ?: Standard
     }
 }
+
+/** 摘录分享图的原文来源信息，链接同时用于页脚展示与二维码编码。 */
+data class ArticleExportSource(
+    val type: ArticleType,
+    val title: String,
+    val authorName: String,
+    val authorBio: String,
+    val avatarUrl: String,
+    val url: String,
+)
 
 data class ArticleExportFooterData(
     val exportEpochMillis: Long = Clock.System.now().toEpochMilliseconds(),
@@ -192,12 +204,14 @@ fun buildArticleExportHtml(
     extraSectionsHtml: String = "",
     pageWidth: ArticleExportImageWidth = ArticleExportImageWidth.Standard,
     forImage: Boolean = false,
+    sourceFooterHtml: String = "",
 ): String = renderArticleExportHtml(
     template = loadAssetText(ARTICLE_EXPORT_TEMPLATE_ASSET),
     exportData = exportData,
     extraSectionsHtml = extraSectionsHtml,
     pageWidth = pageWidth,
     forImage = forImage,
+    sourceFooterHtml = sourceFooterHtml,
 )
 
 fun buildArticleExportHtml(
@@ -207,6 +221,7 @@ fun buildArticleExportHtml(
     extraSectionsHtml: String = "",
     pageWidth: ArticleExportImageWidth = ArticleExportImageWidth.Standard,
     forImage: Boolean = false,
+    sourceFooterHtml: String = "",
 ): String = buildArticleExportHtml(
     loadAssetText = loadAssetText,
     exportData = buildArticleExportData(
@@ -216,6 +231,7 @@ fun buildArticleExportHtml(
     extraSectionsHtml = extraSectionsHtml,
     pageWidth = pageWidth,
     forImage = forImage,
+    sourceFooterHtml = sourceFooterHtml,
 )
 
 suspend fun buildOfflineArticleExportHtml(
@@ -262,6 +278,7 @@ fun renderArticleExportHtml(
     extraSectionsHtml: String = "",
     pageWidth: ArticleExportImageWidth = ArticleExportImageWidth.Standard,
     forImage: Boolean = false,
+    sourceFooterHtml: String = "",
 ): String {
     val bodyHtml = prepareArticleExportContentHtml(exportData.content)
     val extraHtml = prepareArticleExportContentHtml(extraSectionsHtml)
@@ -299,12 +316,74 @@ fun renderArticleExportHtml(
         "{{commentCount}}" to exportData.commentCount.toString(),
         "{{bodyHtml}}" to bodyHtml,
         "{{extraSections}}" to extraHtml,
+        "{{sourceFooter}}" to sourceFooterHtml,
         "{{exportedDate}}" to footerPlaceholders.exportedDate,
         "{{publishedDate}}" to footerPlaceholders.publishedDate,
         "{{editedDate}}" to footerPlaceholders.editedDate,
         "{{editedDateClass}}" to footerPlaceholders.editedDateClass,
     )
     // 只替换模板原有占位符，正文里的同名文本不能被再次当成模板执行。
+    return Regex("\\{\\{[A-Za-z]+\\}\\}").replace(template) { match -> placeholders[match.value] ?: match.value }
+}
+
+/** 转义整段纯文本，保留换行和缩进。 */
+fun formatExcerptBodyHtml(text: String): String {
+    val normalized = text.replace("\r\n", "\n").replace('\r', '\n')
+    val trailingLine = if (normalized.endsWith("\n")) "&#8203;" else ""
+    return "<p class=\"excerpt-paragraph\">${escapeArticleExportHtml(normalized)}$trailingLine</p>"
+}
+
+/** 渲染已转义的摘录正文和由调用方生成的可信来源区域。 */
+fun renderExcerptExportHtml(
+    template: String,
+    text: String,
+    source: ArticleExportSource?,
+    authorAvatarHtml: String,
+    sourceQrSvg: String,
+    pageWidth: ArticleExportImageWidth,
+): String {
+    val bodyHtml = formatExcerptBodyHtml(text)
+    if (template.isBlank()) return bodyHtml
+    val authorName = source?.authorName?.ifBlank { WidgetsStrings.anonymousAuthor }.orEmpty()
+    val bio = source
+        ?.let {
+            it.authorBio.ifBlank {
+                if (it.type == ArticleType.Answer) WidgetsStrings.answerContributor else WidgetsStrings.articleContributor
+            }
+        }.orEmpty()
+    val footer = source
+        ?.let {
+            val prompt = if (it.type == ArticleType.Answer) WidgetsStrings.scanFullAnswer else WidgetsStrings.scanFullArticle
+            """
+            <section class="source-footer">
+                <div class="source-details">
+                    <div class="source-prompt">${escapeArticleExportHtml(prompt)}</div>
+                    <div class="source-url">${escapeArticleExportHtml(it.url)}</div>
+                    <div class="source-brand">Zhihu++</div>
+                </div>
+                <div class="source-qr">$sourceQrSvg</div>
+            </section>
+            """.trimIndent()
+        }.orEmpty()
+    val placeholders = mapOf(
+        "{{languageTag}}" to AppLocale.languageTag,
+        "{{pageClass}}" to if (source != null) "image-export excerpt-export" else "image-export excerpt-export excerpt-standalone",
+        "{{pageWidth}}" to pageWidth.pageWidthCss.toString(),
+        "{{horizontalPadding}}" to ARTICLE_EXPORT_BODY_HORIZONTAL_PADDING_CSS.toString(),
+        "{{title}}" to escapeArticleExportHtml(source?.title.orEmpty()),
+        "{{authorAvatar}}" to if (source != null) authorAvatarHtml else "",
+        "{{authorName}}" to escapeArticleExportHtml(authorName),
+        "{{authorBio}}" to if (source != null) "<div class=\"author-bio\">${escapeArticleExportHtml(bio)}</div>" else "",
+        "{{voteCount}}" to "",
+        "{{commentCount}}" to "",
+        "{{bodyHtml}}" to bodyHtml,
+        "{{extraSections}}" to "",
+        "{{sourceFooter}}" to footer,
+        "{{exportedDate}}" to "",
+        "{{publishedDate}}" to "",
+        "{{editedDate}}" to "",
+        "{{editedDateClass}}" to "",
+    )
     return Regex("\\{\\{[A-Za-z]+\\}\\}").replace(template) { match -> placeholders[match.value] ?: match.value }
 }
 

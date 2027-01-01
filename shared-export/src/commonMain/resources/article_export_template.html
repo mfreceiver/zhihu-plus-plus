@@ -289,6 +289,35 @@
             font-size: 21px;
             line-height: 1.75;
         }
+        body.excerpt-export { background: #efece4; padding-block: 20px 32px; }
+        body.excerpt-export .page {
+            background: #faf9f5; border: 1px solid #dfd9cd; border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(23, 46, 54, 0.08); overflow: hidden;
+        }
+        body.excerpt-export .page::before {
+            content: ""; display: block; width: 48px; height: 4px;
+            margin-bottom: 24px; border-radius: 4px; background: #217672;
+        }
+        body.excerpt-export .stats, body.excerpt-export .export-footer { display: none; }
+        body.excerpt-export.excerpt-standalone .title, body.excerpt-export.excerpt-standalone .author-card { display: none; }
+        body.excerpt-export .content { margin-top: 24px; padding-left: 20px; border-left: 4px solid #217672; }
+        body.excerpt-export .excerpt-paragraph { white-space: pre-wrap; overflow-wrap: anywhere; }
+        body.excerpt-export .excerpt-paragraph:last-child { margin-bottom: 0; }
+        body.excerpt-export .excerpt-avatar-fallback {
+            width: 56px; height: 56px; flex: 0 0 auto; border-radius: 50%;
+            background: #e3eceb; color: #217672; border: 1px solid #dfd9cd;
+            display: flex; align-items: center; justify-content: center;
+        }
+        body.excerpt-export .source-footer {
+            margin: 28px -4.35% -5.45%; padding: 20px 4.35%; background: #f2efe7;
+            border-top: 1px solid #e4dfd4; display: flex; gap: 20px; align-items: center; justify-content: space-between;
+        }
+        body.excerpt-export .source-details { min-width: 0; }
+        body.excerpt-export .source-prompt { color: #217672; font-weight: 600; }
+        body.excerpt-export .source-url { margin-top: 8px; font-family: monospace; overflow-wrap: anywhere; }
+        body.excerpt-export .source-brand { margin-top: 8px; color: #64748b; }
+        body.excerpt-export .source-qr { flex: 0 0 auto; background: white; border-radius: 8px; padding: 4px; }
+        body.excerpt-export .source-qr svg { display: block; width: 112px; height: 112px; }
     </style>
 </head>
 <body class="{{pageClass}}">
@@ -347,6 +376,7 @@
             {{bodyHtml}}
         </article>
         {{extraSections}}
+        {{sourceFooter}}
         <footer class="export-footer">
             <div class="export-footer-line">{{exportedDate}}</div>
             <div class="export-footer-line">{{publishedDate}}</div>

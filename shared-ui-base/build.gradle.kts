@@ -44,6 +44,7 @@ kotlin {
         val jvmAndAndroidMain = create("jvmAndAndroidMain") { dependsOn(commonMain.get()) }
         commonMain.dependencies {
             api(project(":shared-ui-components"))
+            implementation(project(":shared-export"))
             implementation(project(":shared-reading"))
             implementation(project(":shared-runtime"))
             implementation(libs.jb.compose.runtime)

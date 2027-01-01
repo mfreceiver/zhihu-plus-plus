@@ -33,6 +33,12 @@ sealed interface ArticleExportResult {
     data object Cancelled : ArticleExportResult
 }
 
+/** 图片预览关闭时的结算结果；保存提示已在预览内发出，分享仅表示已调起系统面板。 */
+enum class ArticleImageExportResult {
+    Delivered,
+    Cancelled,
+}
+
 enum class ArticleExportPermission {
     Granted,
     RequestStarted,
@@ -58,5 +64,5 @@ interface ArticleExportContentEnvironment : ZhihuApiEnvironment {
         extraSectionsHtml: String,
         includeComments: Boolean,
         width: ArticleExportImageWidth,
-    ): ArticleExportResult
+    ): ArticleImageExportResult
 }

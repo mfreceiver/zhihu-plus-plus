@@ -17,12 +17,10 @@
 
 package com.github.zly2006.zhihu.export
 
-import android.Manifest
 import android.app.Activity
 import android.content.ContentValues
 import android.content.Context
 import android.content.ContextWrapper
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Environment
@@ -34,17 +32,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import com.github.zly2006.zhihu.account.ZhihuAccountClient
 import com.github.zly2006.zhihu.account.ZhihuLoginRequiredException
 import com.github.zly2006.zhihu.data.DataHolder
 import com.github.zly2006.zhihu.i18n.DomainStrings
-import com.github.zly2006.zhihu.i18n.WidgetsStrings
 import com.github.zly2006.zhihu.runtime.account.rememberZhihuAccountStore
 import com.github.zly2006.zhihu.runtime.platform.androidUserMessageSink
-import com.github.zly2006.zhihu.runtime.platform.saveBitmapToGallery
-import com.github.zly2006.zhihu.ui.components.ImageExportPreview
 import com.github.zly2006.zhihu.util.AppLog
 import com.github.zly2006.zhihu.util.ArticleExportImageWidth
 import com.github.zly2006.zhihu.util.HttpStatusException
@@ -54,6 +47,7 @@ import com.github.zly2006.zhihu.util.buildOfflineArticleExportHtml
 import com.github.zly2006.zhihu.viewmodel.ArticleExportContentEnvironment
 import com.github.zly2006.zhihu.viewmodel.ArticleExportPermission
 import com.github.zly2006.zhihu.viewmodel.ArticleExportResult
+import com.github.zly2006.zhihu.viewmodel.ArticleImageExportResult
 import com.github.zly2006.zhihu.viewmodel.ensureExportAccountActive
 import com.github.zly2006.zhihu.viewmodel.zhihuFetchFailureMessage
 import kotlinx.coroutines.CompletableDeferred
@@ -69,17 +63,27 @@ actual fun rememberArticleExportEnvironment(): ArticleExportContentEnvironment {
     val environment = remember(owner, context) { AndroidArticleExportEnvironment(context, owner) }
     environment.preview?.let { preview ->
         ImageExportPreview(
-            bitmap = preview.bitmap,
-            action = WidgetsStrings.saveImage,
-            onDismiss = { preview.save.complete(false) },
-            onConfirm = { preview.save.complete(true) },
+            session = preview.session,
+            owner = owner,
+            fileName = preview.fileName,
+            savedMessage = preview.savedMessage,
+            showSourceHint = false,
+            onDismiss = {
+                preview.session.requestClose {
+                    preview.result.complete(if (preview.session.hasSaved || preview.session.hasShared) ArticleImageExportResult.Delivered else ArticleImageExportResult.Cancelled)
+                }
+            },
         )
     }
     return environment
 }
 
-private class PendingImageExport(val bitmap: Bitmap) {
-    val save = CompletableDeferred<Boolean>()
+private class PendingImageExport(
+    val session: ImageExportSession,
+    val fileName: String,
+    val savedMessage: String,
+) {
+    val result = CompletableDeferred<ArticleImageExportResult>()
 }
 
 private class AndroidArticleExportEnvironment(
@@ -166,12 +170,11 @@ private class AndroidArticleExportEnvironment(
         extraSectionsHtml: String,
         includeComments: Boolean,
         width: ArticleExportImageWidth,
-    ): ArticleExportResult {
+    ): ArticleImageExportResult {
         val renderer = AndroidArticleExportRenderer(context, accountClient)
         var prepared: AndroidPreparedExportWebView? = null
-        var bitmap: Bitmap? = null
-        var primaryError: Throwable? = null
-        var cleanupWarning = false
+        var captured: Bitmap? = null
+        val session = ImageExportSession()
         try {
             prepared = renderer.prepareExportWebView(
                 htmlContent = buildArticleExportHtml(
@@ -185,71 +188,42 @@ private class AndroidArticleExportEnvironment(
                 viewportWidthCss = width.viewportWidthCss,
                 timeoutMs = if (includeComments) 18_000L else 15_000L,
             )
-            val captured = renderer.captureExportBitmap(prepared)
-            bitmap = captured
+            captured = renderer.captureExportBitmap(prepared)
             val webView = prepared.webView
             prepared = null
             withContext(NonCancellable) {
-                runCatching { renderer.destroyExportWebView(webView) }.onFailure {
-                    AppLog.e("ArticleExport", "Export renderer cleanup failed", it)
-                    cleanupWarning = true
-                }
+                runCatching { renderer.destroyExportWebView(webView) }.onFailure { AppLog.e("ArticleExport", "Export renderer cleanup failed", it) }
             }
-            val confirmed = withContext(Dispatchers.Main) {
+            return withContext(Dispatchers.Main) {
                 ensureExportAccountActive()
-                val pending = PendingImageExport(captured)
+                val image = requireNotNull(captured)
+                captured = null
+                if (!session.attachBitmap(image)) return@withContext ArticleImageExportResult.Cancelled
+                val pending = PendingImageExport(
+                    session,
+                    buildArticleExportFileName(content, "jpg"),
+                    if (includeComments) DomainStrings.imageCommentsSaved else DomainStrings.imageSaved,
+                )
                 preview = pending
                 try {
-                    pending.save.await()
+                    pending.result.await()
                 } finally {
                     preview = null
                 }
             }
-            if (!confirmed) return ArticleExportResult.Cancelled
-            withContext(Dispatchers.Default) {
-                ensureExportAccountActive()
-                saveBitmapToGallery(context, buildArticleExportFileName(content, "jpg"), captured)
-            }
-        } catch (error: Throwable) {
-            primaryError = error
-            throw error
         } finally {
             withContext(NonCancellable + Dispatchers.Main) {
-                val recycleError = runCatching { bitmap?.recycle() }.exceptionOrNull()
-                val destroyError = runCatching { prepared?.let { renderer.destroyExportWebView(it.webView) } }.exceptionOrNull()
-                val primary = primaryError ?: recycleError ?: destroyError
-                for (error in arrayOf(recycleError, destroyError)) {
-                    if (primary != null && error != null && error !== primary && primary.suppressedExceptions.none { it === error }) {
-                        primary.addSuppressed(error)
-                    }
-                }
-                if (primaryError == null && primary != null) {
-                    AppLog.e("ArticleExport", "Image delivered but renderer cleanup failed", primary)
-                    cleanupWarning = true
-                }
+                captured?.recycle()
+                session.dispose()
+                prepared?.let { runCatching { renderer.destroyExportWebView(it.webView) }.onFailure { error -> AppLog.e("ArticleExport", "Export renderer cleanup failed", error) } }
             }
         }
-        val saved = if (includeComments) DomainStrings.imageCommentsSaved else DomainStrings.imageSaved
-        return ArticleExportResult.Completed(if (cleanupWarning) "$saved\n${DomainStrings.exportCleanupFailed}" else saved)
     }
 
     override fun requiresHtmlExportPermission(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
 
-    override suspend fun ensureImageExportPermission(): ArticleExportPermission = withContext(Dispatchers.Main) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
-        ) {
-            ArticleExportPermission.Granted
-        } else {
-            ActivityCompat.requestPermissions(
-                context as Activity,
-                arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
-                1001,
-            )
-            ArticleExportPermission.RequestStarted
-        }
-    }
+    override suspend fun ensureImageExportPermission(): ArticleExportPermission = ensureImageSavePermission(context)
 }
 
 internal fun Context.readAndroidExportAsset(fileName: String): String =
