@@ -1,6 +1,6 @@
 # Zhihu++
 
-知乎的第三方 Android Lite 客户端，支持本地内容过滤、阅读和导出。当前正式版为 0.32.1-lite.16，需要 Android 8.1（API 27）或更高版本。
+知乎的第三方 Android Lite 客户端，支持本地内容过滤、阅读和导出。当前正式版为 0.32.1-lite.17，需要 Android 8.1（API 27）或更高版本。
 
 基于 [zly2006/zhihu-plus-plus](https://github.com/zly2006/zhihu-plus-plus) 的个人维护分支，仅构建 Android Lite。
 

@@ -1,0 +1,4 @@
+- Unified full-article export images and excerpt share cards onto a single rendering, preview, and delivery pipeline using the shared three-width setting.
+- Added both Save image and Share image actions to the image preview, letting you save to Photos or open the system share sheet at unified JPEG quality 95.
+- Legacy Android (8.1–9) storage permission is now requested only when tapping Save image; sharing requires no storage permission.
+- Improved excerpt blank lines, indentation, and author avatar fallback, and added stricter image size and resource limits during export.
