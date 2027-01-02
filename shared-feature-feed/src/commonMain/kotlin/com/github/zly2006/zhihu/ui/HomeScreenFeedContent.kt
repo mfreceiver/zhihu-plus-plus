@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.zly2006.zhihu.data.Feed
 import com.github.zly2006.zhihu.data.target
+import com.github.zly2006.zhihu.navigation.Account
 import com.github.zly2006.zhihu.navigation.Navigator
 import com.github.zly2006.zhihu.platform.UserMessageSink
 import com.github.zly2006.zhihu.ui.components.AppDimens
@@ -150,6 +151,7 @@ internal fun HomeScreenFeedContent(
                     avatarUrl = avatarUrl,
                     unreadCount = unreadCount,
                     showUnreadBadge = showUnreadBadge,
+                    onCheckUpdates = { navigator.onNavigate(Account.SystemAndUpdateSettings(checkOnOpen = true)) },
                     onSearchClick = onSearchClick,
                     onAccountClick = onAccountClick,
                     visible = topBarVisible,

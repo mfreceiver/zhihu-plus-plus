@@ -106,6 +106,8 @@ import kotlinx.coroutines.withContext
 
 const val HOME_TOP_ACTIONS_TAG = "home_top_actions"
 
+const val HOME_CHECK_UPDATES_BUTTON_TAG = "home_check_updates_button"
+
 const val HOME_SEARCH_BUTTON_TAG = "home_search_button"
 
 const val HOME_ACCOUNT_BUTTON_TAG = "home_account_button"

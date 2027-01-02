@@ -106,7 +106,7 @@ private val settingsPages: Map<String, (String) -> NavDestination> = mapOf(
     "settings/playback" to Account::ReadingPlaybackSettings,
     "settings/feed" to Account::FeedSettings,
     "settings/filter" to Account::RecommendSettings,
-    "settings/system" to Account::SystemAndUpdateSettings,
+    "settings/system" to { setting: String -> Account.SystemAndUpdateSettings(setting) },
     "settings/notifications" to Notification::NotificationSettings,
 )
 

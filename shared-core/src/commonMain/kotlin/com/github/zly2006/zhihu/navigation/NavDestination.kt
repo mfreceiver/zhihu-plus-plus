@@ -157,6 +157,7 @@ data object Account : TopLevelDestination {
     @Serializable
     data class SystemAndUpdateSettings(
         val setting: String = "",
+        val checkOnOpen: Boolean = false,
     ) : NavDestination
 
     @Serializable

@@ -109,6 +109,7 @@ fun AppNavEntryBuilder.accountSettings(
     entry<Account.SystemAndUpdateSettings>(swipeDismiss = swipeBack) { args ->
         SystemAndUpdateSettingsScreen(
             setting = args.setting,
+            checkOnOpen = args.checkOnOpen,
         )
     }
     entry<Account.ReadingSettings>(swipeDismiss = swipeBack) { args ->

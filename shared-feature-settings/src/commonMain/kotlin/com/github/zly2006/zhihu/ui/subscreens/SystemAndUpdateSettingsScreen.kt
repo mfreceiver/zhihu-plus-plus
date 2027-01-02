@@ -26,9 +26,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.zly2006.zhihu.i18n.SettingsStrings
 import com.github.zly2006.zhihu.navigation.LocalNavigator
 import com.github.zly2006.zhihu.runtime.platform.rememberAppVersionInfo
@@ -42,6 +43,7 @@ import com.github.zly2006.zhihu.ui.components.SettingItemGroup
 import com.github.zly2006.zhihu.ui.components.SettingItemSelect
 import com.github.zly2006.zhihu.ui.platform.rememberWebViewUrlOpener
 import com.github.zly2006.zhihu.ui.rememberSetting
+import com.github.zly2006.zhihu.ui.state.rememberVisitViewModelStoreOwner
 import com.github.zly2006.zhihu.updater.UpdateCheckResult
 import com.github.zly2006.zhihu.updater.compareReleaseVersion
 import com.github.zly2006.zhihu.updater.createUpdateCheckHttpClient
@@ -69,22 +71,14 @@ private sealed interface UpdateCheckUiState {
     data object Failed : UpdateCheckUiState
 }
 
-@Composable
-fun SystemAndUpdateSettingsScreen(
-    setting: String? = null,
-) {
-    val settings = rememberSettingsStore()
-    val openWebUrl = rememberWebViewUrlOpener()
-    val coroutineScope = rememberCoroutineScope()
-    val rawVersionInfo = rememberAppVersionInfo()
-    val versionName = rawVersionInfo.substringBefore(' ')
-    val currentVersion = "$rawVersionInfo · ${SettingsStrings.liteEdition}"
-    var updateState by remember { mutableStateOf<UpdateCheckUiState>(UpdateCheckUiState.Idle) }
+private class UpdateCheckViewModel(private val versionName: String) : ViewModel() {
+    var updateState by mutableStateOf<UpdateCheckUiState>(UpdateCheckUiState.Idle)
+        private set
 
     fun checkForUpdates() {
         if (updateState == UpdateCheckUiState.Checking) return
         updateState = UpdateCheckUiState.Checking
-        coroutineScope.launch {
+        viewModelScope.launch {
             updateState = try {
                 val client = createUpdateCheckHttpClient()
                 val release = try {
@@ -103,6 +97,24 @@ fun SystemAndUpdateSettingsScreen(
             }
         }
     }
+}
+
+@Composable
+fun SystemAndUpdateSettingsScreen(
+    setting: String? = null,
+    checkOnOpen: Boolean = false,
+) {
+    val settings = rememberSettingsStore()
+    val openWebUrl = rememberWebViewUrlOpener()
+    val rawVersionInfo = rememberAppVersionInfo()
+    val versionName = rawVersionInfo.substringBefore(' ')
+    val currentVersion = "$rawVersionInfo · ${SettingsStrings.liteEdition}"
+    val updateCheck = viewModel(viewModelStoreOwner = rememberVisitViewModelStoreOwner()) {
+        UpdateCheckViewModel(versionName).apply {
+            if (checkOnOpen) checkForUpdates()
+        }
+    }
+    val updateState = updateCheck.updateState
 
     AppSettingsPage(
         title = SettingsStrings.systemUpdates,
@@ -147,7 +159,7 @@ fun SystemAndUpdateSettingsScreen(
                     when (val state = updateState) {
                         is UpdateCheckUiState.Available -> openWebUrl(state.releaseUrl)
                         UpdateCheckUiState.Checking -> Unit
-                        UpdateCheckUiState.Idle, UpdateCheckUiState.UpToDate, UpdateCheckUiState.Failed -> checkForUpdates()
+                        UpdateCheckUiState.Idle, UpdateCheckUiState.UpToDate, UpdateCheckUiState.Failed -> updateCheck.checkForUpdates()
                     }
                 },
             )

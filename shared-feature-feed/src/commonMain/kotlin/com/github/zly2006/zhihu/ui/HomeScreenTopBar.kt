@@ -24,6 +24,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,12 +46,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import coil3.compose.SubcomposeAsyncImage
 import com.github.zly2006.zhihu.i18n.CoreStrings
 import com.github.zly2006.zhihu.i18n.FeedStrings
+import com.github.zly2006.zhihu.i18n.SettingsStrings
 import com.github.zly2006.zhihu.runtime.platform.rememberAppVersionInfo
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
 import com.github.zly2006.zhihu.ui.components.AppBadge
@@ -112,6 +115,7 @@ internal fun HomeScreenTopBar(
     avatarUrl: String?,
     unreadCount: Int,
     showUnreadBadge: Boolean,
+    onCheckUpdates: () -> Unit,
     onSearchClick: () -> Unit,
     onAccountClick: () -> Unit,
     visible: Boolean = true,
@@ -133,13 +137,18 @@ internal fun HomeScreenTopBar(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppFloatingToolbar(modifier = Modifier.weight(1f, fill = false).padding(end = AppDimens.Space8)) {
+            AppFloatingToolbar(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .padding(end = AppDimens.Space8)
+                    .testTag(HOME_CHECK_UPDATES_BUTTON_TAG)
+                    .clickable(role = Role.Button, onClickLabel = SettingsStrings.checkUpdates, onClick = onCheckUpdates),
+            ) {
                 val skin = LocalAppSkinTokens.current
                 Row(
                     modifier = Modifier
                         .heightIn(min = AppDimens.TouchTarget)
-                        .padding(start = AppDimens.Space8, end = AppDimens.Space12)
-                        .semantics(mergeDescendants = true) {},
+                        .padding(start = AppDimens.Space8, end = AppDimens.Space12),
                     horizontalArrangement = Arrangement.spacedBy(AppDimens.Space8),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
