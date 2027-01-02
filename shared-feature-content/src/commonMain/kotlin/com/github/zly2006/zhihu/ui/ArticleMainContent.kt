@@ -148,7 +148,6 @@ internal fun ArticleMainContent(
     bottomBarState: ArticleBottomBarState,
     sharedData: ArticleAnswerSwitchData?,
     isImmersiveMode: Boolean,
-    onToggleImmersiveMode: () -> Unit,
     scrollBehavior: AppPageTitleBarScrollState,
     pageTurnTarget: PageTurnTarget,
     articleBringIntoViewSpec: BringIntoViewSpec,
@@ -220,11 +219,9 @@ internal fun ArticleMainContent(
             environment = environment,
             sharedData = sharedData,
             showActionsMenu = showActionsMenu,
-            userMessages = userMessages,
             onActionsMenuVisibilityChange = onActionsMenuVisibilityChange,
             onShowSummaryDialog = onShowSummaryDialog,
             onShowExportDialog = onShowExportDialog,
-            onToggleImmersiveMode = onToggleImmersiveMode,
         )
 
         CompositionLocalProvider(LocalBringIntoViewSpec provides articleBringIntoViewSpec) {
@@ -525,11 +522,9 @@ private fun ArticleMainActionsMenu(
     environment: PageEnvironment,
     sharedData: ArticleAnswerSwitchData?,
     showActionsMenu: Boolean,
-    userMessages: UserMessageSink,
     onActionsMenuVisibilityChange: (Boolean) -> Unit,
     onShowSummaryDialog: () -> Unit,
     onShowExportDialog: () -> Unit,
-    onToggleImmersiveMode: () -> Unit,
 ) {
     ArticleActionsMenu(
         article = article,
@@ -545,10 +540,6 @@ private fun ArticleMainActionsMenu(
             viewModel.summary.request(environment)
         },
         onExportRequest = onShowExportDialog,
-        onSetImmersiveDoubleTap = {
-            onToggleImmersiveMode()
-            userMessages.showMessage(ContentStrings.immersiveEntered)
-        },
     )
 }
 

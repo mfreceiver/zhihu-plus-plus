@@ -24,7 +24,6 @@ import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.FilterCenterFocus
 import androidx.compose.material.icons.filled.GetApp
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Report
@@ -90,7 +89,6 @@ fun ArticleActionsMenu(
     onRefreshRequest: () -> Unit,
     onSummaryRequest: () -> Unit,
     onExportRequest: () -> Unit,
-    onSetImmersiveDoubleTap: () -> Unit = {},
 ) {
     val environment = rememberPageEnvironment(allowGuestAccess = true)
     val openWebUrl = rememberWebViewUrlOpener()
@@ -166,30 +164,7 @@ fun ArticleActionsMenu(
     fun Content() {
         val navigator = LocalNavigator.current
         val accounts by rememberZhihuAccountStore().accountsState.collectAsState()
-        if (viewModel.httpClient != null) {
-            MenuActionButton(
-                icon = Icons.Filled.Refresh,
-                text = WidgetsStrings.refresh,
-                enabled = !viewModel.isLoading && !viewModel.isLoadingFullContent,
-                onClick = onRefreshRequest,
-            )
-        }
-        if (
-            article.type == ArticleType.Answer &&
-            viewModel.hasLoaded &&
-            viewModel.questionId > 0 &&
-            accounts.session.login &&
-            viewModel.authorId.isNotBlank() &&
-            accounts.session.profile?.id == viewModel.authorId
-        ) {
-            MenuActionButton(
-                icon = Icons.Filled.Edit,
-                text = ContentStrings.editAnswer,
-                onClick = {
-                    navigator.onNavigate(WriteAnswer(questionId = viewModel.questionId, questionTitle = viewModel.title))
-                },
-            )
-        }
+
         MenuActionButton(
             icon = Icons.Filled.Share,
             text = ContentStrings.share,
@@ -204,9 +179,9 @@ fun ArticleActionsMenu(
         )
 
         MenuActionButton(
-            icon = Icons.Filled.Summarize,
-            text = ContentStrings.summarizeContent,
-            onClick = onSummaryRequest,
+            icon = Icons.Filled.GetApp,
+            text = ContentStrings.exportContent,
+            onClick = onExportRequest,
         )
 
         MenuActionButton(
@@ -223,16 +198,36 @@ fun ArticleActionsMenu(
         )
 
         MenuActionButton(
-            icon = Icons.Filled.FilterCenterFocus,
-            text = ContentStrings.enterImmersive,
-            onClick = onSetImmersiveDoubleTap,
+            icon = Icons.Filled.Summarize,
+            text = ContentStrings.summarizeAction,
+            onClick = onSummaryRequest,
         )
 
-        MenuActionButton(
-            icon = Icons.Filled.GetApp,
-            text = ContentStrings.exportContent,
-            onClick = onExportRequest,
-        )
+        if (viewModel.httpClient != null) {
+            MenuActionButton(
+                icon = Icons.Filled.Refresh,
+                text = WidgetsStrings.refresh,
+                enabled = !viewModel.isLoading && !viewModel.isLoadingFullContent,
+                onClick = onRefreshRequest,
+            )
+        }
+
+        if (
+            article.type == ArticleType.Answer &&
+            viewModel.hasLoaded &&
+            viewModel.questionId > 0 &&
+            accounts.session.login &&
+            viewModel.authorId.isNotBlank() &&
+            accounts.session.profile?.id == viewModel.authorId
+        ) {
+            MenuActionButton(
+                icon = Icons.Filled.Edit,
+                text = ContentStrings.editAnswer,
+                onClick = {
+                    navigator.onNavigate(WriteAnswer(questionId = viewModel.questionId, questionTitle = viewModel.title))
+                },
+            )
+        }
     }
 
     ArticleActionsMenuHost(

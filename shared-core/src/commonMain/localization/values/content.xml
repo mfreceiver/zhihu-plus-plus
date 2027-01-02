@@ -150,7 +150,7 @@
     <string name="start_continuous_reading">Start continuous reading</string>
     <string name="start_reading">Read aloud</string>
     <string name="copy_link">Copy link</string>
-    <string name="enter_immersive">Enter immersive mode</string>
+    <string name="summarize_action">Summarize</string>
     <string name="share_markdown_body">Share Markdown content</string>
     <string name="report_help">The Zhihu report page will open in the app. If asked to sign in, use your current Zhihu account.</string>
     <string name="open_report_page">Open report page</string>

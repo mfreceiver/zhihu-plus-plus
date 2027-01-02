@@ -458,7 +458,6 @@ fun ArticleScreen(
                 bottomBarState = bottomBarState,
                 sharedData = sharedData,
                 isImmersiveMode = isImmersiveMode,
-                onToggleImmersiveMode = { isImmersiveMode = !isImmersiveMode },
                 scrollBehavior = scrollBehavior,
                 pageTurnTarget = pageTurnTarget,
                 articleBringIntoViewSpec = articleBringIntoViewSpec,
