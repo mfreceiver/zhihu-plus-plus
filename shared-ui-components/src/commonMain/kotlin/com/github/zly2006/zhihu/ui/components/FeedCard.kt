@@ -17,6 +17,7 @@
 
 package com.github.zly2006.zhihu.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
@@ -39,8 +40,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.compositeOver
@@ -53,6 +57,8 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import coil3.compose.LocalPlatformContext
 import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
@@ -72,6 +78,8 @@ import com.github.zly2006.zhihu.navigation.NavDestination
 import com.github.zly2006.zhihu.platform.UserMessageDuration
 import com.github.zly2006.zhihu.runtime.platform.rememberSettingsStore
 import com.github.zly2006.zhihu.runtime.platform.rememberUserMessageSink
+import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
+import com.github.zly2006.zhihu.theme.LocalAppTheme
 import com.github.zly2006.zhihu.ui.LocalSelectedContentDestination
 import com.github.zly2006.zhihu.ui.rememberObservedSetting
 import com.github.zly2006.zhihu.ui.subscreens.FEED_CARD_STYLE_PREFERENCE_KEY
@@ -222,6 +230,7 @@ fun FeedCard(
                 )
             },
         horizontalPadding = horizontalPadding,
+        selected = isSelected,
         onClick = { performClick(item) },
         onClickLabel = previewActionLabel ?: ReaderStrings.viewContent,
         // combinedClickable 也将聚焦后的长按确认键交给同一预览动作。
@@ -250,10 +259,27 @@ fun FeedItemSurface(
     onClickLabel: String? = null,
     onLongClickLabel: String? = null,
     containerTint: Color = Color.Transparent,
+    selected: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val cards = usesFeedCards()
     val isMiuix = settingSkinIsMiuix()
+    val skin = LocalAppSkinTokens.current
+    val dark = LocalAppTheme.current.isDarkTheme
+    val selectedTint = if (selected) {
+        skin.primary.copy(
+            alpha = when {
+                cards && dark -> 0.16f
+                cards -> 0.10f
+                dark -> 0.14f
+                else -> 0.08f
+            },
+        )
+    } else {
+        Color.Transparent
+    }
+    val resolvedTint = selectedTint.compositeOver(containerTint)
+    val selectedOutline = skin.primary.copy(alpha = if (dark) 0.45f else 0.35f)
     val resolvedHorizontalPadding = if (horizontalPadding == Dp.Unspecified) {
         if (isMiuix) AppDimens.FeedCardHorizontalPaddingMiuix else AppDimens.FeedCardHorizontalPaddingM3e
     } else {
@@ -278,8 +304,23 @@ fun FeedItemSurface(
             modifier = modifier
                 .fillMaxWidth()
                 .clip(RectangleShape)
-                .background(containerTint)
-                .then(clickModifier),
+                .background(resolvedTint)
+                .then(clickModifier)
+                .then(
+                    if (selected) {
+                        Modifier.drawWithContent {
+                            drawContent()
+                            val width = 3.dp.toPx()
+                            drawRect(
+                                color = skin.primary,
+                                topLeft = Offset(if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - width, 0f),
+                                size = Size(width, size.height),
+                            )
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
         ) {
             Column(
                 Modifier
@@ -313,13 +354,14 @@ fun FeedItemSurface(
             onLongClick = onLongClick,
             onClickLabel = onClickLabel,
             onLongClickLabel = onLongClickLabel,
-            containerTint = containerTint,
+            containerTint = resolvedTint,
+            selected = selected,
             content = content,
         )
         return
     }
 
-    val containerColor = containerTint.compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)
+    val containerColor = resolvedTint.compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)
     val colors = CardDefaults.cardColors(containerColor = containerColor)
     val elevation = CardDefaults.cardElevation(defaultElevation = AppDimens.ElevationNone)
     val cardModifier = modifier.fillMaxWidth().padding(horizontal = resolvedHorizontalPadding, vertical = AppDimens.FeedCardVerticalSpacingM3e)
@@ -337,5 +379,5 @@ fun FeedItemSurface(
             }
         }
     }
-    Card(modifier = cardModifier.then(clickModifier), colors = colors, elevation = elevation, content = cardBody)
+    Card(modifier = cardModifier.then(clickModifier), colors = colors, elevation = elevation, border = if (selected) BorderStroke(1.dp, selectedOutline) else null, content = cardBody)
 }

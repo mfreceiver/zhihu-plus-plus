@@ -152,7 +152,6 @@ internal fun HomeScreenFeedContent(
                     showUnreadBadge = showUnreadBadge,
                     onSearchClick = onSearchClick,
                     onAccountClick = onAccountClick,
-                    pageBackground = pageBackground,
                     visible = topBarVisible,
                     modifier = Modifier.align(Alignment.TopEnd),
                 )

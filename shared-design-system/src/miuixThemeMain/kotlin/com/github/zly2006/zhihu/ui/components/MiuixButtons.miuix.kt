@@ -17,6 +17,7 @@
 
 package com.github.zly2006.zhihu.ui.components
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButtonColors
@@ -75,10 +77,10 @@ import top.yukonga.miuix.kmp.theme.LocalContentColor as MiuixContentColor
 
 internal actual object MiuixButtons {
     @Composable
-    actual fun iconButton(onClick: () -> Unit, modifier: Modifier, enabled: Boolean, colors: IconButtonColors, compact: Boolean, content: @Composable () -> Unit) {
+    actual fun iconButton(onClick: () -> Unit, modifier: Modifier, enabled: Boolean, colors: IconButtonColors, compact: Boolean, surface: AppActionSurface, content: @Composable () -> Unit) {
         val buttonModifier = if (compact) modifier.minimumInteractiveComponentSize() else modifier
-        // 玻璃材质不能表达任意实色容器，显式配色及无 enabled API 的禁用态保留原生按钮。
-        if (enabled && useMiuixHyperOS4Style() && colors == IconButtonDefaults.iconButtonColors()) {
+        // 玻璃材质不能表达实色容器，禁用态也保留原生按钮。
+        if (surface == AppActionSurface.Standalone && enabled && useMiuixHyperOS4Style() && colors.containerColor == Color.Transparent) {
             val glassModifier = if (compact) buttonModifier else modifier.sizeIn(minWidth = AppDimens.TouchTarget, minHeight = AppDimens.TouchTarget)
             GlassIconButton(
                 onClick = onClick,
@@ -135,8 +137,9 @@ internal actual object MiuixButtons {
     }
 
     @Composable
-    actual fun filledTonalIconButton(onClick: () -> Unit, modifier: Modifier, enabled: Boolean, colors: IconButtonColors, content: @Composable () -> Unit) {
-        if (enabled && useMiuixHyperOS4Style() && colors == IconButtonDefaults.filledTonalIconButtonColors()) {
+    actual fun filledTonalIconButton(onClick: () -> Unit, modifier: Modifier, enabled: Boolean, colors: IconButtonColors?, surface: AppActionSurface, content: @Composable () -> Unit) {
+        val resolved = colors ?: IconButtonDefaults.filledTonalIconButtonColors()
+        if (surface == AppActionSurface.Standalone && enabled && useMiuixHyperOS4Style() && colors == null) {
             GlassIconButton(
                 onClick = onClick,
                 modifier = modifier
@@ -146,7 +149,7 @@ internal actual object MiuixButtons {
                 style = GlassDefaults.style(LocalAppTheme.current.isDarkTheme),
                 size = AppDimens.TouchTarget,
             ) {
-                CompositionLocalProvider(LocalContentColor provides colors.contentColor, MiuixContentColor provides colors.contentColor) { content() }
+                CompositionLocalProvider(LocalContentColor provides resolved.contentColor, MiuixContentColor provides resolved.contentColor) { content() }
             }
             return
         }
@@ -157,11 +160,16 @@ internal actual object MiuixButtons {
                 if (!enabled) disabled()
             },
             enabled,
-            backgroundColor = if (enabled) colors.containerColor else colors.disabledContainerColor,
+            backgroundColor = when {
+                surface == AppActionSurface.Embedded && colors == null -> Color.Transparent
+                !enabled -> resolved.disabledContainerColor
+                else -> resolved.containerColor
+            },
             minHeight = AppDimens.IconButtonMinSize,
             minWidth = AppDimens.IconButtonMinSize,
         ) {
-            CompositionLocalProvider(LocalContentColor provides if (enabled) colors.contentColor else colors.disabledContentColor) { content() }
+            val foreground = if (enabled) resolved.contentColor else resolved.disabledContentColor
+            CompositionLocalProvider(LocalContentColor provides foreground, MiuixContentColor provides foreground) { content() }
         }
     }
 
@@ -259,21 +267,31 @@ internal actual object MiuixButtons {
 
     @Composable
     actual fun outlinedButton(text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean) {
-        MiuixTextButton(text, onClick, modifier, enabled = enabled)
+        outlinedButton(onClick, modifier, enabled, null, null, null) { MiuixText(text) }
     }
 
     @Composable
     actual fun outlinedButton(onClick: () -> Unit, modifier: Modifier, enabled: Boolean, containerColor: Color?, contentColor: Color?, shape: Shape?, content: @Composable RowScope.() -> Unit) {
-        val container = containerColor ?: MiuixTheme.colorScheme.secondaryVariant
-        val foreground = contentColor ?: if (containerColor == null) MiuixTheme.colorScheme.onSecondaryVariant else contentColorFor(container)
+        val colors = MiuixTheme.colorScheme
+        val container = containerColor ?: colors.secondaryVariant
+        val foreground = contentColor ?: if (containerColor == null) colors.onSecondaryVariant else contentColorFor(container)
+        val buttonShape = shape ?: RoundedCornerShape(ButtonDefaults.CornerRadius)
+        val buttonModifier = if (containerColor == Color.Transparent) modifier.border(1.dp, colors.outline, buttonShape) else modifier
         MiuixButton(
             onClick = onClick,
-            modifier = if (shape == null) modifier else modifier.clip(shape),
+            modifier = if (shape == null) buttonModifier else buttonModifier.clip(shape),
             enabled = enabled,
             cornerRadius = if (shape == null) ButtonDefaults.CornerRadius else 0.dp,
-            colors = ButtonDefaults.buttonColors(color = container, contentColor = foreground),
+            colors = ButtonDefaults.buttonColors(
+                color = container,
+                contentColor = foreground,
+                disabledColor = if (containerColor == null) colors.disabledSecondaryVariant else container,
+                disabledContentColor = if (containerColor == null && contentColor == null) colors.disabledOnSecondaryVariant else foreground.copy(alpha = foreground.alpha * 0.38f),
+            ),
         ) {
-            CompositionLocalProvider(LocalContentColor provides MiuixContentColor.current) { content() }
+            ProvideAppContentColor(MiuixContentColor.current) {
+                ProvideTextStyle(MiuixTheme.textStyles.button) { content() }
+            }
         }
     }
 
@@ -348,4 +366,9 @@ internal actual object MiuixButtons {
             onValueChangeFinished = onValueChangeFinished,
         )
     }
+}
+
+@Composable
+internal actual fun ProvideAppContentColor(color: Color, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalContentColor provides color, MiuixContentColor provides color, content = content)
 }

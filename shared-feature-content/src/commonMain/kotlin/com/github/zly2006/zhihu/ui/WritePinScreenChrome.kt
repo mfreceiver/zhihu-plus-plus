@@ -17,6 +17,7 @@
 
 package com.github.zly2006.zhihu.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Visibility
@@ -123,7 +125,7 @@ private fun WritePinBottomBar(
             .onGloballyPositioned { onBoundsChanged(it.boundsInRoot()) },
         contentAlignment = Alignment.Center,
     ) {
-        AppFloatingToolbar(modifier = Modifier.testTag("write_pin_action_toolbar")) {
+        AppFloatingToolbar(modifier = Modifier.testTag("write_pin_action_toolbar").horizontalScroll(rememberScrollState())) {
             AppIconButton(
                 onClick = onPreview,
                 enabled = !isSubmitting && contentText.isNotBlank(),

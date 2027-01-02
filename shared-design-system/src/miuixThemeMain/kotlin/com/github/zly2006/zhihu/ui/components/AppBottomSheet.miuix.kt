@@ -17,8 +17,10 @@
 
 package com.github.zly2006.zhihu.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -31,20 +33,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.github.zly2006.zhihu.i18n.WidgetsStrings
+import com.github.zly2006.zhihu.theme.LocalAppTheme
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowBottomSheet
@@ -65,28 +70,19 @@ internal actual fun MiuixAppBottomSheet(
 ) {
     val topInset = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
     val maxHeight = LocalWindowInfo.current.containerDpSize.height - topInset - AppDimens.Space8
+    val theme = LocalAppTheme.current
     // 上方空隙在面板外，原生把手、内容内距和拖拽不变。
     WindowBottomSheet(
         show = show,
         modifier = if (maxHeight > 0.dp) Modifier.heightIn(max = maxHeight).then(modifier) else modifier,
-        title = title,
-        backgroundColor = containerColor.takeOrElse { BottomSheetDefaults.backgroundColor() },
+        backgroundColor = containerColor.takeOrElse {
+            if (theme.isDarkTheme && theme.snapshot.amoledTheme) MiuixTheme.colorScheme.surfaceContainerHighest else BottomSheetDefaults.backgroundColor()
+        },
         insideMargin = DpSize(0.dp, 0.dp),
         allowDismiss = allowDismiss,
         enableNestedScroll = allowDismiss,
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
-        endAction = if (showCloseButton) {
-            {
-                AppIconButton(
-                    onClick = onDismissRequest,
-                    enabled = allowDismiss,
-                    modifier = Modifier.padding(end = AppDimens.PageHorizontalPadding).size(AppDimens.TouchTarget),
-                ) { AppIcon(Icons.Default.Close, WidgetsStrings.close) }
-            }
-        } else {
-            null
-        },
     ) {
         if (!dismissOnBackPress || !allowDismiss) {
             // 子编辑器随后注册的处理器优先收表情/IME；其余禁用情形仍消费窗口返回。
@@ -96,14 +92,38 @@ internal actual fun MiuixAppBottomSheet(
                 onBackCompleted = { if (dismissOnBackPress && allowDismiss) onDismissRequest() },
             )
         }
-        CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurface) {
+        ProvideAppContentColor(MiuixTheme.colorScheme.onSurface) {
             ProvideTextStyle(MiuixTheme.textStyles.main) {
                 Column(
                     Modifier.fillMaxWidth().windowInsetsPadding(
                         contentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                     ),
-                    content = content,
-                )
+                ) {
+                    if (title != null || showCloseButton) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = AppDimens.PageHorizontalPadding),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (title != null) {
+                                Text(
+                                    title,
+                                    modifier = Modifier.weight(1f).padding(vertical = AppDimens.Space8).semantics { heading() },
+                                    style = MiuixTheme.textStyles.title4,
+                                )
+                            }
+                            if (showCloseButton) {
+                                AppIconButton(
+                                    onClick = onDismissRequest,
+                                    enabled = allowDismiss,
+                                    surface = AppActionSurface.Embedded,
+                                    modifier = Modifier.size(AppDimens.TouchTarget),
+                                ) { AppIcon(Icons.Default.Close, WidgetsStrings.close) }
+                            }
+                        }
+                    }
+                    content()
+                }
             }
         }
     }

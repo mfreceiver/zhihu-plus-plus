@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -44,16 +43,18 @@ internal actual fun MiuixFloatingToolbar(
 ) {
     val colors = MiuixTheme.colorScheme
     val actions: @Composable () -> Unit = {
-        CompositionLocalProvider(LocalContentColor provides colors.onSurfaceContainer) {
-            Row(
-                modifier = Modifier.padding(AppDimens.Space4),
-                horizontalArrangement = Arrangement.spacedBy(AppDimens.Space4),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                content()
-                if (trailingContent != null) {
-                    AnimatedVisibility(expanded) {
-                        Row(verticalAlignment = Alignment.CenterVertically, content = trailingContent)
+        CompositionLocalProvider(LocalAppActionSurface provides AppActionSurface.Embedded) {
+            ProvideAppContentColor(colors.onSurfaceContainer) {
+                Row(
+                    modifier = Modifier.padding(AppDimens.Space4),
+                    horizontalArrangement = Arrangement.spacedBy(AppDimens.Space4),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    content()
+                    if (trailingContent != null) {
+                        AnimatedVisibility(expanded) {
+                            Row(verticalAlignment = Alignment.CenterVertically, content = trailingContent)
+                        }
                     }
                 }
             }

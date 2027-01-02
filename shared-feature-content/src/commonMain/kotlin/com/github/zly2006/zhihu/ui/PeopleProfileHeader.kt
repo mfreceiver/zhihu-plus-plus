@@ -36,7 +36,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,11 +48,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -68,10 +64,9 @@ import com.github.zly2006.zhihu.data.officialBadgeDetails
 import com.github.zly2006.zhihu.i18n.ContentStrings
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
 import com.github.zly2006.zhihu.ui.components.AppAlertDialog
-import com.github.zly2006.zhihu.ui.components.AppButton
 import com.github.zly2006.zhihu.ui.components.AppDimens
+import com.github.zly2006.zhihu.ui.components.AppFollowButton
 import com.github.zly2006.zhihu.ui.components.AppIcon
-import com.github.zly2006.zhihu.ui.components.AppOutlinedButton
 import com.github.zly2006.zhihu.ui.components.AppTextButton
 import com.github.zly2006.zhihu.ui.components.AuthorBadge
 import com.github.zly2006.zhihu.ui.components.contentClickable
@@ -233,24 +228,11 @@ internal fun UserInfoHeader(
                     )
                 }
             }
-            val followModifier = Modifier
-                .heightIn(min = AppDimens.TouchTarget)
-                .testTag(PEOPLE_SCREEN_FOLLOW_BUTTON_TAG)
-                .semantics {
-                    selected = viewModel.isFollowing
-                    role = Role.Button
-                }
-            if (viewModel.isFollowing) {
-                AppOutlinedButton(onClick = onFollowToggle, modifier = followModifier) {
-                    Text(ContentStrings.following)
-                }
-            } else {
-                AppButton(onClick = onFollowToggle, modifier = followModifier) {
-                    AppIcon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(AppDimens.IconSizeSmall))
-                    Spacer(Modifier.width(AppDimens.Space4))
-                    Text(ContentStrings.follow)
-                }
-            }
+            AppFollowButton(
+                following = viewModel.isFollowing,
+                onClick = onFollowToggle,
+                modifier = Modifier.testTag(PEOPLE_SCREEN_FOLLOW_BUTTON_TAG),
+            )
             moreActions()
         }
         if (viewModel.headline.isNotBlank() || viewModel.officialBadgeDetails.isNotEmpty()) {

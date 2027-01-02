@@ -80,7 +80,7 @@ fun zhihuColorScheme(
         surface = miuix.surface,
         onSurface = miuix.onSurface,
         surfaceVariant = miuix.surfaceVariant,
-        onSurfaceVariant = miuix.onSurface.copy(alpha = 0.7f),
+        onSurfaceVariant = miuix.onSurfaceVariantSummary,
         surfaceContainer = miuix.surfaceContainer,
         surfaceContainerHigh = miuix.surfaceContainerHigh,
         surfaceContainerHighest = miuix.surfaceContainerHighest,

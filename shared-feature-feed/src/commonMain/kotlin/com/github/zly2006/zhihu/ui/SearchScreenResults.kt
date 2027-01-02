@@ -45,6 +45,7 @@ import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
 import com.github.zly2006.zhihu.ui.components.AppDimens
 import com.github.zly2006.zhihu.ui.components.AppDropdownMenuItem
 import com.github.zly2006.zhihu.ui.components.AppEmptyState
+import com.github.zly2006.zhihu.ui.components.AppFollowButton
 import com.github.zly2006.zhihu.ui.components.AppTextButton
 import com.github.zly2006.zhihu.ui.components.AuthorBadge
 import com.github.zly2006.zhihu.ui.components.ContentSkeleton
@@ -52,6 +53,7 @@ import com.github.zly2006.zhihu.ui.components.FeedAuthorBlockRequest
 import com.github.zly2006.zhihu.ui.components.FeedCard
 import com.github.zly2006.zhihu.ui.components.FeedItemSurface
 import com.github.zly2006.zhihu.ui.components.FeedPullToRefresh
+import com.github.zly2006.zhihu.ui.components.FollowButtonVariant
 import com.github.zly2006.zhihu.ui.components.PaginatedList
 import com.github.zly2006.zhihu.ui.components.SkeletonLayout
 import com.github.zly2006.zhihu.ui.components.pageTurnViewportWithGuide
@@ -202,8 +204,12 @@ internal fun SearchScreenEntityResults(
                                     color = LocalAppSkinTokens.current.onSurfaceVariantSummary,
                                 )
                             }
-                            AppTextButton(
-                                text = if (result.isFollowing) FeedStrings.following else FeedStrings.follow,
+                            AppFollowButton(
+                                following = result.isFollowing,
+                                variant = FollowButtonVariant.Inline,
+                                followLabel = FeedStrings.follow,
+                                followingLabel = FeedStrings.following,
+                                changing = topic.id in viewModel.changingTopicIds,
                                 onClick = {
                                     coroutineScope.launch {
                                         viewModel
@@ -212,7 +218,6 @@ internal fun SearchScreenEntityResults(
                                     }
                                 },
                                 modifier = Modifier.testTag("search_topic_follow_${topic.id}"),
-                                enabled = topic.id !in viewModel.changingTopicIds,
                             )
                         }
                     }

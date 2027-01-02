@@ -33,8 +33,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Comment
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -42,12 +40,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import coil3.compose.AsyncImage
@@ -59,9 +55,9 @@ import com.github.zly2006.zhihu.navigation.Person
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
 import com.github.zly2006.zhihu.ui.components.AppButton
 import com.github.zly2006.zhihu.ui.components.AppDimens
+import com.github.zly2006.zhihu.ui.components.AppFollowButton
 import com.github.zly2006.zhihu.ui.components.AppIcon
 import com.github.zly2006.zhihu.ui.components.AppMetadataLoadState
-import com.github.zly2006.zhihu.ui.components.AppOutlinedButton
 import com.github.zly2006.zhihu.ui.components.AppTextButton
 import com.github.zly2006.zhihu.ui.components.contentClickable
 import com.github.zly2006.zhihu.util.formatCompactCount
@@ -240,23 +236,15 @@ private fun QuestionPrimaryActions(
             )
         }
         if (hasDetails) {
-            AppOutlinedButton(
+            AppFollowButton(
+                following = isFollowing,
                 onClick = onFollowClick,
                 modifier = actionTarget.testTag(QUESTION_FOLLOW_BUTTON_TAG).semantics {
-                    selected = isFollowing
                     contentDescription = if (isFollowing) ContentStrings.unfollow else ContentStrings.followQuestion
                 },
-                containerColor = if (isFollowing) skin.secondaryVariant else Color.Transparent,
-                contentColor = if (isFollowing) skin.onSecondaryVariant else skin.primary,
-            ) {
-                AppIcon(
-                    imageVector = if (isFollowing) Icons.Filled.Check else Icons.Filled.Add,
-                    contentDescription = null,
-                    modifier = Modifier.size(AppDimens.IconSizeCompact),
-                )
-                Spacer(Modifier.width(AppDimens.Space8))
-                Text(if (isFollowing) ContentStrings.following else ContentStrings.followQuestion, style = skin.footnote1)
-            }
+                followLabel = ContentStrings.followQuestion,
+                emphasized = false,
+            )
             AppButton(
                 onClick = onWriteAnswerClick,
                 modifier = actionTarget.testTag(QUESTION_WRITE_ANSWER_BUTTON_TAG),

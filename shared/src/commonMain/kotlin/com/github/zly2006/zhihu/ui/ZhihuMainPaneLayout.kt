@@ -228,6 +228,14 @@ internal data class ZhihuMainPaneLayout(
         else -> Split.None
     }
 
+    /** 仅可见的分栏列表标记右栏内容；朗读与路由仍独立读取各自的栈顶。 */
+    val listSelection: NavDestination?
+        get() = when (split) {
+            Split.None -> null
+            Split.MainStack, Split.ReadingList -> stacks.currentDestination.readingDestinationOrNull()
+            Split.DetailStack, Split.ListDetail -> selectedContentDestination
+        }
+
     val showDetailStackListDetail: Boolean get() = split == Split.DetailStack
     val showMainReadingListContext: Boolean get() = split == Split.ReadingList
     val showMainStackListDetail: Boolean get() = split == Split.MainStack

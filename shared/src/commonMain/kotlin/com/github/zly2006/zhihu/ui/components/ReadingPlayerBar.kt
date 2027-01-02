@@ -21,6 +21,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +53,7 @@ import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -68,6 +70,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -126,6 +129,7 @@ fun ReadingPlayerBar(
     modifier: Modifier = Modifier,
 ) {
     val item = state.currentItem ?: return
+    val skin = LocalAppSkinTokens.current
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -145,97 +149,104 @@ fun ReadingPlayerBar(
             tonalElevation = 3.dp,
             shadowElevation = 4.dp,
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 4.dp, end = 8.dp),
-                    ) {
-                        Text(
-                            text = item.displayTitle,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = state.errorMessage?.let { ReadingStrings.playbackFailed(it) } ?: buildString {
-                                append(state.currentIndex + 1)
-                                append(" / ")
-                                append(state.queue.size)
-                                append(" · ")
-                                append(item.contentType.displayName)
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    ReadingPlaybackSpeedMenu(
-                        speed = state.playbackSpeed,
-                        onSpeedChange = onPlaybackSpeedChange,
-                        onDismissRequest = onBackgroundInteraction,
-                    )
-                }
-                Row(
+            CompositionLocalProvider(LocalAppActionSurface provides AppActionSurface.Embedded) {
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceEvenly,
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
-                    AppIconButton(
-                        onClick = onPrevious,
-                        enabled = state.canPlayPrevious,
-                        modifier = Modifier.testTag(READING_PLAYER_PREVIOUS_TAG),
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        AppIcon(Icons.Default.SkipPrevious, contentDescription = ReadingStrings.previous)
-                    }
-                    AppFilledTonalIconButton(
-                        onClick = onTogglePlayPause,
-                        modifier = Modifier
-                            .testTag(READING_PLAYER_TOGGLE_TAG)
-                            .semantics {
-                                contentDescription = if (state.isActivelyPlaying) ReadingStrings.pauseReading else ReadingStrings.resumeReading
-                            },
-                    ) {
-                        when (state.status) {
-                            ReadingPlaybackStatus.Initializing,
-                            ReadingPlaybackStatus.Loading,
-                            -> AppSpinner(size = 22.dp)
-
-                            ReadingPlaybackStatus.Playing -> AppIcon(Icons.Default.Pause, contentDescription = null)
-
-                            else -> AppIcon(Icons.Default.PlayArrow, contentDescription = null)
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 4.dp, end = 8.dp),
+                        ) {
+                            Text(
+                                text = item.displayTitle,
+                                style = skin.title4,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = state.errorMessage?.let { ReadingStrings.playbackFailed(it) } ?: buildString {
+                                    append(state.currentIndex + 1)
+                                    append(" / ")
+                                    append(state.queue.size)
+                                    append(" · ")
+                                    append(item.contentType.displayName)
+                                },
+                                style = skin.footnote2,
+                                color = skin.onSurfaceVariantSummary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
+                        ReadingPlaybackSpeedMenu(
+                            speed = state.playbackSpeed,
+                            onSpeedChange = onPlaybackSpeedChange,
+                            onDismissRequest = onBackgroundInteraction,
+                        )
                     }
-                    AppIconButton(
-                        onClick = onNext,
-                        enabled = state.canPlayNext,
-                        modifier = Modifier.testTag(READING_PLAYER_NEXT_TAG),
+                    val control = Modifier.size(AppDimens.TouchTarget)
+                    FlowRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceEvenly,
                     ) {
-                        AppIcon(Icons.Default.SkipNext, contentDescription = ReadingStrings.next)
-                    }
-                    AppIconButton(
-                        onClick = onStop,
-                        modifier = Modifier.testTag(READING_PLAYER_STOP_TAG),
-                    ) {
-                        AppIcon(Icons.Default.Stop, contentDescription = ReadingStrings.stopReading)
-                    }
-                    AppIconButton(
-                        onClick = onOpenQueue,
-                        modifier = Modifier.testTag(READING_PLAYER_QUEUE_TAG),
-                    ) {
-                        AppIcon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = ReadingStrings.queue)
+                        AppIconButton(
+                            onClick = onPrevious,
+                            enabled = state.canPlayPrevious,
+                            modifier = control.testTag(READING_PLAYER_PREVIOUS_TAG),
+                        ) {
+                            AppIcon(Icons.Default.SkipPrevious, contentDescription = ReadingStrings.previous)
+                        }
+                        AppFilledTonalIconButton(
+                            onClick = onTogglePlayPause,
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = skin.primary,
+                                contentColor = skin.onPrimary,
+                            ),
+                            modifier = control
+                                .testTag(READING_PLAYER_TOGGLE_TAG)
+                                .semantics {
+                                    contentDescription = if (state.isActivelyPlaying) ReadingStrings.pauseReading else ReadingStrings.resumeReading
+                                },
+                        ) {
+                            when (state.status) {
+                                ReadingPlaybackStatus.Initializing,
+                                ReadingPlaybackStatus.Loading,
+                                -> AppSpinner(size = 22.dp)
+
+                                ReadingPlaybackStatus.Playing -> AppIcon(Icons.Default.Pause, contentDescription = null)
+
+                                else -> AppIcon(Icons.Default.PlayArrow, contentDescription = null)
+                            }
+                        }
+                        AppIconButton(
+                            onClick = onNext,
+                            enabled = state.canPlayNext,
+                            modifier = control.testTag(READING_PLAYER_NEXT_TAG),
+                        ) {
+                            AppIcon(Icons.Default.SkipNext, contentDescription = ReadingStrings.next)
+                        }
+                        AppIconButton(
+                            onClick = onStop,
+                            modifier = control.testTag(READING_PLAYER_STOP_TAG),
+                        ) {
+                            AppIcon(Icons.Default.Stop, contentDescription = ReadingStrings.stopReading)
+                        }
+                        AppIconButton(
+                            onClick = onOpenQueue,
+                            modifier = control.testTag(READING_PLAYER_QUEUE_TAG),
+                        ) {
+                            AppIcon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = ReadingStrings.queue)
+                        }
                     }
                 }
             }
@@ -268,41 +279,39 @@ fun CompactReadingPlayerButton(
         edgeMargin = AppDimens.Space16,
     ) { draggableModifier ->
         AppFloatingToolbar(modifier = draggableModifier.alpha(opacityFraction)) {
-            CompositionLocalProvider(LocalAppGlassEnabled provides false) {
-                ScaledFloatingControl {
-                    AppTextButton(
-                        onClick = onExpand,
-                        modifier = Modifier
-                            .widthIn(min = AppDimens.TouchTarget)
-                            .heightIn(min = AppDimens.TouchTarget)
-                            .testTag(READING_PLAYER_COMPACT_TAG)
-                            .semantics {
-                                contentDescription = ReadingStrings.expandPlayer(state.currentIndex + 1, state.queue.size)
-                            },
-                        contentColor = LocalContentColor.current,
-                        contentPadding = PaddingValues(horizontal = AppDimens.Space8),
-                    ) {
-                        AppIcon(
-                            Icons.Default.Headphones,
-                            contentDescription = null,
-                            modifier = Modifier.size(AppDimens.IconSizeMedium),
-                        )
-                        Spacer(Modifier.width(AppDimens.Space4))
-                        Text(
-                            text = progress,
-                            style = LocalAppSkinTokens.current.footnote1,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                        )
-                    }
+            ScaledFloatingControl {
+                AppTextButton(
+                    onClick = onExpand,
+                    modifier = Modifier
+                        .widthIn(min = AppDimens.TouchTarget)
+                        .heightIn(min = AppDimens.TouchTarget)
+                        .testTag(READING_PLAYER_COMPACT_TAG)
+                        .semantics {
+                            contentDescription = ReadingStrings.expandPlayer(state.currentIndex + 1, state.queue.size)
+                        },
+                    contentColor = LocalContentColor.current,
+                    contentPadding = PaddingValues(horizontal = AppDimens.Space8),
+                ) {
+                    AppIcon(
+                        Icons.Default.Headphones,
+                        contentDescription = null,
+                        modifier = Modifier.size(AppDimens.IconSizeMedium),
+                    )
+                    Spacer(Modifier.width(AppDimens.Space4))
+                    Text(
+                        text = progress,
+                        style = LocalAppSkinTokens.current.footnote1,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                    )
                 }
-                ScaledFloatingControl {
-                    AppIconButton(
-                        onClick = onStop,
-                        modifier = Modifier.size(AppDimens.TouchTarget).testTag(READING_PLAYER_STOP_TAG),
-                    ) {
-                        AppIcon(Icons.Default.Close, contentDescription = ReadingStrings.stopReading)
-                    }
+            }
+            ScaledFloatingControl {
+                AppIconButton(
+                    onClick = onStop,
+                    modifier = Modifier.size(AppDimens.TouchTarget).testTag(READING_PLAYER_STOP_TAG),
+                ) {
+                    AppIcon(Icons.Default.Close, contentDescription = ReadingStrings.stopReading)
                 }
             }
         }
@@ -396,7 +405,9 @@ fun ReadingQueueSheet(
             Column {
                 Text(
                     text = ReadingStrings.queue,
-                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.semantics { heading() },
+                    style = LocalAppSkinTokens.current.title3,
+                    color = LocalAppSkinTokens.current.onSurface,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(

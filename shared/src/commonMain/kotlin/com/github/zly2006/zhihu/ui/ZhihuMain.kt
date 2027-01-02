@@ -333,7 +333,7 @@ fun ZhihuMain(
                                 LocalLifecycleOwner provides mainPaneLifecycleOwner,
                                 LocalNavigationEventDispatcherOwner provides mainPaneDispatcherOwner,
                                 LocalNavigator provides mainPaneNavigator,
-                                LocalSelectedContentDestination provides panes.selectedContentDestination,
+                                LocalSelectedContentDestination provides panes.listSelection,
                             ) {
                                 AppNavDisplay(
                                     navHost = navHost,
@@ -462,7 +462,7 @@ fun ZhihuMain(
                                         onReplace = router::replaceFromDetailPane,
                                         onSwitchAnswer = router::switchAnswerFromDetailPane,
                                     ),
-                                    selectedContentDestination = panes.selectedContentDestination,
+                                    selectedContentDestination = panes.listSelection,
                                     navTransition = navTransition,
                                     navEffects = navEffects,
                                     answerSwitchState = answerSwitchState,

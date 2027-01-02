@@ -47,6 +47,7 @@ fun AppThemeContent(theme: AppTheme, content: @Composable () -> Unit) {
     )
     val baseColorScheme = generatedColorScheme.withAmoledSurfaces(
         enabled = amoledTheme && darkTheme,
+        miuix = themeStyle == ThemeStyle.MIUIX,
     )
 
     ThemeSkinHost(
@@ -62,7 +63,7 @@ fun AppThemeContent(theme: AppTheme, content: @Composable () -> Unit) {
             LocalMiuixStyle provides preferences.miuixStyle,
         ) {
             MaterialExpressiveTheme(
-                colorScheme = colorScheme.withAmoledSurfaces(amoledTheme && darkTheme),
+                colorScheme = colorScheme.withAmoledSurfaces(amoledTheme && darkTheme, themeStyle == ThemeStyle.MIUIX),
                 typography = typography,
             ) {
                 MiuixSkinIndication(enabled = themeStyle == ThemeStyle.MIUIX, content = content)
@@ -88,11 +89,11 @@ private fun ThemeColorSpec.toMaterialKolor(): ColorSpec.SpecVersion = when (this
     ThemeColorSpec.SPEC_2025 -> ColorSpec.SpecVersion.SPEC_2025
 }
 
-private fun ColorScheme.withAmoledSurfaces(enabled: Boolean): ColorScheme {
+private fun ColorScheme.withAmoledSurfaces(enabled: Boolean, miuix: Boolean): ColorScheme {
     if (!enabled) return this
     val black = Color.Black
-    val low = Color(0xFF050505)
-    val high = Color(0xFF0A0A0A)
+    val low = if (miuix) Color(0xFF121214) else Color(0xFF050505)
+    val high = if (miuix) Color(0xFF1C1C1F) else Color(0xFF0A0A0A)
     return copy(
         background = black,
         surface = black,
@@ -102,6 +103,6 @@ private fun ColorScheme.withAmoledSurfaces(enabled: Boolean): ColorScheme {
         surfaceContainerLow = low,
         surfaceContainer = low,
         surfaceContainerHigh = high,
-        surfaceContainerHighest = Color(0xFF101010),
+        surfaceContainerHighest = if (miuix) Color(0xFF26262A) else Color(0xFF101010),
     )
 }

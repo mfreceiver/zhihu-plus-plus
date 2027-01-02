@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -67,8 +66,9 @@ import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
 import com.github.zly2006.zhihu.ui.components.AppCard
 import com.github.zly2006.zhihu.ui.components.AppChip
 import com.github.zly2006.zhihu.ui.components.AppDimens
-import com.github.zly2006.zhihu.ui.components.AppTextButton
+import com.github.zly2006.zhihu.ui.components.AppFollowButton
 import com.github.zly2006.zhihu.ui.components.AuthorBadge
+import com.github.zly2006.zhihu.ui.components.FollowButtonVariant
 import com.github.zly2006.zhihu.ui.components.appTitleClickActions
 import com.github.zly2006.zhihu.ui.components.contentClickable
 import com.github.zly2006.zhihu.ui.subscreens.rememberReadingTextPreferences
@@ -168,7 +168,8 @@ internal fun ArticleMainHeader(
             badge = viewModel.authorBadge,
         ) {
             if (viewModel.canFollowAuthor) {
-                ReadingAuthorFollowButton(
+                AppFollowButton(
+                    variant = FollowButtonVariant.Inline,
                     following = viewModel.authorIsFollowing,
                     changing = viewModel.authorFollowChanging,
                     onClick = { viewModel.toggleAuthorFollow(environment) },
@@ -354,27 +355,5 @@ internal fun ReadingByline(
             }
         }
         trailing()
-    }
-}
-
-@Composable
-internal fun ReadingAuthorFollowButton(
-    following: Boolean,
-    changing: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val skin = LocalAppSkinTokens.current
-    AppTextButton(
-        onClick = onClick,
-        enabled = !changing,
-        contentPadding = PaddingValues(horizontal = AppDimens.Space8),
-        modifier = modifier.heightIn(min = AppDimens.TouchTarget),
-    ) {
-        Text(
-            text = if (following) ContentStrings.following else ContentStrings.follow,
-            style = skin.footnote1,
-            maxLines = 1,
-        )
     }
 }

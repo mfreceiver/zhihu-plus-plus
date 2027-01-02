@@ -42,6 +42,7 @@
     <string name="stop_reading">Stop reading</string>
     <string name="upvoted">Upvoted</string>
     <string name="not_upvoted">Not upvoted</string>
+    <string name="cancel_upvote">Cancel upvote</string>
     <string name="upvote">Upvote</string>
     <string name="comments">Comments</string>
     <string name="saved">Saved</string>
@@ -49,6 +50,7 @@
     <string name="manage_collections">Manage collections</string>
     <string name="downvoted">Downvoted</string>
     <string name="not_downvoted">Not downvoted</string>
+    <string name="cancel_downvote">Cancel downvote</string>
     <string name="downvote">Downvote</string>
     <string name="previous_match">Previous match</string>
     <string name="next_match">Next match</string>
@@ -83,6 +85,7 @@
     <string name="answer">Answer</string>
     <string name="article">Article</string>
     <string name="author_avatar">Author avatar</string>
+    <string name="not_following">Not following</string>
     <string name="following">Following</string>
     <string name="follow">Follow</string>
     <string name="subscribed_columns">Subscribed columns</string>

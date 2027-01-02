@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -39,6 +38,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -49,12 +49,12 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Report
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.outlined.ThumbUp
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,7 +65,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -80,14 +79,12 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.github.zly2006.zhihu.i18n.CommentsStrings
 import com.github.zly2006.zhihu.i18n.ContentStrings
 import com.github.zly2006.zhihu.i18n.ReaderStrings
 import com.github.zly2006.zhihu.navigation.NavDestination
 import com.github.zly2006.zhihu.navigation.Person
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
-import com.github.zly2006.zhihu.ui.components.AppButton
 import com.github.zly2006.zhihu.ui.components.AppDimens
 import com.github.zly2006.zhihu.ui.components.AppDropdownMenuItem
 import com.github.zly2006.zhihu.ui.components.AppIcon
@@ -170,7 +167,7 @@ internal fun CommentItemHeader(
 
 @Composable
 internal fun CommentAuthorName(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+    Text(text, modifier, fontWeight = FontWeight.Bold, style = LocalAppSkinTokens.current.title4)
 }
 
 @Composable
@@ -330,7 +327,6 @@ private fun CommentItemMoreMenu(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun CommentItemActions(
     id: String,
@@ -348,13 +344,12 @@ internal fun CommentItemActions(
 ) {
     BoxWithConstraints {
         val tokens = LocalAppSkinTokens.current
-        val actionContentColor = appPageActionColor()
         val density = LocalDensity.current
         val measurer = rememberTextMeasurer()
         val likeLabel = likeCount?.let(::formatCompactCount).orEmpty()
         val replyLabel = replyCount?.takeIf { it > 0 }?.let(::formatCompactCount).orEmpty()
         val target = AppDimens.TouchTarget
-        val gap = ButtonGroupDefaults.ConnectedSpaceBetween
+        val gap = AppDimens.Space6
 
         fun chipWidth(label: String) = if (label.isEmpty()) {
             target
@@ -363,8 +358,8 @@ internal fun CommentItemActions(
                 val textWidth = measurer
                     .measure(label, tokens.footnote2, softWrap = false)
                     .size.width
-                    .toDp()
-                maxOf(target, textWidth + AppDimens.Space16 + AppDimens.Space4 + AppDimens.Space8 * 2)
+                val fixedWidth = AppDimens.Space16.roundToPx() + AppDimens.Space4.roundToPx() + AppDimens.Space10.roundToPx() * 2
+                maxOf(target, (textWidth + fixedWidth).toDp())
             }
         }
         val showReplies = onReplies != null || replyCount != null
@@ -379,8 +374,9 @@ internal fun CommentItemActions(
         ) {
             CommentItemMoreMenu(id, tagPrefix, deleteEnabled, onDelete, onReport, onViewContent)
             Spacer(Modifier.width(AppDimens.Space4))
-            AppButton(
+            CommentActionPill(
                 onClick = { onLike?.invoke() },
+                selected = isLiked == true,
                 enabled = onLike != null,
                 modifier = Modifier
                     .width(if (showCounts) likeWidth else target)
@@ -395,10 +391,6 @@ internal fun CommentItemActions(
                             stateDescription = ContentStrings.liked
                         }
                     },
-                shape = if (showReplies) ButtonGroupDefaults.connectedLeadingButtonShape else null,
-                containerColor = if (isLiked == true) tokens.primary else tokens.surfaceContainerHigh,
-                contentColor = if (isLiked == true) tokens.onPrimary else actionContentColor,
-                contentPadding = PaddingValues(horizontal = AppDimens.Space8),
             ) {
                 AppIcon(if (isLiked == true) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp, contentDescription = null, modifier = Modifier.size(16.dp))
                 if (showCounts && likeLabel.isNotEmpty()) {
@@ -419,7 +411,6 @@ internal fun CommentItemActions(
                             contentDescription = replyDescription
                             if (replyCount != null && replyCount > 0) stateDescription = CommentsStrings.viewChildCommentCount(replyCount)
                         },
-                    shape = ButtonGroupDefaults.connectedTrailingButtonShape,
                 ) {
                     AppIcon(Icons.AutoMirrored.Outlined.Comment, contentDescription = null, modifier = Modifier.size(16.dp))
                     if (showCounts && replyLabel.isNotEmpty()) {
@@ -432,24 +423,34 @@ internal fun CommentItemActions(
     }
 }
 
-/** 评论行的中性动作；不为没有回调的统计数字提供按钮语义。 */
+/** 评论动作以独立视觉胶囊呈现，点击区域至少为 48dp。 */
 @Composable
 internal fun CommentActionPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = RoundedCornerShape(50),
+    selected: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     val skin = LocalAppSkinTokens.current
-    AppButton(
-        onClick = onClick,
-        modifier = modifier.sizeIn(minWidth = AppDimens.TouchTarget, minHeight = AppDimens.TouchTarget),
-        enabled = enabled,
-        shape = shape,
-        containerColor = skin.surfaceContainerHigh,
-        contentColor = appPageActionColor(),
-        contentPadding = PaddingValues(horizontal = AppDimens.Space8),
-        content = content,
-    )
+    val foreground = if (selected) skin.onPrimary else appPageActionColor()
+    val contentColor = if (enabled) foreground else foreground.copy(alpha = foreground.alpha * 0.38f)
+    Box(
+        modifier = modifier
+            .sizeIn(minWidth = AppDimens.TouchTarget, minHeight = AppDimens.TouchTarget)
+            .contentClickable(enabled = enabled, shape = CircleShape, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 36.dp)
+                .background(if (selected) skin.primary else skin.surfaceContainerHigh, CircleShape)
+                .padding(horizontal = AppDimens.Space10, vertical = AppDimens.Space4),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CompositionLocalProvider(LocalContentColor provides contentColor) { content() }
+        }
+    }
 }

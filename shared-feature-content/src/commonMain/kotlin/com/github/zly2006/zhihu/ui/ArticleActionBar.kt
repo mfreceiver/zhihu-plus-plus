@@ -17,10 +17,14 @@
 
 package com.github.zly2006.zhihu.ui
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -36,13 +40,14 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Comment
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -58,9 +64,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.zly2006.zhihu.data.VoteUpState
 import com.github.zly2006.zhihu.i18n.ContentStrings
-import com.github.zly2006.zhihu.platform.UserMessageSink
-import com.github.zly2006.zhihu.reading.ReadingPlaybackStatus
-import com.github.zly2006.zhihu.reading.rememberReadingPlayerController
 import com.github.zly2006.zhihu.runtime.platform.rememberSettingsStore
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
 import com.github.zly2006.zhihu.ui.components.AppBottomActionBar
@@ -68,9 +71,7 @@ import com.github.zly2006.zhihu.ui.components.AppButton
 import com.github.zly2006.zhihu.ui.components.AppDimens
 import com.github.zly2006.zhihu.ui.components.AppFloatingToolbar
 import com.github.zly2006.zhihu.ui.components.AppIcon
-import com.github.zly2006.zhihu.ui.components.AppIconButton
-import com.github.zly2006.zhihu.ui.components.AppIconToggleButton
-import com.github.zly2006.zhihu.ui.components.AppTextButton
+import com.github.zly2006.zhihu.ui.components.AppSpinner
 import com.github.zly2006.zhihu.ui.components.AppTooltip
 import com.github.zly2006.zhihu.ui.components.settingSkinIsMiuix
 import com.github.zly2006.zhihu.ui.subscreens.FLOATING_BOTTOM_BAR_PREFERENCE_KEY
@@ -80,6 +81,53 @@ import org.jetbrains.compose.resources.painterResource
 import zhihu.uicomponents.generated.resources.Res
 import zhihu.uicomponents.generated.resources.ic_vote_down_24dp
 import zhihu.uicomponents.generated.resources.ic_vote_up_24dp
+
+/** 计数和纯图标动作共用同一触区、选中轮廓和操作标签。 */
+@Composable
+private fun DockActionButton(
+    tag: String,
+    label: String,
+    onClick: () -> Unit,
+    contentColor: Color,
+    containerColor: Color = Color.Transparent,
+    count: Int? = null,
+    active: Boolean? = null,
+    state: String? = null,
+    enabled: Boolean = true,
+    pending: Boolean = false,
+    icon: @Composable () -> Unit,
+) {
+    val size = AppDimens.TouchTarget
+    val bounds = if (count == null) Modifier.size(size) else Modifier.widthIn(min = size).height(size)
+    AppTooltip(label, above = true) {
+        AppButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = bounds.testTag(tag).semantics {
+                contentDescription = label
+                if (active != null) selected = active
+                if (state != null) stateDescription = state
+                onClick(label = label, action = null)
+            },
+            shape = CircleShape,
+            containerColor = containerColor,
+            contentColor = contentColor,
+            contentPadding = PaddingValues(horizontal = if (count == null) 0.dp else AppDimens.Space12),
+        ) {
+            Box(Modifier.size(AppDimens.IconSizeMedium), contentAlignment = Alignment.Center) {
+                if (pending) {
+                    AppSpinner(size = AppDimens.IconSizeCompact, color = LocalContentColor.current)
+                } else {
+                    icon()
+                }
+            }
+            if (count != null) {
+                Spacer(Modifier.width(AppDimens.Space4))
+                Text(formatCompactCount(count), style = LocalAppSkinTokens.current.footnote1, maxLines = 1, softWrap = false)
+            }
+        }
+    }
+}
 
 /** 回答与想法共用两个计数动作和浮栏布局；只有实际支持的附加动作才进同一行。 */
 @Composable
@@ -107,48 +155,29 @@ internal fun ContentActionDock(
     }
     val miuix = settingSkinIsMiuix()
     val actionColor = if (miuix) tokens.onSurface else tokens.onSurfaceVariantSummary
-    val countButton = Modifier.widthIn(min = AppDimens.TouchTarget).height(AppDimens.TouchTarget)
-    val buttonPadding = PaddingValues(horizontal = AppDimens.Space8)
     val dockItems: @Composable RowScope.() -> Unit = {
-        AppTooltip(reactionLabel, above = true) {
-            AppButton(
-                onClick = onReaction,
-                enabled = reactionEnabled,
-                modifier = countButton.testTag(reactionTag).semantics {
-                    selected = reactionSelected
-                    stateDescription = reactionStateDescription
-                    onClick(label = reactionLabel, action = null)
-                },
-                containerColor = if (reactionSelected) tokens.primary else Color.Transparent,
-                contentColor = if (reactionSelected) tokens.onPrimary else actionColor,
-                contentPadding = buttonPadding,
-            ) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_vote_up_24dp),
-                    contentDescription = reactionLabel,
-                    modifier = Modifier.size(AppDimens.IconSizeMedium),
-                )
-                Spacer(Modifier.width(AppDimens.Space4))
-                Text(
-                    if (reactionPending) ContentStrings.submittingEllipsis else formatCompactCount(reactionCount),
-                    style = tokens.footnote1,
-                    maxLines = 1,
-                )
-            }
-        }
-        AppTextButton(
-            onClick = onComments,
-            modifier = countButton.testTag(commentsTag),
-            contentColor = actionColor,
-            contentPadding = buttonPadding,
+        DockActionButton(
+            tag = reactionTag,
+            label = reactionLabel,
+            onClick = onReaction,
+            contentColor = if (reactionSelected) tokens.onPrimary else actionColor,
+            containerColor = if (reactionSelected) tokens.primary else Color.Transparent,
+            count = reactionCount,
+            active = reactionSelected,
+            state = if (reactionPending) "$reactionStateDescription · ${ContentStrings.submittingEllipsis}" else reactionStateDescription,
+            enabled = reactionEnabled,
+            pending = reactionPending,
         ) {
-            AppIcon(
-                Icons.AutoMirrored.Filled.Comment,
-                contentDescription = ContentStrings.comments,
-                modifier = Modifier.size(AppDimens.IconSizeMedium),
-            )
-            Spacer(Modifier.width(AppDimens.Space4))
-            Text(formatCompactCount(commentCount), style = tokens.footnote1, maxLines = 1)
+            Icon(painterResource(Res.drawable.ic_vote_up_24dp), contentDescription = null)
+        }
+        DockActionButton(
+            tag = commentsTag,
+            label = ContentStrings.comments,
+            onClick = onComments,
+            contentColor = actionColor,
+            count = commentCount,
+        ) {
+            AppIcon(Icons.AutoMirrored.Filled.Comment, contentDescription = null)
         }
         moreActions(actionColor)
     }
@@ -162,7 +191,14 @@ internal fun ContentActionDock(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             aboveDock()
-            AppFloatingToolbar(modifier = Modifier.testTag(tag), content = dockItems)
+            AppFloatingToolbar(modifier = Modifier.testTag(tag)) {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(AppDimens.Space4),
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = dockItems,
+                )
+            }
         }
     } else {
         Column(
@@ -172,10 +208,16 @@ internal fun ContentActionDock(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             aboveDock()
-            AppBottomActionBar(
-                modifier = Modifier.testTag(tag),
-                content = dockItems,
-            )
+            AppBottomActionBar(modifier = Modifier.testTag(tag)) {
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()).widthIn(min = maxWidth),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically,
+                        content = dockItems,
+                    )
+                }
+            }
         }
     }
 }
@@ -184,66 +226,47 @@ internal fun ContentActionDock(
 internal fun ArticleActionBar(
     viewModel: ArticleViewModel,
     onVote: (VoteUpState) -> Unit,
-    userMessages: UserMessageSink,
     onShowComments: () -> Unit,
     onShowCollectionDialog: () -> Unit,
 ) {
     val tokens = LocalAppSkinTokens.current
-    val readingPlayer = rememberReadingPlayerController()
-    val playbackStatus = readingPlayer?.state?.value?.status
     val upvoted = viewModel.voteUpState == VoteUpState.Up
+    val downvoted = viewModel.voteUpState == VoteUpState.Down
+    val downvoteLabel = if (downvoted) ContentStrings.cancelDownvote else ContentStrings.downvote
     ContentActionDock(
         tag = "article_action_dock",
         reactionTag = "article_vote_up",
         reactionCount = viewModel.voteUpCount,
         reactionSelected = upvoted,
         reactionEnabled = true,
-        reactionLabel = ContentStrings.upvote,
+        reactionLabel = if (upvoted) ContentStrings.cancelUpvote else ContentStrings.upvote,
         reactionStateDescription = if (upvoted) ContentStrings.upvoted else ContentStrings.notUpvoted,
         onReaction = { onVote(if (viewModel.voteUpState == VoteUpState.Up) VoteUpState.Neutral else VoteUpState.Up) },
         commentsTag = "article_comments",
         commentCount = viewModel.commentCount,
         onComments = onShowComments,
         moreActions = { actionContentColor ->
-            AppIconButton(
+            DockActionButton(
+                tag = "article_collection",
+                label = ContentStrings.manageCollections,
                 onClick = onShowCollectionDialog,
-                modifier = Modifier
-                    .size(AppDimens.TouchTarget)
-                    .testTag("article_collection")
-                    .semantics {
-                        selected = viewModel.isFavorited
-                        stateDescription = if (viewModel.isFavorited) ContentStrings.saved else ContentStrings.notSaved
-                    },
+                active = viewModel.isFavorited,
+                state = if (viewModel.isFavorited) ContentStrings.saved else ContentStrings.notSaved,
+                containerColor = if (viewModel.isFavorited) tokens.primary.copy(alpha = 0.14f) else Color.Transparent,
+                contentColor = if (viewModel.isFavorited) tokens.primary else actionContentColor,
             ) {
-                AppIcon(
-                    if (viewModel.isFavorited) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
-                    contentDescription = ContentStrings.manageCollections,
-                    modifier = Modifier.size(AppDimens.IconSizeMedium),
-                    tint = if (viewModel.isFavorited) tokens.primary else actionContentColor,
-                )
+                AppIcon(if (viewModel.isFavorited) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder, contentDescription = null)
             }
-            AppIconToggleButton(
-                checked = viewModel.voteUpState == VoteUpState.Down,
-                onCheckedChange = { checked ->
-                    onVote(if (checked) VoteUpState.Down else VoteUpState.Neutral)
-                },
-                modifier = Modifier
-                    .size(AppDimens.TouchTarget)
-                    .testTag("article_vote_down")
-                    .semantics {
-                        stateDescription = if (viewModel.voteUpState == VoteUpState.Down) ContentStrings.downvoted else ContentStrings.notDownvoted
-                    },
-                colors = IconButtonDefaults.iconToggleButtonColors(
-                    contentColor = actionContentColor,
-                    checkedContainerColor = tokens.primary,
-                    checkedContentColor = tokens.onPrimary,
-                ),
+            DockActionButton(
+                tag = "article_vote_down",
+                label = downvoteLabel,
+                onClick = { onVote(if (viewModel.voteUpState == VoteUpState.Down) VoteUpState.Neutral else VoteUpState.Down) },
+                active = downvoted,
+                state = if (downvoted) ContentStrings.downvoted else ContentStrings.notDownvoted,
+                containerColor = if (downvoted) tokens.secondaryVariant else Color.Transparent,
+                contentColor = if (downvoted) tokens.onSecondaryVariant else actionContentColor,
             ) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_vote_down_24dp),
-                    contentDescription = ContentStrings.downvote,
-                    modifier = Modifier.size(AppDimens.IconSizeMedium),
-                )
+                Icon(painterResource(Res.drawable.ic_vote_down_24dp), contentDescription = null)
             }
         },
     )

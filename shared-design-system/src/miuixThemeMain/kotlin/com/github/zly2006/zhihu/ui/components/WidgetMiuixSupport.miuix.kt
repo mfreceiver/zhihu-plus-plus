@@ -42,6 +42,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -87,16 +88,20 @@ internal actual fun MiuixBottomActionBar(
                 thickness = 0.5.dp,
                 color = MiuixTheme.colorScheme.dividerLine,
             )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                    .heightIn(min = 52.dp)
-                    .padding(horizontal = AppDimens.PageHorizontalPadding, vertical = AppDimens.Space4),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-                content = content,
-            )
+            CompositionLocalProvider(LocalAppActionSurface provides AppActionSurface.Embedded) {
+                ProvideAppContentColor(MiuixTheme.colorScheme.onSurface) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                            .heightIn(min = 52.dp)
+                            .padding(horizontal = AppDimens.PageHorizontalPadding, vertical = AppDimens.Space4),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically,
+                        content = content,
+                    )
+                }
+            }
         }
     }
 }

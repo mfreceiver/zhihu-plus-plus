@@ -55,10 +55,12 @@ import com.github.zly2006.zhihu.navigation.resolveNavigationUrl
 import com.github.zly2006.zhihu.ui.components.AppChip
 import com.github.zly2006.zhihu.ui.components.AppDimens
 import com.github.zly2006.zhihu.ui.components.AppEmptyState
+import com.github.zly2006.zhihu.ui.components.AppFollowButton
 import com.github.zly2006.zhihu.ui.components.AppPageTitleBarScrollState
 import com.github.zly2006.zhihu.ui.components.AppTextButton
 import com.github.zly2006.zhihu.ui.components.ContentEndMarker
 import com.github.zly2006.zhihu.ui.components.FeedItemSurface
+import com.github.zly2006.zhihu.ui.components.FollowButtonVariant
 import com.github.zly2006.zhihu.ui.components.PageTurnTarget
 import com.github.zly2006.zhihu.ui.components.appPageTitleBarScroll
 import com.github.zly2006.zhihu.ui.components.contentClickable
@@ -142,7 +144,8 @@ internal fun PinContent(
                 maxLines = Int.MAX_VALUE,
             ) {
                 if (canFollowAuthor) {
-                    ReadingAuthorFollowButton(
+                    AppFollowButton(
+                        variant = FollowButtonVariant.Inline,
                         following = pin.author.isFollowing,
                         changing = authorFollowChanging,
                         onClick = onFollowAuthor,

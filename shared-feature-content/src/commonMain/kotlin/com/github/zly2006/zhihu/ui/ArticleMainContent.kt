@@ -199,7 +199,6 @@ internal fun ArticleMainContent(
                 ArticleMainBottomBar(
                     viewModel = viewModel,
                     onVote = onVote,
-                    userMessages = userMessages,
                     bottomBarState = bottomBarState,
                     readingPlayerOverlayPadding = readingPlayerOverlayPadding,
                     onShowComments = onShowComments,
@@ -470,7 +469,6 @@ private fun ArticleMainTopBar(
 private fun ArticleMainBottomBar(
     viewModel: ArticleViewModel,
     onVote: (VoteUpState) -> Unit,
-    userMessages: UserMessageSink,
     bottomBarState: ArticleBottomBarState,
     readingPlayerOverlayPadding: Dp,
     onShowComments: () -> Unit,
@@ -491,7 +489,6 @@ private fun ArticleMainBottomBar(
                 ArticleActionBar(
                     viewModel = viewModel,
                     onVote = onVote,
-                    userMessages = userMessages,
                     onShowComments = onShowComments,
                     onShowCollectionDialog = onShowCollectionDialog,
                 )

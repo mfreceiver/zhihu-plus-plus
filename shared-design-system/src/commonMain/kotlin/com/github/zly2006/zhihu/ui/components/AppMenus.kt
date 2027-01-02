@@ -97,6 +97,7 @@ fun AppMoreMenu(
             enabled = enabled,
             modifier = if (compact) modifier else modifier.size(AppDimens.TouchTarget),
             compact = compact,
+            surface = if (compact) AppActionSurface.Embedded else LocalAppActionSurface.current,
         ) {
             AppIcon(
                 Icons.Default.MoreVert,

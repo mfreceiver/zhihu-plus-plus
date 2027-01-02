@@ -42,6 +42,7 @@
     <string name="stop_reading">停止朗读</string>
     <string name="upvoted">已赞同</string>
     <string name="not_upvoted">未赞同</string>
+    <string name="cancel_upvote">取消赞同</string>
     <string name="upvote">赞同</string>
     <string name="comments">评论</string>
     <string name="saved">已收藏</string>
@@ -49,6 +50,7 @@
     <string name="manage_collections">管理收藏</string>
     <string name="downvoted">已反对</string>
     <string name="not_downvoted">未反对</string>
+    <string name="cancel_downvote">取消反对</string>
     <string name="downvote">反对</string>
     <string name="previous_match">上一处</string>
     <string name="next_match">下一处</string>
@@ -83,6 +85,7 @@
     <string name="answer">回答</string>
     <string name="article">文章</string>
     <string name="author_avatar">作者头像</string>
+    <string name="not_following">未关注</string>
     <string name="following">已关注</string>
     <string name="follow">关注</string>
     <string name="subscribed_columns">我订阅的专栏</string>

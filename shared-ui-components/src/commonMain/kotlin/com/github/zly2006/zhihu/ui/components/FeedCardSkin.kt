@@ -29,5 +29,6 @@ internal expect fun MiuixFeedCard(
     onClickLabel: String?,
     onLongClickLabel: String?,
     containerTint: Color,
+    selected: Boolean,
     content: @Composable () -> Unit,
 )

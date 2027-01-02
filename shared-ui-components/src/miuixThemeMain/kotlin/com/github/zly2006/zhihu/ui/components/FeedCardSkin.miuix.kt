@@ -30,7 +30,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
+import com.github.zly2006.zhihu.theme.LocalAppTheme
 import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.utils.SinkFeedback
 import top.yukonga.miuix.kmp.theme.LocalContentColor as MiuixContentColor
@@ -43,16 +47,19 @@ internal actual fun MiuixFeedCard(
     onClickLabel: String?,
     onLongClickLabel: String?,
     containerTint: Color,
+    selected: Boolean,
     content: @Composable () -> Unit,
 ) {
     val colors = CardDefaults.defaultColors()
     val fill = containerTint.compositeOver(colors.color)
+    val borderColor = LocalAppSkinTokens.current.primary.copy(alpha = if (LocalAppTheme.current.isDarkTheme) 0.45f else 0.35f)
+    val cardModifier = if (selected) modifier.squircleBorder(1.dp, borderColor, CardDefaults.CornerRadius) else modifier
     val interaction = if (onClick != null || onLongClick != null) remember { MutableInteractionSource() } else null
     // 沿用原生 Card 的轮廓及下沉；子动作独立处理自己的反馈。
     val surface = if (interaction == null) {
-        modifier.squircleSurface(fill, CardDefaults.CornerRadius)
+        cardModifier.squircleSurface(fill, CardDefaults.CornerRadius)
     } else {
-        modifier
+        cardModifier
             .indication(interaction, remember { SinkFeedback() })
             .squircleSurface(fill, CardDefaults.CornerRadius)
             .combinedClickable(

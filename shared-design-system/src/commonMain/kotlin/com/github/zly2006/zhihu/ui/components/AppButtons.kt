@@ -47,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -57,6 +58,10 @@ import androidx.compose.ui.unit.Dp
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
 import androidx.compose.material3.ButtonDefaults as M3ButtonDefaults
 
+enum class AppActionSurface { Standalone, Embedded }
+
+val LocalAppActionSurface = staticCompositionLocalOf { AppActionSurface.Standalone }
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppIconButton(
@@ -65,10 +70,11 @@ fun AppIconButton(
     enabled: Boolean = true,
     colors: IconButtonColors = IconButtonDefaults.iconButtonColors(),
     compact: Boolean = false,
+    surface: AppActionSurface = LocalAppActionSurface.current,
     content: @Composable () -> Unit,
 ) {
     if (settingSkinIsMiuix()) {
-        MiuixButtons.iconButton(onClick, modifier, enabled, colors, compact, content)
+        MiuixButtons.iconButton(onClick, modifier, enabled, colors, compact, surface, content)
         return
     }
     IconButton(
@@ -137,11 +143,12 @@ fun AppFilledTonalIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: IconButtonColors = IconButtonDefaults.filledTonalIconButtonColors(),
+    colors: IconButtonColors? = null,
+    surface: AppActionSurface = LocalAppActionSurface.current,
     content: @Composable () -> Unit,
 ) {
     if (settingSkinIsMiuix()) {
-        MiuixButtons.filledTonalIconButton(onClick, modifier, enabled, colors, content)
+        MiuixButtons.filledTonalIconButton(onClick, modifier, enabled, colors, surface, content)
         return
     }
     FilledTonalIconButton(
@@ -149,7 +156,7 @@ fun AppFilledTonalIconButton(
         shapes = IconButtonDefaults.shapes(),
         modifier = modifier,
         enabled = enabled,
-        colors = colors,
+        colors = colors ?: IconButtonDefaults.filledTonalIconButtonColors(),
         content = content,
     )
 }

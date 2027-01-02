@@ -75,8 +75,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -92,8 +90,8 @@ import com.github.zly2006.zhihu.runtime.environment.rememberPageEnvironment
 import com.github.zly2006.zhihu.runtime.platform.rememberSettingsStore
 import com.github.zly2006.zhihu.runtime.platform.rememberUserMessageSink
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
-import com.github.zly2006.zhihu.ui.components.AppButton
 import com.github.zly2006.zhihu.ui.components.AppDimens
+import com.github.zly2006.zhihu.ui.components.AppFollowButton
 import com.github.zly2006.zhihu.ui.components.AppIcon
 import com.github.zly2006.zhihu.ui.components.AppIconButton
 import com.github.zly2006.zhihu.ui.components.AppMetadataLoadState
@@ -101,7 +99,6 @@ import com.github.zly2006.zhihu.ui.components.AppOutlinedButton
 import com.github.zly2006.zhihu.ui.components.AppPullToRefreshBox
 import com.github.zly2006.zhihu.ui.components.AppScaffold
 import com.github.zly2006.zhihu.ui.components.AppSegmentedControl
-import com.github.zly2006.zhihu.ui.components.AppSpinner
 import com.github.zly2006.zhihu.ui.components.AppTabRow
 import com.github.zly2006.zhihu.ui.components.AppTextButton
 import com.github.zly2006.zhihu.ui.components.AppTopBar
@@ -429,8 +426,8 @@ private fun TopicHeader(
                                 detail.totalPv.takeIf(String::isNotBlank)?.let { ContentStrings.topicViews(formatTopicCount(it)) },
                                 detail.discussCount.takeIf(String::isNotBlank)?.let { ContentStrings.topicDiscussions(formatTopicCount(it)) },
                             ).joinToString(" · ").ifBlank { ContentStrings.topic },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = LocalAppSkinTokens.current.footnote2,
+                            color = LocalAppSkinTokens.current.onSurfaceVariantSummary,
                         )
                     }
                 }
@@ -483,31 +480,14 @@ private fun TopicHeader(
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             val isFollowing = detail?.isFollowing == true
-            AppButton(
+            AppFollowButton(
+                following = isFollowing,
                 onClick = { detail?.let { onFollowingChange(!it.isFollowing) } },
-                enabled = detail != null && !isFollowingChanging && !isDetailLoading,
-                modifier =
-                    Modifier
-                        .width(IntrinsicSize.Max)
-                        .testTag(TOPIC_FOLLOW_BUTTON_TAG)
-                        .semantics { selected = isFollowing },
-                containerColor = if (isFollowing) {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
-                } else {
-                    MaterialTheme.colorScheme.primary
-                },
-                contentColor = if (isFollowing) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    MaterialTheme.colorScheme.onPrimary
-                },
-            ) {
-                if (isFollowingChanging) {
-                    AppSpinner()
-                } else {
-                    Text(if (isFollowing) ContentStrings.following else ContentStrings.followTopic)
-                }
-            }
+                enabled = detail != null && !isDetailLoading,
+                changing = isFollowingChanging,
+                modifier = Modifier.width(IntrinsicSize.Max).testTag(TOPIC_FOLLOW_BUTTON_TAG),
+                followLabel = ContentStrings.followTopic,
+            )
             AppOutlinedButton(
                 onClick = onWritePin,
                 enabled = detail?.topicId != null,
@@ -530,15 +510,15 @@ private fun TopicStat(
     Column(modifier = modifier) {
         Text(
             text = value,
-            style = MaterialTheme.typography.titleMedium,
+            style = LocalAppSkinTokens.current.title4,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = LocalAppSkinTokens.current.footnote2,
+            color = LocalAppSkinTokens.current.onSurfaceVariantSummary,
         )
     }
 }

@@ -17,13 +17,13 @@
 
 package com.github.zly2006.zhihu.ui
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Image
@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.github.zly2006.zhihu.i18n.ContentStrings
 import com.github.zly2006.zhihu.ui.components.AppDimens
+import com.github.zly2006.zhihu.ui.components.AppFloatingToolbar
 import com.github.zly2006.zhihu.ui.components.AppIcon
 import com.github.zly2006.zhihu.ui.components.AppIconButton
 import com.github.zly2006.zhihu.ui.components.AppSegmentedControl
@@ -102,13 +103,12 @@ internal fun ColumnScope.WriteArticleScreenEditor(
             enabled = !isSubmitting && !isEditorConverting,
         )
     }
-    Row(
+    AppFloatingToolbar(
         modifier = Modifier
             .align(Alignment.CenterHorizontally)
             .padding(vertical = AppDimens.Space8)
-            .testTag("write_article_action_toolbar"),
-        horizontalArrangement = Arrangement.spacedBy(AppDimens.Space8),
-        verticalAlignment = Alignment.CenterVertically,
+            .testTag("write_article_action_toolbar")
+            .horizontalScroll(rememberScrollState()),
     ) {
         AppIconButton(
             onClick = onPreview,

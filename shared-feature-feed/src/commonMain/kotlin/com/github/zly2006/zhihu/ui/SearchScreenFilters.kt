@@ -52,6 +52,7 @@ import com.github.zly2006.zhihu.ui.components.AppIcon
 import com.github.zly2006.zhihu.ui.components.AppOutlinedButton
 import com.github.zly2006.zhihu.ui.components.AppTextButton
 import com.github.zly2006.zhihu.ui.components.rememberAppBottomSheetState
+import com.github.zly2006.zhihu.ui.components.settingSkinIsMiuix
 import com.github.zly2006.zhihu.viewmodel.feed.SearchContentType
 import com.github.zly2006.zhihu.viewmodel.feed.SearchFilters
 import com.github.zly2006.zhihu.viewmodel.feed.SearchSortOption
@@ -60,6 +61,7 @@ import com.github.zly2006.zhihu.viewmodel.feed.SearchTimeRange
 @Composable
 internal fun SearchFilterEntry(filters: SearchFilters, onClick: () -> Unit) {
     val skin = LocalAppSkinTokens.current
+    val horizontalPadding = if (settingSkinIsMiuix()) AppDimens.FeedCardHorizontalPaddingMiuix else AppDimens.FeedCardHorizontalPaddingM3e
     val activeCount = listOf(
         filters.sort != SearchSortOption.Default,
         filters.contentType != SearchContentType.All,
@@ -68,14 +70,18 @@ internal fun SearchFilterEntry(filters: SearchFilters, onClick: () -> Unit) {
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = AppDimens.PageHorizontalPadding, vertical = AppDimens.Space8)
-            .testTag("search_filter_button"),
+            .padding(
+                start = horizontalPadding,
+                end = horizontalPadding,
+                top = AppDimens.Space8,
+                bottom = AppDimens.FeedCardVerticalSpacingMiuix,
+            ).testTag("search_filter_button"),
         onClick = onClick,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(AppDimens.Space12)
+                .padding(horizontal = AppDimens.FeedCardContentHorizontalPadding, vertical = AppDimens.Space12)
                 .testTag("search_filter_context"),
             horizontalArrangement = Arrangement.spacedBy(AppDimens.Space12),
             verticalAlignment = Alignment.CenterVertically,

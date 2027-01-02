@@ -37,3 +37,6 @@ internal fun ProvideContentColorTextStyle(
         content = content,
     )
 }
+
+@Composable
+internal expect fun ProvideAppContentColor(color: Color, content: @Composable () -> Unit)

@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -33,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -102,8 +103,8 @@ internal fun AppModalContent(
     Layout(
         content = {
             if (title != null) {
-                Box(Modifier.fillMaxWidth().layoutId("title")) {
-                    CompositionLocalProvider(LocalContentColor provides tokens.onSurface) {
+                Box(Modifier.fillMaxWidth().layoutId("title").semantics(mergeDescendants = true) { heading() }) {
+                    ProvideAppContentColor(tokens.onSurface) {
                         ProvideTextStyle(tokens.title2, content = title)
                     }
                 }
@@ -112,7 +113,7 @@ internal fun AppModalContent(
                 Column(
                     Modifier.fillMaxWidth().layoutId("body").verticalScroll(rememberScrollState()),
                 ) {
-                    CompositionLocalProvider(LocalContentColor provides tokens.onSurface) {
+                    ProvideAppContentColor(tokens.onSurface) {
                         ProvideTextStyle(tokens.main, content = text)
                     }
                 }
