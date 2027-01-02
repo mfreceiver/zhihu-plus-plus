@@ -1,0 +1,4 @@
+Vote highlights now follow the floating toolbar shape. Pin likes keep their count while submitting.
+Comments have separate like and reply buttons. Follow buttons now distinguish the current state from the next action.
+Home, playback, image preview and editing controls use fewer overlapping glass surfaces.
+Split view highlights the open item. Search filters align with result cards, and AMOLED mode has clearer contrast between surfaces.
