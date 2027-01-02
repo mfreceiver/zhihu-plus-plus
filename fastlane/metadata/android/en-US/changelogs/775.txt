@@ -1,0 +1,2 @@
+The app icon, name and version now appear at the top left of Home and hide together with Search and your avatar.
+Answers and pins now share the same reading setting for the title bar and bottom actions. With synchronized hiding enabled, both bars hide as you scroll down and return when you scroll back or approach the end. The title bar stays visible during in-page search.
