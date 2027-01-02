@@ -284,6 +284,8 @@ class RootCommentViewModel(
     }
 
     private var initialCommentLoaded = false
+    var initialCommentResult by mutableStateOf<Boolean?>(null)
+        private set
     var initialChildComment by mutableStateOf<DataHolder.Comment?>(null)
         private set
 
@@ -408,16 +410,27 @@ class RootCommentViewModel(
                 /** 列表忽略 anchor_comment_id，先由详情定位根评论；https://github.com/zly2006/zhihu-plus-plus/issues/569 */
                 val resolvedAnchor = resolveCommentAnchor(initialCommentId, environment)
                 currentCoroutineContext().ensureActive()
-                if (!isCurrentPage()) return
-                initialChildComment = resolvedAnchor.target.takeIf { it.id != resolvedAnchor.root.id }
+                if (!isCurrentPage()) {
+                    initialCommentLoaded = false
+                    return
+                }
                 commitPage(
                     environment = environment,
                     data = listOf(resolvedAnchor.root),
                     rawData = JsonArray(emptyList()),
+                    onCommit = {
+                        initialChildComment = resolvedAnchor.target.takeIf { it.id != resolvedAnchor.root.id }
+                        initialCommentResult = true
+                    },
                 )
+                if (initialCommentResult == null) initialCommentLoaded = false
             } catch (error: Exception) {
-                if (error is CancellationException) throw error
+                if (error is CancellationException) {
+                    initialCommentLoaded = false
+                    throw error
+                }
                 AppLog.e("RootCommentViewModel", "Failed to resolve comment anchor", error)
+                if (isCurrentPage()) initialCommentResult = false else initialCommentLoaded = false
             }
         }
         currentCoroutineContext().ensureActive()

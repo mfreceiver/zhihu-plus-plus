@@ -18,6 +18,8 @@
 package com.github.zly2006.zhihu.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +41,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GraphicEq
@@ -68,7 +71,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -92,6 +97,7 @@ import com.github.zly2006.zhihu.ui.subscreens.PREF_FAB_OPACITY
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+const val READING_PLAYER_OPEN_CURRENT_TAG = "reading_player_open_current"
 const val READING_PLAYER_BAR_TAG = "reading_player_bar"
 const val READING_PLAYER_COMPACT_TAG = "reading_player_compact"
 const val READING_PLAYER_PREVIOUS_TAG = "reading_player_previous"
@@ -126,6 +132,7 @@ fun ReadingPlayerBar(
     onOpenQueue: () -> Unit,
     onPlaybackSpeedChange: (Float) -> Unit,
     onBackgroundInteraction: () -> Unit,
+    onOpenCurrent: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val item = state.currentItem ?: return
@@ -142,6 +149,7 @@ fun ReadingPlayerBar(
                     shape = barShape,
                     tint = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = AppDimens.GlassContainerAlpha),
                 ).fillMaxWidth()
+                .pointerInput(Unit) { detectTapGestures { } }
                 .testTag(READING_PLAYER_BAR_TAG),
             shape = barShape,
             color = appGlassContainerColor(MaterialTheme.colorScheme.surfaceContainerHighest),
@@ -159,31 +167,60 @@ fun ReadingPlayerBar(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(
+                        Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(start = 4.dp, end = 8.dp),
+                                .then(
+                                    if (onOpenCurrent != null) {
+                                        Modifier.testTag(READING_PLAYER_OPEN_CURRENT_TAG).clickable(
+                                            role = Role.Button,
+                                            onClickLabel = ReadingStrings.openCurrent,
+                                            onClick = onOpenCurrent,
+                                        )
+                                    } else {
+                                        Modifier
+                                    },
+                                ).padding(start = 4.dp, end = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                text = item.displayTitle,
-                                style = skin.title4,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = state.errorMessage?.let { ReadingStrings.playbackFailed(it) } ?: buildString {
-                                    append(state.currentIndex + 1)
-                                    append(" / ")
-                                    append(state.queue.size)
-                                    append(" · ")
-                                    append(item.contentType.displayName)
-                                },
-                                style = skin.footnote2,
-                                color = skin.onSurfaceVariantSummary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = item.displayTitle,
+                                    style = skin.title4,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = buildString {
+                                        val error = state.errorMessage
+                                        if (error != null) {
+                                            append(ReadingStrings.playbackFailed(error))
+                                        } else {
+                                            append(state.currentIndex + 1)
+                                            append(" / ")
+                                            append(state.queue.size)
+                                            append(" · ")
+                                            append(item.contentType.displayName)
+                                        }
+                                        if (onOpenCurrent != null) {
+                                            append(" · ")
+                                            append(ReadingStrings.openCurrentHint)
+                                        }
+                                    },
+                                    style = skin.footnote2,
+                                    color = skin.onSurfaceVariantSummary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (onOpenCurrent != null) {
+                                AppIcon(
+                                    Icons.AutoMirrored.Filled.OpenInNew,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
                         }
                         ReadingPlaybackSpeedMenu(
                             speed = state.playbackSpeed,

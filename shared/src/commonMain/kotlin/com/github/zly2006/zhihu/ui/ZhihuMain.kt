@@ -28,47 +28,50 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.rememberLifecycleOwner
-import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
-import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import com.github.zly2006.zhihu.comments.commentPanelContent
 import com.github.zly2006.zhihu.i18n.AppStrings
+import com.github.zly2006.zhihu.i18n.ReaderStrings
 import com.github.zly2006.zhihu.navigation.Account
-import com.github.zly2006.zhihu.navigation.EmptyDetail
+import com.github.zly2006.zhihu.navigation.Article
+import com.github.zly2006.zhihu.navigation.ArticleType
 import com.github.zly2006.zhihu.navigation.LocalNavigator
 import com.github.zly2006.zhihu.navigation.Login
 import com.github.zly2006.zhihu.navigation.MainTabs
 import com.github.zly2006.zhihu.navigation.Navigator
-import com.github.zly2006.zhihu.navigation.isListPaneDestination
 import com.github.zly2006.zhihu.navigation.isSystemContactUri
 import com.github.zly2006.zhihu.navigation.resolveNavigationUrl
 import com.github.zly2006.zhihu.reading.ReadingPlayerState
 import com.github.zly2006.zhihu.reading.rememberReadingPlayerController
+import com.github.zly2006.zhihu.runtime.account.rememberZhihuAccountStore
 import com.github.zly2006.zhihu.runtime.platform.rememberSettingsStore
 import com.github.zly2006.zhihu.runtime.platform.rememberUserMessageSink
 import com.github.zly2006.zhihu.runtime.storage.filter.getContentFilterDatabase
@@ -90,7 +93,6 @@ import com.github.zly2006.zhihu.ui.navigation.AppNavHost
 import com.github.zly2006.zhihu.ui.navigation.LocalAppNavEntry
 import com.github.zly2006.zhihu.ui.navigation.LocalNavEntryOverlayStack
 import com.github.zly2006.zhihu.ui.navigation.NavEntryOverlayStack
-import com.github.zly2006.zhihu.ui.navigation.rememberAppNavHost
 import com.github.zly2006.zhihu.ui.state.AccountViewModelStoreProvider
 import com.github.zly2006.zhihu.ui.subscreens.APP_BLUR_PREFERENCE_KEY
 import com.github.zly2006.zhihu.ui.subscreens.FLOATING_BOTTOM_BAR_PREFERENCE_KEY
@@ -119,6 +121,8 @@ fun ZhihuMain(
     onDismissAccountSheet: () -> Unit = {},
 ) = BoxWithConstraints(modifier = modifier.fillMaxSize()) {
     val containerWidth = maxWidth
+    val containerHeight = maxHeight
+    val accountClient = rememberZhihuAccountStore().client
     val layoutDirection = LocalLayoutDirection.current
     val bottomPadding = ScaffoldDefaults.contentWindowInsets.asPaddingValues().calculateBottomPadding()
     val preferenceState = tabsState.preferences
@@ -151,15 +155,12 @@ fun ZhihuMain(
         label = "overlayBlurRadius",
     )
 
-    val paneStateHolder = rememberSaveableStateHolder()
-    val detailHost = rememberAppNavHost(EmptyDetail)
-    val paneState = rememberZhihuMainPaneState(settings, detailHost)
+    val paneState = rememberZhihuMainPaneState(settings)
     val readingUi = rememberZhihuMainReadingPlayerUiState(readingPlayerState)
     val density = LocalDensity.current
 
     val panes = zhihuMainPaneLayout(
         navHost = navHost,
-        detailHost = detailHost,
         paneState = paneState,
         containerWidth = containerWidth,
         containerHeight = maxHeight,
@@ -169,60 +170,52 @@ fun ZhihuMain(
         isListDetailCapable = isListDetailCapable,
         landscapeListDetailEnabled = preferenceState.landscapeListDetailEnabled,
     )
-    val stacks = panes.stacks
-    val currentDestination = stacks.currentDestination
-    val detailEntryId = detailHost.topEntryId
-    val refreshPrimaryEntry = if (panes.showDetailPane || panes.hasMainReadingListContext) detailEntryId else stacks.currentEntryId
-    val refreshSecondaryEntry = when {
-        (panes.showListDetail && panes.showDetailPane) || panes.showMainReadingListContext -> stacks.currentEntryId
-        panes.showMainStackListDetail && currentDestination != Login -> stacks.mainListEntry?.id
-        panes.showDetailStackListDetail -> stacks.detailListEntry?.id
-        else -> null
-    }
+    val projection = panes.projection
+    val backProjection = panes.backProjection
+    val currentDestination = panes.currentEntry.destination
+    val activeEntries = projection.activeEntries
+    val primaryEntryId = panes.currentEntry.id
+    val secondaryEntryId = activeEntries.firstOrNull { it.id != primaryEntryId }?.id
     val overlayStack = remember { NavEntryOverlayStack() }
-    val overlayEntry = overlayStack.topEntryId(refreshPrimaryEntry, refreshSecondaryEntry)
-    val swipeBack = if (overlayEntry == null) {
+    val overlayEntry = overlayStack.topEntryId(primaryEntryId, secondaryEntryId)
+    val swipeBack = if (overlayEntry == null && overlayBlurController.openedOverlayCount == 0 && !accountSheetVisible) {
         appNavSwipeDismiss(layoutDirection == LayoutDirection.Rtl)
     } else {
         NavSwipeDirection.None
     }
-    BindRefreshShortcutPanes(refreshPrimaryEntry, refreshSecondaryEntry) {
-        overlayEntry == null &&
-            navHost.topEntryId == stacks.currentEntryId &&
-            detailHost.topEntryId == detailEntryId &&
-            paneState.detailOwnerEntryId == stacks.detailOwnerEntryId &&
-            overlayBlurController.openedOverlayCount == 0 &&
-            (refreshSecondaryEntry == null || navHost.containsEntry(refreshSecondaryEntry) || detailHost.containsEntry(refreshSecondaryEntry))
+    BindRefreshShortcutPanes(primaryEntryId, secondaryEntryId) {
+        overlayEntry == null && overlayBlurController.openedOverlayCount == 0 &&
+            navHost.topEntryId == primaryEntryId &&
+            (secondaryEntryId == null || navHost.containsEntry(secondaryEntryId))
     }
-    val mainPaneLifecycleOwner = rememberLifecycleOwner(
-        maxLifecycle = if (panes.mainPaneVisible) Lifecycle.State.RESUMED else Lifecycle.State.CREATED,
-    )
-
-    /** 先处理可见的最上层面板，再按两栏页面的打开顺序返回。 */
-    val detailPaneTakesBack = panes.detailPaneVisible &&
-        panes.hasOpenSecondaryDetail &&
-        (overlayEntry?.let(detailHost::containsEntry) ?: panes.detailPaneHandlesBack)
-    val mainPaneDispatcherOwner = rememberNavigationEventDispatcherOwner(
-        enabled = panes.mainPaneVisible && !detailPaneTakesBack,
-        parent = LocalNavigationEventDispatcherOwner.current,
-    )
-    LaunchedEffect(stacks.currentEntryId, stacks.detailOwnerEntryId, detailEntryId) {
-        // 主栈退掉打开详情的页面后，详情栈只退到仍有来源的那一层。
-        while (paneState.detailOwnerEntryId?.let(navHost::containsEntry) == false && detailHost.back()) { }
-        paneState.pruneDetailOwners()
+    val answerSwitchState = remember(navHost, accountClient) { AnswerSwitchTransitionState() }
+    // 图层由主壳持有，替换访问后旧页可以立即销毁。只给当前可见回答分配。
+    val activeAnswer = activeEntries.firstOrNull { (it.destination as? Article)?.type == ArticleType.Answer }
+    val answerLayer = if (activeAnswer != null) {
+        key(accountClient, containerWidth, containerHeight) {
+            val first = rememberGraphicsLayer()
+            val second = rememberGraphicsLayer()
+            DisposableEffect(first, second) {
+                onDispose {
+                    answerSwitchState.forget(first)
+                    answerSwitchState.forget(second)
+                }
+            }
+            remember(activeAnswer.id) { if (answerSwitchState.transition?.outgoing === first) second else first }
+        }
+    } else {
+        null
     }
-    val routerScope = rememberCoroutineScope()
-    val answerSwitchState = remember(navHost, detailHost, routerScope) {
-        AnswerSwitchTransitionState(routerScope)
+    val router = remember(navHost, panes.isLargeLandscape, navigationCoordinator, answerSwitchState) {
+        ZhihuMainRouter(navHost, panes.isLargeLandscape, navigationCoordinator, answerSwitchState)
     }
-    val router = remember(navHost, detailHost, paneState, panes, navigationCoordinator, answerSwitchState) {
-        ZhihuMainRouter(navHost, detailHost, paneState, panes, navigationCoordinator, answerSwitchState)
-    }
-
+    val currentItem = readingPlayerState.currentItem
+    val readingEntry = currentItem?.let { item -> activeEntries.lastOrNull { it.destination.matchesReadingItem(item) } }
+    val isViewingCurrentItem = readingEntry != null
     val isReadingPlayerExpanded = readingPlayerState.hasSession &&
-        (panes.isOnReadingDetail || readingUi.isExpandedByUser)
+        (isViewingCurrentItem || readingUi.isExpandedByUser)
     val shouldCompactPlayerOnBackgroundInteraction by rememberUpdatedState(
-        readingUi.isExpandedByUser && !panes.isOnReadingDetail,
+        readingUi.isExpandedByUser && !isViewingCurrentItem,
     )
     val readingPlayerOverlayPadding = if (isReadingPlayerExpanded) with(density) { readingUi.heightPx.toDp() } else 0.dp
     ZhihuMainReadingPlayerEffects(
@@ -230,7 +223,9 @@ fun ZhihuMain(
         readingPlayerState = readingPlayerState,
         currentDestination = currentDestination,
         isOnArticle = panes.isOnArticle,
-        onOpenReadingDestination = { router.openReadingDestination(it, onlyIfReading = true) },
+        autoFollowBlocked = overlayEntry != null || overlayBlurController.openedOverlayCount > 0 || accountSheetVisible,
+        isReadingItemVisible = { item -> activeEntries.any { it.destination.matchesReadingItem(item) } },
+        onOpenReadingDestination = { destination, previous -> router.openReadingDestination(destination, previous) },
     )
 
     val tabs = rememberZhihuMainTabs(
@@ -240,15 +235,11 @@ fun ZhihuMain(
         animatePageScroll = true,
         onTabClicked = { readingUi.isExpandedByUser = false },
     )
-    val playerEntryId = if (panes.showDetailPane || (panes.hasMainReadingListContext && !panes.isLargeLandscape)) {
-        detailHost.topEntryId
-    } else {
-        stacks.currentEntryId
-    }
+    val playerEntryId = readingEntry?.id ?: primaryEntryId
     val compactBottomBarHeight = if (readingPlayerState.hasSession && !isReadingPlayerExpanded) {
         maxOf(
-            playerEntryId?.let { readingUi.bottomBarHeightReaders[it]?.invoke() } ?: 0.dp,
-            if (playerEntryId == stacks.currentEntryId && panes.showMainNavigation && showMainNavigationBar && !panes.sideRailEligible && (!autoHideBottomBar || tabs.state.isBottomBarVisible)) {
+            readingUi.bottomBarHeightReaders[playerEntryId]?.invoke() ?: 0.dp,
+            if (playerEntryId == primaryEntryId && panes.showMainNavigation && showMainNavigationBar && !panes.sideRailEligible && (!autoHideBottomBar || tabs.state.isBottomBarVisible)) {
                 with(density) { tabs.state.navigationBarHeightPx.toDp() }
             } else {
                 0.dp
@@ -257,15 +248,12 @@ fun ZhihuMain(
     } else {
         0.dp
     }
-    LocalMainNavigationBinding.current?.let { bind ->
-        if (tabsState.startupHandled) SideEffect { bind(detailHost, paneState) }
-    }
 
     val mainPaneNavigator = Navigator(
-        onNavigate = navigateWithWebPageOpener(openWebPage, router::navigateFromMainPane),
-        onNavigateBack = { router.backFromMainPane() },
-        onReplace = router::replaceFromMainPane,
-        onSwitchAnswer = router::switchAnswerFromMainPane,
+        onNavigate = navigateWithWebPageOpener(openWebPage) { router.navigate(it) },
+        onNavigateBack = { router.back() },
+        onReplace = { router.replace(it) },
+        onSwitchAnswer = { destination, direction, axis -> router.switchAnswer(destination, direction, axis) },
     )
 
     val platformUriHandler = LocalUriHandler.current
@@ -301,10 +289,10 @@ fun ZhihuMain(
         LocalAppGlassEnabled provides appBlurEnabled,
         LocalReadingPlayerBottomBarHeightReaders provides readingUi.bottomBarHeightReaders,
         LocalReadingPlayerOverlayPadding providesComputed {
-            if (playerEntryId != null && LocalAppNavEntry.currentValue?.id == playerEntryId) readingPlayerOverlayPadding else 0.dp
+            if (LocalAppNavEntry.currentValue?.id == playerEntryId) readingPlayerOverlayPadding else 0.dp
         },
         LocalReadingPlayerOverlayOffsetState providesComputed {
-            if (playerEntryId != null && LocalAppNavEntry.currentValue?.id == playerEntryId) readingUi.overlayOffsetState else null
+            if (LocalAppNavEntry.currentValue?.id == playerEntryId) readingUi.overlayOffsetState else null
         },
         LocalNavHostLifecycleOwner provides LocalLifecycleOwner.current,
     ) {
@@ -323,154 +311,137 @@ fun ZhihuMain(
                         .toDp()
                 }
                 val detailPaneStart = containerWidth - detailPaneWidth
-                Box(Modifier.retainVisibleConstraints(panes.mainPaneVisible)) {
-                    paneStateHolder.SaveableStateProvider("list") {
-                        AppScaffold(
-                            modifier = Modifier.fillMaxSize(),
-                        ) { innerPadding ->
-                            CompositionLocalProvider(
-                                LocalArticleNavHost provides navHost,
-                                LocalLifecycleOwner provides mainPaneLifecycleOwner,
-                                LocalNavigationEventDispatcherOwner provides mainPaneDispatcherOwner,
-                                LocalNavigator provides mainPaneNavigator,
-                                LocalSelectedContentDestination provides panes.listSelection,
-                            ) {
-                                AppNavDisplay(
-                                    navHost = navHost,
-                                    modifier = (if (panes.showListDetail) Modifier.width(listPaneWidth).fillMaxHeight() else Modifier.fillMaxSize()).afterEachGesture {
-                                        if (shouldCompactPlayerOnBackgroundInteraction) {
-                                            delay(100)
-                                            readingUi.isExpandedByUser = false
-                                        }
-                                    },
-                                    onBack = { router.backFromMainPane() },
-                                    transition = navTransition,
-                                    effects = if (panes.isLargeLandscape) navEffects.copy(enableCornerClip = false, dimAmount = 0f) else navEffects,
-                                    interactiveEntryId = if (panes.showMainStackListDetail && currentDestination != Login) stacks.mainListEntry?.id else null,
-                                    entryTransition = { entry, base ->
-                                        val effectiveBase = answerSwitchState.specFor(entry.id)?.toNavTransition() ?: base
-                                        if (panes.isLargeLandscape) {
-                                            val entryIndex = navHost.pageEntries.indexOfFirst { it.id == entry.id }
-                                            val isRight = entry.destination != Login &&
-                                                (panes.showMainStackListDetail || panes.showMainReadingListContext) &&
-                                                (entryIndex < 0 || entryIndex >= stacks.mainDetailStartIndex)
-                                            listDetailEntryTransition(
-                                                base = effectiveBase,
-                                                isLeft = panes.showMainStackListDetail && entry.id == stacks.mainListEntry?.id,
-                                                isRight = isRight,
-                                                paneWidth = when {
-                                                    isRight -> detailPaneWidth
-                                                    entry.destination.isListPaneDestination() -> listPaneWidth
-                                                    else -> containerWidth
-                                                },
-                                                detailPaneStart = detailPaneStart,
-                                                effects = navEffects,
-                                                layoutDirection = layoutDirection,
-                                            )
+                val entries = navHost.pageEntries.toList()
+                val paneTransitionHistory = remember(navHost, panes.isLargeLandscape, containerWidth, containerHeight) {
+                    PaneTransitionHistory()
+                }
+                val transitionSnapshot = PaneTransitionSnapshot(
+                    entries,
+                    projection,
+                    backProjection,
+                    listPaneWidth,
+                    detailPaneWidth,
+                    detailPaneStart,
+                    containerWidth,
+                )
+                val previousTransitionSnapshot = paneTransitionHistory.previousFor(transitionSnapshot)
+                SideEffect { paneTransitionHistory.commit(transitionSnapshot, previousTransitionSnapshot) }
+                AppScaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                    CompositionLocalProvider(
+                        LocalArticleNavHost provides navHost,
+                        LocalSelectedContentDestination provides panes.listSelection,
+                    ) {
+                        if (panes.hasSplitPanes && (projection.right == null || backProjection.right == null)) {
+                            val emptyPaneVisible = projection.right == null
+                            val detailTitle = ReaderStrings.detailPaneTitle
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+                                Box(
+                                    Modifier.width(detailPaneWidth).fillMaxHeight().then(
+                                        if (emptyPaneVisible) {
+                                            Modifier.testTag("detail_pane").semantics {
+                                                isTraversalGroup = true
+                                                paneTitle = detailTitle
+                                            }
                                         } else {
-                                            effectiveBase
-                                        }
-                                    },
-                                    entryWrapper = { entry, content ->
-                                        AccountViewModelStoreProvider {
-                                            ZhihuMainListEntryFrame(
-                                                entry = entry,
-                                                navHost = navHost,
-                                                paneState = paneState,
-                                                layout = panes,
-                                                tabs = tabs,
-                                                listPaneWidth = listPaneWidth,
-                                                navigate = navigateWithWebPageOpener(openWebPage) { destination ->
-                                                    navigationCoordinator.navigate(destination, targetHost = navHost)
-                                                },
-                                                content = content,
-                                            )
-                                        }
-                                    },
+                                            Modifier.clearAndSetSemantics { }
+                                        },
+                                    ),
                                 ) {
-                                    entry<MainTabs>(swipeDismiss = NavSwipeDirection.None) {
-                                        ZhihuMainTabsSurface(
-                                            tabs = tabs,
-                                            isActive = panes.isMainTabsPaneVisible,
-                                            showBottomBar = showMainNavigationBar && !panes.sideRailEligible,
-                                            autoHideBottomBar = autoHideBottomBar,
-                                            floatingBottomBar = floatingBottomBar,
-                                            bottomPadding = bottomPadding,
-                                            showHomeTopActions = showHomeTopActions,
-                                        )
-                                    }
-                                    mainStackPages(
-                                        navHost = navHost,
-                                        currentDestination = currentDestination,
-                                        innerPadding = innerPadding,
-                                        swipeBack = swipeBack,
-                                        reloadBottomBarPreferences = reloadBottomBarPreferences,
-                                        blocklistSettingsNlpContent = blocklistSettingsNlpContent,
-                                    )
+                                    EmptyDetailPane()
                                 }
                             }
                         }
-                    }
-                }
-
-                if (panes.showListDetail || panes.showDetailPane || panes.showMainStackListDetail || panes.hasMainReadingListContext || panes.hasOpenSecondaryDetail || stacks.detailTop == null) {
-                    paneStateHolder.SaveableStateProvider("detail") {
-                        // 隐藏时保存导航子树，独立窗口随所属页面暂停；改宽只调整原宿主布局。
-                        Box(if (panes.showListDetail || panes.showDetailPane || panes.showMainStackListDetail || panes.hasMainReadingListContext) Modifier.fillMaxSize() else Modifier.size(0.dp)) {
-                            if (!panes.showMainStackListDetail || panes.hasOpenSecondaryDetail) {
-                                ZhihuMainDetailPane(
-                                    visible = panes.detailPaneVisible,
-                                    handlesBack = detailPaneTakesBack,
-                                    paneState = paneState,
-                                    layout = panes,
-                                    tabs = tabs,
-                                    listPaneWidth = listPaneWidth,
-                                    detailPaneWidth = detailPaneWidth,
-                                    detailPaneStart = detailPaneStart,
-                                    modifier = when {
-                                        panes.showDetailStackListDetail -> {
-                                            Modifier.fillMaxSize()
-                                        }
-
-                                        panes.showMainReadingListContext -> {
-                                            Modifier
-                                                .align(Alignment.CenterStart)
-                                                .width(listPaneWidth)
-                                                .fillMaxHeight()
-                                                .testTag("list_pane")
-                                        }
-
-                                        panes.hasMainReadingListContext -> {
-                                            Modifier.fillMaxSize().testTag("list_pane")
-                                        }
-
-                                        panes.showListDetail -> {
-                                            Modifier
-                                                .align(Alignment.CenterEnd)
-                                                .width(detailPaneWidth)
-                                                .fillMaxHeight()
-                                        }
-
-                                        else -> {
-                                            Modifier.fillMaxSize()
-                                        }
+                        val visibleIds = activeEntries.map { it.id }.toSet()
+                        val backIds = backProjection.activeEntries.map { it.id }.toSet()
+                        AppNavDisplay(
+                            navHost = navHost,
+                            modifier = Modifier.fillMaxSize().afterEachGesture {
+                                if (shouldCompactPlayerOnBackgroundInteraction) {
+                                    delay(100)
+                                    readingUi.isExpandedByUser = false
+                                }
+                            },
+                            onBack = { router.back() },
+                            transition = navTransition,
+                            effects = if (panes.isLargeLandscape) {
+                                navEffects.copy(
+                                    enableCornerClip = false,
+                                    dimAmount = 0f,
+                                    backdropColor = if (panes.hasSplitPanes) Color.Transparent else navEffects.backdropColor,
+                                )
+                            } else {
+                                navEffects
+                            },
+                            backContext = listOf(
+                                containerWidth,
+                                containerHeight,
+                                accountClient,
+                                overlayEntry,
+                                overlayBlurController.openedOverlayCount,
+                                accountSheetVisible,
+                                readingUi.showQueue,
+                                secondaryEntryId,
+                            ),
+                            interactiveEntryId = secondaryEntryId,
+                            renderedEntryIds = visibleIds + backIds,
+                            entryTransition = { entry, base ->
+                                if (panes.isLargeLandscape) {
+                                    listDetailEntryTransition(
+                                        base = base,
+                                        entryId = entry.id,
+                                        current = transitionSnapshot,
+                                        previous = previousTransitionSnapshot,
+                                        effects = navEffects,
+                                        layoutDirection = layoutDirection,
+                                    )
+                                } else {
+                                    base
+                                }
+                            },
+                            entryWrapper = { entry, content ->
+                                val entryNavigator = Navigator(
+                                    onNavigate = navigateWithWebPageOpener(openWebPage) { router.navigate(it, entry.id) },
+                                    onNavigateBack = { router.backFrom(entry.id) },
+                                    onReplace = { router.replace(it, entry.id) },
+                                    onSwitchAnswer = { destination, direction, axis ->
+                                        router.switchAnswer(destination, direction, axis, entry.id)
                                     },
-                                    detailHost = detailHost,
-                                    navigator = Navigator(
-                                        onNavigate = navigateWithWebPageOpener(openWebPage, router::navigateFromDetailPane),
-                                        onNavigateBack = { router.backFromDetailPane() },
-                                        onReplace = router::replaceFromDetailPane,
-                                        onSwitchAnswer = router::switchAnswerFromDetailPane,
-                                    ),
-                                    selectedContentDestination = panes.listSelection,
-                                    navTransition = navTransition,
-                                    navEffects = navEffects,
-                                    answerSwitchState = answerSwitchState,
-                                    swipeBack = swipeBack,
-                                    reloadBottomBarPreferences = reloadBottomBarPreferences,
-                                    blocklistSettingsNlpContent = blocklistSettingsNlpContent,
+                                )
+                                CompositionLocalProvider(LocalNavigator provides entryNavigator) {
+                                    AccountViewModelStoreProvider {
+                                        ZhihuMainListEntryFrame(
+                                            entry = entry,
+                                            navHost = navHost,
+                                            paneState = paneState,
+                                            answerSwitchState = answerSwitchState,
+                                            answerLayer = answerLayer.takeIf { entry.id == activeAnswer?.id },
+                                            layout = panes,
+                                            tabs = tabs,
+                                            content = content,
+                                        )
+                                    }
+                                }
+                            },
+                        ) {
+                            entry<MainTabs>(swipeDismiss = NavSwipeDirection.None) {
+                                ZhihuMainTabsSurface(
+                                    tabs = tabs,
+                                    isActive = panes.isMainTabsPaneVisible,
+                                    showBottomBar = showMainNavigationBar && !panes.sideRailEligible,
+                                    autoHideBottomBar = autoHideBottomBar,
+                                    floatingBottomBar = floatingBottomBar,
+                                    bottomPadding = bottomPadding,
+                                    showHomeTopActions = showHomeTopActions,
                                 )
                             }
+                            mainStackPages(
+                                navHost = navHost,
+                                currentDestination = currentDestination,
+                                innerPadding = innerPadding,
+                                swipeBack = swipeBack,
+                                reloadBottomBarPreferences = reloadBottomBarPreferences,
+                                blocklistSettingsNlpContent = blocklistSettingsNlpContent,
+                            )
                         }
                     }
                 }
@@ -489,11 +460,11 @@ fun ZhihuMain(
 
                 if (readingPlayer != null) {
                     val playerPane = when {
-                        panes.showListDetail && !panes.showDetailPane -> {
+                        panes.hasSplitPanes && playerEntryId == projection.left?.id -> {
                             Modifier.align(Alignment.CenterStart).width(listPaneWidth)
                         }
 
-                        currentDestination != Login && panes.hasSplitPanes -> {
+                        panes.hasSplitPanes && playerEntryId == projection.right?.id -> {
                             Modifier.align(Alignment.CenterEnd).width(detailPaneWidth)
                         }
 
@@ -510,7 +481,11 @@ fun ZhihuMain(
                             readingPlayerState = readingPlayerState,
                             settings = settings,
                             isExpanded = isReadingPlayerExpanded,
-                            isOnReadingDetail = panes.isOnReadingDetail,
+                            isOnReadingDetail = isViewingCurrentItem,
+                            isViewingCurrentItem = isViewingCurrentItem,
+                            onOpenCurrent = {
+                                currentItem?.let { router.openReadingDestination(it.toDestination(readingPlayerState.sourceId)) }
+                            },
                         )
                     }
                 }
@@ -526,8 +501,8 @@ fun ZhihuMain(
                     ui = readingUi,
                     readingPlayer = readingPlayer,
                     readingPlayerState = readingPlayerState,
-                    isOnReadingDetail = panes.isOnReadingDetail,
-                    onOpenDestination = { router.openReadingDestination(it) },
+                    isOnReadingDetail = isViewingCurrentItem,
+                    onOpenDestination = { router.openReadingDestination(it, fromQueue = true) },
                     onOpenSettings = {
                         if (currentDestination !is Account.ReadingPlaybackSettings) {
                             navigationCoordinator.navigate(Account.ReadingPlaybackSettings(), targetHost = navHost)

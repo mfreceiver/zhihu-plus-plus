@@ -31,28 +31,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import com.github.zly2006.zhihu.navigation.Article
+import com.github.zly2006.zhihu.navigation.ArticleType
 import com.github.zly2006.zhihu.navigation.NavDestination
+import com.github.zly2006.zhihu.navigation.Pin
+import com.github.zly2006.zhihu.navigation.Question
 import com.github.zly2006.zhihu.platform.SettingsStore
+import com.github.zly2006.zhihu.reading.ReadingContentType
 import com.github.zly2006.zhihu.reading.ReadingPlayerController
 import com.github.zly2006.zhihu.reading.ReadingPlayerState
+import com.github.zly2006.zhihu.reading.ReadingQueueItem
 import com.github.zly2006.zhihu.reading.saveReadingPlaybackSpeed
 
 /** 朗读播放器浮层跨重组保留的界面状态。 */
 @Stable
 internal class ZhihuMainReadingPlayerUiState(
-    initialItemKey: String?,
+    initialItem: ReadingQueueItem?,
 ) {
     var showQueue by mutableStateOf(false)
     var isExpandedByUser by mutableStateOf(false)
     var heightPx by mutableIntStateOf(0)
     val overlayOffsetState = ReadingPlayerOverlayOffsetState()
     val bottomBarHeightReaders = mutableStateMapOf<String, () -> Dp>()
-    var previousItemKey by mutableStateOf(initialItemKey)
+    var previousItem by mutableStateOf(initialItem)
 }
 
 @Composable
 internal fun rememberZhihuMainReadingPlayerUiState(readingPlayerState: ReadingPlayerState): ZhihuMainReadingPlayerUiState =
-    remember { ZhihuMainReadingPlayerUiState(readingPlayerState.currentItem?.key) }
+    remember { ZhihuMainReadingPlayerUiState(readingPlayerState.currentItem) }
 
 /** 会话结束、队列切到另一项、换页时同步浮层状态。 */
 @Composable
@@ -61,7 +67,9 @@ internal fun ZhihuMainReadingPlayerEffects(
     readingPlayerState: ReadingPlayerState,
     currentDestination: NavDestination?,
     isOnArticle: Boolean,
-    onOpenReadingDestination: (NavDestination) -> Unit,
+    autoFollowBlocked: Boolean,
+    isReadingItemVisible: (ReadingQueueItem) -> Boolean,
+    onOpenReadingDestination: (NavDestination, ReadingQueueItem) -> Unit,
 ) {
     LaunchedEffect(readingPlayerState.hasSession) {
         if (!readingPlayerState.hasSession) {
@@ -72,18 +80,20 @@ internal fun ZhihuMainReadingPlayerEffects(
     }
     val currentOpenReadingDestination by rememberUpdatedState(onOpenReadingDestination)
     val currentReadingPlayerState by rememberUpdatedState(readingPlayerState)
+    val currentAutoFollowBlocked by rememberUpdatedState(autoFollowBlocked)
     LaunchedEffect(readingPlayerState.currentItem?.key) {
         val currentItem = readingPlayerState.currentItem
-        val currentItemKey = currentItem?.key
-        if (currentItem != null && ui.previousItemKey != null && ui.previousItemKey != currentItemKey) {
-            // 第一帧回调先于重组和约束测量；跨完该帧后再用最新导航回调，避免改宽与切队列同时发生时按旧窄屏清栈。
+        val previousItem = ui.previousItem
+        ui.previousItem = currentItem
+        if (currentItem != null && previousItem != null && previousItem.key != currentItem.key &&
+            !autoFollowBlocked && !ui.showQueue && isReadingItemVisible(previousItem)
+        ) {
+            // 等待布局约束更新，再由路由器核对上一项仍然可见。
             withFrameNanos { }
             withFrameNanos { }
-        }
-        val itemChanged = ui.previousItemKey != null && ui.previousItemKey != currentItemKey
-        ui.previousItemKey = currentItemKey
-        if (itemChanged && currentItem != null) {
-            currentOpenReadingDestination(currentItem.toDestination(currentReadingPlayerState.sourceId))
+            if (!currentAutoFollowBlocked && !ui.showQueue && currentReadingPlayerState.currentItem?.key == currentItem.key) {
+                currentOpenReadingDestination(currentItem.toDestination(currentReadingPlayerState.sourceId), previousItem)
+            }
         }
     }
 
@@ -111,6 +121,8 @@ internal fun ZhihuMainReadingPlayerBar(
     settings: SettingsStore,
     isExpanded: Boolean,
     isOnReadingDetail: Boolean,
+    onOpenCurrent: () -> Unit,
+    isViewingCurrentItem: Boolean,
 ) {
     ZhihuMainReadingPlayerOverlay(
         modifier = modifier,
@@ -122,6 +134,15 @@ internal fun ZhihuMainReadingPlayerBar(
         onNext = readingPlayer::playNext,
         onStop = readingPlayer::stop,
         onOpenQueue = { ui.showQueue = true },
+        onOpenCurrent = if (isViewingCurrentItem) {
+            null
+        } else {
+            {
+                ui.showQueue = false
+                ui.isExpandedByUser = false
+                onOpenCurrent()
+            }
+        },
         onPlaybackSpeedChange = { speed ->
             saveReadingPlaybackSpeed(settings, speed)
             readingPlayer.setPlaybackSpeed(speed)
@@ -153,11 +174,12 @@ internal fun ZhihuMainReadingQueueSheet(
             if (!isOnReadingDetail) ui.isExpandedByUser = false
         },
         onItemClick = { index, item ->
-            ui.previousItemKey = item.key
+            ui.previousItem = item
             if (index != readingPlayer.state.value.currentIndex) {
                 readingPlayer.playAt(index)
             }
             ui.showQueue = false
+            ui.isExpandedByUser = false
             onOpenDestination(item.toDestination(readingPlayer.state.value.sourceId))
         },
         onOpenSettings = {
@@ -166,4 +188,26 @@ internal fun ZhihuMainReadingQueueSheet(
             onOpenSettings()
         },
     )
+}
+
+/** 朗读队列的内容类型和 ID 共同确定匹配的页面。 */
+internal fun NavDestination.matchesReadingItem(item: ReadingQueueItem): Boolean = when (this) {
+    is Article -> {
+        id == item.id && when (type) {
+            ArticleType.Answer -> item.contentType == ReadingContentType.Answer
+            ArticleType.Article -> item.contentType == ReadingContentType.Article
+        }
+    }
+
+    is Pin -> {
+        id == item.id && item.contentType == ReadingContentType.Pin
+    }
+
+    is Question -> {
+        questionId == item.id && item.contentType == ReadingContentType.Question
+    }
+
+    else -> {
+        false
+    }
 }

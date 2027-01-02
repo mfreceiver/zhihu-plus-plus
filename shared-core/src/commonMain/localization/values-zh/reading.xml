@@ -96,4 +96,6 @@
     <string name="continuous_reading">连续朗读</string>
     <string name="channel_reading">内容朗读</string>
     <string name="channel_description">连续朗读的播放控制</string>
+    <string name="open_current_hint">点击前往</string>
+    <string name="open_current">前往正在朗读的内容</string>
 </resources>

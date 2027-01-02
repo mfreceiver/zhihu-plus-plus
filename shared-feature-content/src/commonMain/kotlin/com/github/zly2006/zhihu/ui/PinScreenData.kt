@@ -42,7 +42,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 
-internal class PinScreenData : ViewModel() {
+internal class PinScreenData(
+    private val consumeOpenFrom: () -> String = { "" },
+) : ViewModel() {
     val content = mutableStateOf<DataHolder.Pin?>(null)
     val isLiked = mutableStateOf(false)
     val likeCount = mutableIntStateOf(0)
@@ -159,7 +161,7 @@ internal class PinScreenData : ViewModel() {
             if (generation != detailLoadGeneration || environment.httpClient() !== client) {
                 throw CancellationException("加载已失效")
             }
-            environment.recordContentOpenEvent(destination = pin)
+            environment.recordContentOpenEvent(destination = pin, openFrom = consumeOpenFrom())
             currentCoroutineContext().ensureActive()
             if (generation != detailLoadGeneration || environment.httpClient() !== client) {
                 throw CancellationException("加载已失效")

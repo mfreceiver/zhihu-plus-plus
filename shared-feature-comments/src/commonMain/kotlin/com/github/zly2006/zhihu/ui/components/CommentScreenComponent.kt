@@ -70,7 +70,6 @@ import com.github.zly2006.zhihu.data.DataHolder
 import com.github.zly2006.zhihu.data.ZhihuJson
 import com.github.zly2006.zhihu.i18n.CommentsStrings
 import com.github.zly2006.zhihu.navigation.CommentHolder
-import com.github.zly2006.zhihu.navigation.CommentNavigationHandoff
 import com.github.zly2006.zhihu.navigation.NavDestination
 import com.github.zly2006.zhihu.platform.platformName
 import com.github.zly2006.zhihu.runtime.account.rememberZhihuAccountStore
@@ -78,6 +77,7 @@ import com.github.zly2006.zhihu.runtime.platform.rememberSettingsStore
 import com.github.zly2006.zhihu.ui.CommentPanelTab
 import com.github.zly2006.zhihu.ui.CommentScreen
 import com.github.zly2006.zhihu.ui.commentThreadKey
+import com.github.zly2006.zhihu.ui.navigation.LocalAppNavEntry
 import com.github.zly2006.zhihu.ui.navigation.LocalNavEntryOverlayHost
 import com.github.zly2006.zhihu.ui.platform.PlatformPredictiveBackHandler
 import com.github.zly2006.zhihu.ui.platform.exportTestTagsForUiAutomation
@@ -203,9 +203,11 @@ internal fun CommentScreenComponent(
     rootHeader: (@Composable () -> Unit)? = null,
 ) {
     val settings = rememberSettingsStore()
-    var pendingCommentId by rememberSaveable(content) {
-        mutableStateOf(CommentNavigationHandoff.consumeCommentId(content))
+    val navEntry = LocalAppNavEntry.current
+    var pendingCommentId by rememberSaveable(content, navEntry?.id) {
+        mutableStateOf(navEntry?.takeIf { it.destination == content }?.context?.consumeCommentId())
     }
+    var initialCommentConsumed by rememberSaveable(content, navEntry?.id) { mutableStateOf(false) }
     val entryLifecycle = LocalLifecycleOwner.current.lifecycle
     val hostLifecycle = LocalNavHostLifecycleOwner.current?.lifecycle
     var entryOnTop by remember(entryLifecycle, hostLifecycle) {
@@ -257,6 +259,7 @@ internal fun CommentScreenComponent(
     val child = childPanel
     val childTarget = child?.parent?.clickTarget
     val childDraftKey = childTarget?.commentThreadKey()
+    var childInitialCommentConsumed by rememberSaveable(contentStateKey, childDraftKey) { mutableStateOf(false) }
     var childListResetToken by rememberSaveable(contentStateKey) { mutableIntStateOf(0) }
     val childListState = rememberSaveable(
         contentStateKey,
@@ -269,6 +272,7 @@ internal fun CommentScreenComponent(
 
     fun dismissRootComments() {
         pendingCommentId = null
+        initialCommentConsumed = false
         childPanel = null
         rootListResetToken += 1
         childListResetToken += 1
@@ -288,6 +292,8 @@ internal fun CommentScreenComponent(
                     content = { content },
                     onDismiss = requestDismiss,
                     initialCommentId = pendingCommentId,
+                    initialCommentConsumed = initialCommentConsumed,
+                    onInitialCommentConsumed = { initialCommentConsumed = true },
                     viewModelKeyPrefix = "$panelKey:root",
                     onChildCommentClick = { commentItem, restriction ->
                         if (commentItem.clickTarget != null) {
@@ -306,6 +312,7 @@ internal fun CommentScreenComponent(
                             (authorCommentPolicyAcknowledged || !isZhPlusAuthorContent),
                     showPageTurnFab = true,
                     onInitialChildCommentResolved = { rootComment, childComment ->
+                        childInitialCommentConsumed = false
                         childPanel = ChildCommentPanel(rootComment, initialComment = childComment)
                     },
                     rootHeader = rootHeader,
@@ -329,6 +336,8 @@ internal fun CommentScreenComponent(
                     readOnly = isZhPlusAuthorContent && !authorCommentPolicyAcknowledged,
                     commentSegments = commentSegments,
                     initialComment = child.initialComment,
+                    initialCommentConsumed = childInitialCommentConsumed,
+                    onInitialCommentConsumed = { childInitialCommentConsumed = true },
                     pageTurnEnabled = true,
                     showPageTurnFab = true,
                     emojiPickerState = emojiPickerState,

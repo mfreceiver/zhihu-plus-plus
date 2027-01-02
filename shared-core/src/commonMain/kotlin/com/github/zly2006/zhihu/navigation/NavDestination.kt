@@ -35,10 +35,6 @@ interface TopLevelDestination {
 @Serializable
 data object MainTabs : NavDestination
 
-/** 详情阅读栏的内部起始目的地。 */
-@Serializable
-data object EmptyDetail : NavDestination
-
 @Serializable
 data object Login : NavDestination
 

@@ -19,19 +19,17 @@ package com.github.zly2006.zhihu.ui
 
 import com.github.zly2006.zhihu.filter.ContentOpenEventSupport
 import com.github.zly2006.zhihu.i18n.AppStrings
+import com.github.zly2006.zhihu.navigation.Account
 import com.github.zly2006.zhihu.navigation.Article
 import com.github.zly2006.zhihu.navigation.ArticleType
-import com.github.zly2006.zhihu.navigation.CollectionContent
 import com.github.zly2006.zhihu.navigation.CommentHolder
-import com.github.zly2006.zhihu.navigation.CommentNavigationHandoff
-import com.github.zly2006.zhihu.navigation.HistoryRoute
 import com.github.zly2006.zhihu.navigation.Home
 import com.github.zly2006.zhihu.navigation.MainTabs
 import com.github.zly2006.zhihu.navigation.NavDestination
-import com.github.zly2006.zhihu.navigation.Notification
-import com.github.zly2006.zhihu.navigation.Pin
 import com.github.zly2006.zhihu.navigation.Question
 import com.github.zly2006.zhihu.navigation.Video
+import com.github.zly2006.zhihu.navigation.isSecondaryDetailDestination
+import com.github.zly2006.zhihu.ui.navigation.AppNavContext
 import com.github.zly2006.zhihu.ui.navigation.AppNavHost
 
 /** 主壳导航协调：评论交接、内容打开来源、视频入口、回到主页签。平台差异由构造参数注入。 */
@@ -42,43 +40,40 @@ class ZhihuMainNavigationCoordinator(
     private val openVideo: (video: Video, contentId: String, contentType: String) -> Unit,
     private val onRouteAccepted: (NavDestination) -> Unit = {},
     private val openMainTabs: (AppNavHost) -> Unit = { it.popToRoot() },
-    private val prepareContentOpen: (NavDestination, String) -> Unit = ContentOpenEventSupport::prepareContentOpen,
 ) {
     fun navigate(
         route: NavDestination,
         targetHost: AppNavHost,
         popup: Boolean = false,
+        sourceEntryId: String? = null,
+        replaceEntryId: String? = null,
     ) {
-        if (route is CommentHolder) {
-            CommentNavigationHandoff.prepareComment(route)
-            navigate(route.article, targetHost, popup)
-            return
+        val source = if (sourceEntryId != null) {
+            targetHost.pageEntries.firstOrNull { it.id == sourceEntryId } ?: return
+        } else {
+            targetHost.pageEntries.lastOrNull()
         }
-        CommentNavigationHandoff.clearCommentUnless(route)
-        val host = mainHost()
-        val mainTop = host.top
-        val openFrom = (if (mainTop == MainTabs) tabs().currentDestination.openFrom else null)
-            ?: ContentOpenEventSupport.inferOpenFrom(
-                if (targetHost != host && mainTop == HistoryRoute() && currentContentOpenSource(targetHost) == null) {
-                    mainTop
-                } else {
-                    currentContentOpenSource(targetHost)
-                },
-                route,
-            )
-        prepareContentOpen(route, openFrom)
-        onRouteAccepted(route)
-        if (route is Video) {
-            val (contentId, contentType) = when (val current = targetHost.top) {
+        val replacement = if (replaceEntryId != null) {
+            targetHost.pageEntries.firstOrNull { it.id == replaceEntryId } ?: return
+        } else {
+            null
+        }
+        val destination = (route as? CommentHolder)?.article ?: route
+        val sourceDestination = source?.destination
+        val openFrom = (if (sourceDestination == MainTabs) tabs().currentDestination.openFrom else null)
+            ?: ContentOpenEventSupport.inferOpenFrom(sourceDestination, destination)
+        onRouteAccepted(destination)
+        if (destination is Video) {
+            val (contentId, contentType) = when (sourceDestination) {
                 is Article -> {
-                    current.id.toString() to when (current.type) {
+                    sourceDestination.id.toString() to when (sourceDestination.type) {
                         ArticleType.Answer -> "answer"
                         ArticleType.Article -> "article"
                     }
                 }
 
                 is Question -> {
-                    current.questionId.toString() to "question"
+                    sourceDestination.questionId.toString() to "question"
                 }
 
                 else -> {
@@ -86,23 +81,30 @@ class ZhihuMainNavigationCoordinator(
                     return
                 }
             }
-            openVideo(route, contentId, contentType)
+            openVideo(destination, contentId, contentType)
             return
         }
-        if (route == MainTabs) {
+        if (destination == MainTabs) {
             tabs().requestTab(Home)
             openMainTabs(mainHost())
             return
         }
-        if (popup && targetHost.contains(MainTabs)) {
-            targetHost.popToRoot()
+        val blockedHistoryAsDetail = if (destination == Account.RecommendSettings.BlockedFeedHistory) {
+            source != null && source.destination.isSecondaryDetailDestination() &&
+                !source.isListPaneVisit()
+        } else {
+            null
         }
-        targetHost.open(route)
-    }
-
-    /** 内容打开来源取触发导航的返回栈，避免误用主栈页面。 */
-    private fun currentContentOpenSource(host: AppNavHost): NavDestination? = when (val top = host.top) {
-        is Article, is Question, is Pin, is CollectionContent, is HistoryRoute, Notification -> top
-        else -> null
+        val context = AppNavContext(
+            openFrom = openFrom,
+            pendingCommentId = (route as? CommentHolder)?.commentId,
+            blockedHistoryAsDetail = blockedHistoryAsDetail,
+        )
+        if (replacement != null) {
+            targetHost.replace(replacement, destination, context)
+        } else {
+            if (popup && targetHost.contains(MainTabs)) targetHost.popToRoot()
+            targetHost.open(destination, context)
+        }
     }
 }

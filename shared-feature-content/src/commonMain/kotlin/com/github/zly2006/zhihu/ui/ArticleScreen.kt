@@ -119,6 +119,7 @@ import com.github.zly2006.zhihu.ui.components.rememberFloatingControlScale
 import com.github.zly2006.zhihu.ui.components.rememberPageTurnTarget
 import com.github.zly2006.zhihu.ui.components.settingSkinIsMiuix
 import com.github.zly2006.zhihu.ui.navigation.LocalAppNavEntry
+import com.github.zly2006.zhihu.ui.navigation.LocalIsActiveNavEntry
 import com.github.zly2006.zhihu.ui.platform.PlatformBackHandler
 import com.github.zly2006.zhihu.ui.state.AccountLaunchedEffect
 import com.github.zly2006.zhihu.util.formatCompactCount
@@ -170,6 +171,7 @@ fun ArticleScreen(
     val onVote: (VoteUpState) -> Unit = { state -> viewModel.toggleVoteUp(environment, state) }
     val articleNavHost = LocalArticleNavHost.current
     val articleEntryId = LocalAppNavEntry.current?.id
+    val isActiveNavEntry = LocalIsActiveNavEntry.current
     val skin = LocalAppSkinTokens.current
     val displayTitle = viewModel.title.ifBlank { article.title.takeUnless { it == "loading..." }.orEmpty() }
     val hasBody = viewModel.hasBody
@@ -220,7 +222,7 @@ fun ArticleScreen(
         scrollState = scrollState,
         autoHide = preferences.autoHideArticleBottomBar,
         scrollDeltaThreshold = with(density) { ScrollThresholdDp.toPx() },
-        showSlot = articleNavHost == null || articleNavHost.top is Article,
+        showSlot = articleNavHost == null || articleEntryId == null || isActiveNavEntry,
         navigationBarHeightPx = density.run {
             WindowInsets.navigationBars
                 .asPaddingValues()
@@ -249,6 +251,7 @@ fun ArticleScreen(
             navigator = navigator,
             navHost = articleNavHost,
             entryId = articleEntryId,
+            isActiveEntry = isActiveNavEntry,
             article = article,
         )
     }

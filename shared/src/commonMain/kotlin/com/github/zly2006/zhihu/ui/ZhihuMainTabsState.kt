@@ -294,7 +294,7 @@ internal fun rememberZhihuMainTabs(
     }
     // 浏览器历史的物理根仍是第 0 栏，与应用启动栏独立。
     val usesBrowserHistory = LocalMainNavigationBinding.current != null
-    PlatformBackHandler(layout.showMainNavigation && !layout.showDetailPane && state.canHandleBack(usesBrowserHistory)) {
+    PlatformBackHandler(layout.showMainNavigation && navHost.pageEntries.count() == 1 && state.canHandleBack(usesBrowserHistory)) {
         state.back(animatePageScroll, usesBrowserHistory)
     }
 

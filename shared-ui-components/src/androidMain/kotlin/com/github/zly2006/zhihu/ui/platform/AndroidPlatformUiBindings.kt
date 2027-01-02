@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import com.github.zly2006.zhihu.ui.navigation.LocalNavEntryBackEnabled
 import kotlinx.coroutines.CancellationException
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -38,7 +39,7 @@ actual fun Modifier.exportTestTagsForUiAutomation(): Modifier = semantics { test
 actual fun PlatformBackHandler(
     enabled: Boolean,
     onBack: () -> Unit,
-) = BackHandler(enabled = enabled, onBack = onBack)
+) = BackHandler(enabled = enabled && LocalNavEntryBackEnabled.current, onBack = onBack)
 
 @Composable
 actual fun PlatformPredictiveBackHandler(
@@ -46,7 +47,7 @@ actual fun PlatformPredictiveBackHandler(
     onProgress: (Float) -> Unit,
     onCancel: () -> Unit,
     onBack: () -> Unit,
-) = PredictiveBackHandler(enabled = enabled) { progress ->
+) = PredictiveBackHandler(enabled = enabled && LocalNavEntryBackEnabled.current) { progress ->
     try {
         progress.collect { backEvent ->
             onProgress(backEvent.progress)

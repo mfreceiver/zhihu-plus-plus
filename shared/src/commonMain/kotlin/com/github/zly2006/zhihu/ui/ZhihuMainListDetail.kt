@@ -35,8 +35,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.github.zly2006.zhihu.i18n.AppStrings
 import com.github.zly2006.zhihu.ui.components.AppDimens
+import com.github.zly2006.zhihu.ui.navigation.AppNavEntry
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
+import top.yukonga.miuix.kmp.nav.runtime.NavChange
+import top.yukonga.miuix.kmp.nav.transition.NavSettlePhase
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
 
@@ -64,16 +67,48 @@ internal fun visibleListPaneRatio(
 ): Float = normalizedListPaneWidth(containerWidth, requestedRatio, minimumListWidth, minimumDetailWidth).value /
     (containerWidth - LIST_DETAIL_DIVIDER_WIDTH).value
 
+/** 一次退栈的两端及其测量值，供库保留的退场条目继续使用。 */
+internal data class PaneTransitionSnapshot(
+    val entries: List<AppNavEntry>,
+    val projection: ZhihuPaneProjection,
+    val backProjection: ZhihuPaneProjection,
+    val listWidth: Dp,
+    val detailWidth: Dp,
+    val detailStart: Dp,
+    val containerWidth: Dp,
+)
+
+internal class PaneTransitionHistory {
+    private var current: PaneTransitionSnapshot? = null
+    private var previous: PaneTransitionSnapshot? = null
+
+    fun previousFor(snapshot: PaneTransitionSnapshot): PaneTransitionSnapshot? {
+        val old = current
+        if (old != null && old.entries != snapshot.entries) {
+            if (old.entries.size != snapshot.entries.size + 1) return null
+            if (old.entries.dropLast(1) == snapshot.entries) return old
+            // 关闭非栈顶右栏被库归类为 ReplaceAll，栈顶列表仍是同一次访问。
+            val detail = old.projection.right ?: return null
+            if (old.entries.filterNot { it.id == detail.id } != snapshot.entries) return null
+            return old.copy(backProjection = snapshot.projection)
+        }
+        return previous
+    }
+
+    fun commit(snapshot: PaneTransitionSnapshot, prior: PaneTransitionSnapshot?) {
+        current = snapshot
+        previous = prior
+    }
+}
+
 /**
- * 两栏共用一个 NavDisplay 时，条目按所在栏的宽度测量，右栏从 [detailPaneStart] 起摆放。
- * [isLeft] 的来源栏只改布局，不叠加转场、压暗和圆角。
+ * 两栏共用一个 NavDisplay 时，条目按所在栏的宽度测量；静止栏不叠加转场、压暗和圆角。
  */
 internal fun listDetailEntryTransition(
     base: NavTransition,
-    isLeft: Boolean,
-    isRight: Boolean,
-    paneWidth: Dp,
-    detailPaneStart: Dp,
+    entryId: String,
+    current: PaneTransitionSnapshot,
+    previous: PaneTransitionSnapshot?,
     effects: NavDisplayEffects,
     layoutDirection: LayoutDirection,
 ): NavTransition {
@@ -89,21 +124,44 @@ internal fun listDetailEntryTransition(
     )
     return object : NavTransition by base {
         override fun Modifier.transformEntry(scope: NavTransitionScope): Modifier {
+            val committedPop = scope.isRunning && scope.change == NavChange.Pop &&
+                (scope.gesture == null || scope.settle?.phase == NavSettlePhase.Commit)
+            val snapshot = if (committedPop) previous ?: current else current
+            val projection = snapshot.projection
+            val backProjection = snapshot.backProjection
+            val isLeft = entryId == projection.left?.id || entryId == backProjection.left?.id
+            val isRight = entryId == projection.right?.id || entryId == backProjection.right?.id
+            val retainedList = scope.gesture == null && scope.change == NavChange.ReplaceAll &&
+                previous?.projection?.left?.id == entryId && current.projection.left?.id == entryId
+            val stationary = retainedList || (entryId == projection.left?.id && entryId == backProjection.left?.id) ||
+                (entryId == projection.right?.id && entryId == backProjection.right?.id)
+            val paneWidth = when {
+                isLeft -> snapshot.listWidth
+                isRight -> snapshot.detailWidth
+                else -> snapshot.containerWidth
+            }
+            val index = snapshot.entries.indexOfFirst { it.id == entryId }
+            val depthOffset = if (!stationary && index >= 0 && entryId != snapshot.entries.last().id) {
+                (snapshot.entries.lastIndex - index - 1).coerceAtLeast(0).toFloat()
+            } else {
+                0f
+            }
             val width = with(scope.density) { paneWidth.roundToPx() }.coerceAtLeast(0)
             val paneScope = object : NavTransitionScope by scope {
                 override val layoutSize: IntSize get() = IntSize(width, scope.layoutSize.height)
+                override val relativeDepth: Float get() = scope.relativeDepth - depthOffset
             }
             val coveredScope = object : NavTransitionScope by paneScope {
-                override val relativeDepth: Float get() = scope.relativeDepth + 1f
+                override val relativeDepth: Float get() = paneScope.relativeDepth + 1f
             }
             val placement = layout { measurable, constraints ->
                 val placeable = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
                 layout(constraints.maxWidth, constraints.maxHeight) {
-                    val x = if (isRight) with(scope.density) { detailPaneStart.roundToPx() } else 0
+                    val x = if (isRight) with(scope.density) { snapshot.detailStart.roundToPx() } else 0
                     placeable.placeRelative(x, 0)
                 }
             }.clipToBounds()
-            if (isLeft) return placement
+            if (stationary) return placement
             /** 共用 NavDisplay 的全屏效果会影响另一栏；在条目自身的栏宽内绘制。 */
             val pane = placement.drawWithContent {
                 if (scope.relativeDepth <= 0f) {

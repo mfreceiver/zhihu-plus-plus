@@ -6,7 +6,7 @@
 
 - [路由与参数](../shared-core/src/commonMain/kotlin/com/github/zly2006/zhihu/navigation/NavDestination.kt)、[目的地分类](../shared-core/src/commonMain/kotlin/com/github/zly2006/zhihu/navigation/NavDestinationClassification.kt)。
 - [访问导航](../shared-ui-components/src/commonMain/kotlin/com/github/zly2006/zhihu/ui/navigation/)、[账号与访问状态](../shared-ui-components/src/commonMain/kotlin/com/github/zly2006/zhihu/ui/state/)、[平台 UI 接线](../shared-ui-components/src/commonMain/kotlin/com/github/zly2006/zhihu/ui/platform/) 属于应用组件层。只有 `AppNavEntry` 是框架栈键；业务目标不依赖导航框架。
-- [主壳](../shared/src/commonMain/kotlin/com/github/zly2006/zhihu/ui/ZhihuMain.kt)：主栈、详情栈、主 pager 和分栏；导航偏好状态同属 `shared` 的 [ZhihuMainPreferences](../shared/src/commonMain/kotlin/com/github/zly2006/zhihu/ui/ZhihuMainPreferences.kt)。各平台向主壳提供同一个 `ZhihuMainNavigationCoordinator` 处理路由提交，宿主接入窗口、通知和生命周期。布局和路由共用两栈事实读取；导航动作读取当前栈，沿用渲染时的窗口约束。
+- [主壳](../shared/src/commonMain/kotlin/com/github/zly2006/zhihu/ui/ZhihuMain.kt)：统一返回栈、主 pager 和分栏；导航偏好状态同属 `shared` 的 [ZhihuMainPreferences](../shared/src/commonMain/kotlin/com/github/zly2006/zhihu/ui/ZhihuMainPreferences.kt)。各平台向主壳提供同一个 `ZhihuMainNavigationCoordinator` 处理路由提交，宿主接入窗口、通知和生命周期。[栏位投影](../shared/src/commonMain/kotlin/com/github/zly2006/zhihu/ui/ZhihuPaneProjection.kt)根据访问历史和窗口约束确定当前页面及返回目标。导航动作按发起页 ID 读取实时历史，窗口尺寸变化只调整布局。
 - 功能模块注册业务路由：[搜索](../shared-feature-feed/src/commonMain/kotlin/com/github/zly2006/zhihu/navigation/FeedNavEntries.kt)、[内容与创作](../shared-feature-content/src/commonMain/kotlin/com/github/zly2006/zhihu/navigation/ContentNavEntries.kt)、[账号、设置与通知](../shared-feature-settings/src/commonMain/kotlin/com/github/zly2006/zhihu/navigation/SettingsNavEntries.kt)。
 - [基础控件](../shared-design-system/src/commonMain/kotlin/com/github/zly2006/zhihu/ui/components/)与[主题和 token](../shared-design-system/src/commonMain/kotlin/com/github/zly2006/zhihu/theme/)属于纯设计系统，不读取业务设置或账号；[应用组件](../shared-ui-components/src/commonMain/kotlin/com/github/zly2006/zhihu/ui/components/)负责设置绑定、页面可见性与消息接入。
 - [图片保存与分享](../shared-ui-components/src/commonMain/kotlin/com/github/zly2006/zhihu/ui/platform/ImageDelivery.kt)由 UI 平台层装配，入口显式传入原账号 Client；Android 独立图片窗口也通过参数传入，不假定新 Compose 树继承账号注入。Android WebView 的图片菜单复用同一组账号绑定回调，不自行启动全局任务。
@@ -22,8 +22,8 @@ rg '<组件名或 preference key>' app shared* desktopApp macosApp iosApp webApp
 ## 导航与启动
 
 - 新增目标先检查 `NavDestination` 和宿主的路由注册；页面使用宿主提供的导航入口，不另建返回栈。
-- 业务目标相同不意味着同一次进入；保留页面实例、ViewModel、保存状态和返回上下文，不按业务 ID 删除已有实例，不用时间窗口掩盖未经确认的重复导航。
-- 主栈和详情栈的 `AccountViewModelStoreProvider` 将默认业务 ViewModel 归当前客户端；隐藏条目切号也清理旧业务任务。阅读访问、滚动与 tab 选择显式使用 `rememberVisitViewModelStoreOwner`，保存状态注册表不随 client 重建；草稿仍按稳定账号分区。仅业务加载使用账号绑定协程，纯布局动效沿用 Compose 生命周期。
+- 业务目标相同不意味着同一次进入；保留页面实例、ViewModel、保存状态和返回上下文，评论定位和内容打开来源由访问条目持有并按需消费，不按业务 ID 删除已有实例，不用时间窗口掩盖未经确认的重复导航。
+- 各访问条目的 `AccountViewModelStoreProvider` 将默认业务 ViewModel 归当前客户端；隐藏条目切号也清理旧业务任务。阅读访问、滚动与 tab 选择显式使用 `rememberVisitViewModelStoreOwner`，保存状态注册表不随 client 重建；草稿仍按稳定账号分区。仅业务加载使用账号绑定协程，纯布局动效沿用 Compose 生命周期。
 - `bottom_bar_items`、`startDestination` 和账号快捷入口尊重用户保存的选择，不为了迁移改变默认值、顺序或在线历史的进入方式。
 - 平台入口继续承担外链解析、历史记录和来源信息。新增 deep link 同时检查 Android intent、剪贴板与桌面入口。
 - 点开链接用 `resolveNavigationUrl`：已支持的知乎内容进应用内页面，其他 HTTP(S) 链接按宿主打开。原生宿主使用 `WebPage` 或显式的 `rememberWebViewUrlOpener`，选择「在浏览器打开」才交给系统浏览器；[Web 宿主](../webApp/README.md#页面地址)打开新标签，不改变应用内导航历史。被动识别剪贴板仍用 `resolveContent`，不要自动打开普通网页。

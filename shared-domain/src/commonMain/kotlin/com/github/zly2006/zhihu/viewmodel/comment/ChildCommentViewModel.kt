@@ -17,6 +17,9 @@
 
 package com.github.zly2006.zhihu.viewmodel.comment
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.zly2006.zhihu.data.DataHolder
 import com.github.zly2006.zhihu.navigation.CommentHolder
 import com.github.zly2006.zhihu.navigation.NavDestination
@@ -30,6 +33,8 @@ class ChildCommentViewModel(
     private val initialComment: DataHolder.Comment? = null,
 ) : BaseCommentViewModel(content) {
     private var initialCommentLoaded = false
+    var initialCommentInserted by mutableStateOf(false)
+        private set
 
     override val initialUrl: String = when (content) {
         is CommentHolder -> "https://www.zhihu.com/api/v4/comment_v5/comment/${content.commentId}/child_comment"
@@ -39,11 +44,16 @@ class ChildCommentViewModel(
     override suspend fun fetchFeeds(environment: PaginationEnvironment) {
         if (!initialCommentLoaded && initialComment != null) {
             initialCommentLoaded = true
-            commitPage(
-                environment = environment,
-                data = listOf(initialComment),
-                rawData = JsonArray(emptyList()),
-            )
+            try {
+                commitPage(
+                    environment = environment,
+                    data = listOf(initialComment),
+                    rawData = JsonArray(emptyList()),
+                    onCommit = { initialCommentInserted = true },
+                )
+            } finally {
+                if (!initialCommentInserted) initialCommentLoaded = false
+            }
         }
         super.fetchFeeds(environment)
     }

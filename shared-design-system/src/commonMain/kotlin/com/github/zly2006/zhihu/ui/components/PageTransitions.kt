@@ -26,29 +26,13 @@ import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 
 const val DEFAULT_PAGE_TRANSITION_PRESET = "miuix"
 
-/** 回答切换编程式转场时长（毫秒），供路由层对齐清理延迟。 */
+/** 回答切换编程式转场时长（毫秒），用于栏内新旧画面交替。 */
 const val ANSWER_SWITCH_TRANSITION_MILLIS = 260
 
 fun resolvePageTransitionPreset(preset: String): String = DEFAULT_PAGE_TRANSITION_PRESET
 
 fun appNavTransition(preset: String = DEFAULT_PAGE_TRANSITION_PRESET, enabled: Boolean = true): NavTransition =
     SystemStyleNavTransition
-
-/**
- * 回答切换专用转场，按轴向与方向返回缓存实例。
- * 参数使用基础布尔值以保持 design-system 层不反向依赖 domain 层导航枚举。
- */
-fun appAnswerSwitchTransition(
-    vertical: Boolean,
-    next: Boolean,
-    enabled: Boolean = true,
-): NavTransition = answerSwitchNavTransition(vertical = vertical, next = next)
-
-fun appAnswerSwitchTransition(enabled: Boolean = true): NavTransition =
-    VerticalSlideNavTransition
-
-/** 回答替换动画完成后静默移除旧条目时使用，避免触发栈收缩视差位移。 */
-fun appSilentStackCleanupTransition(): NavTransition = SilentStackCleanupNavTransition
 
 fun appNavSwipeDismiss(isRtl: Boolean): NavSwipeDirection =
     if (isRtl) NavSwipeDirection.RightToLeft else NavSwipeDirection.LeftToRight

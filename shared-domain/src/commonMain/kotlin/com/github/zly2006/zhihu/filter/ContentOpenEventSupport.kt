@@ -50,14 +50,6 @@ object ContentOpenFrom {
 }
 
 object ContentOpenEventSupport {
-    private var pendingContentIdentity: TrackedContentIdentity? = null
-    private var pendingContentOpenFrom: String? = null
-
-    fun prepareContentOpen(destination: NavDestination, openFrom: String) {
-        pendingContentIdentity = toTrackedContentIdentity(destination)
-        pendingContentOpenFrom = openFrom.takeIf { pendingContentIdentity != null }
-    }
-
     fun toTrackedContentIdentity(destination: NavDestination): TrackedContentIdentity? = when (destination) {
         is Article -> {
             val type = when (destination.type) {
@@ -107,12 +99,6 @@ object ContentOpenEventSupport {
         openFrom: String = "",
     ) {
         val identity = toTrackedContentIdentity(destination) ?: return
-        val source = if (openFrom.isBlank() && identity == pendingContentIdentity) {
-            pendingContentIdentity = null
-            pendingContentOpenFrom.also { pendingContentOpenFrom = null }.orEmpty()
-        } else {
-            openFrom
-        }
         database
             .contentOpenEventDao()
             .insert(
@@ -120,7 +106,7 @@ object ContentOpenEventSupport {
                     contentType = identity.type,
                     contentId = identity.id,
                     questionId = questionId,
-                    openFrom = source.ifBlank { ContentOpenFrom.UNKNOWN },
+                    openFrom = openFrom.ifBlank { ContentOpenFrom.UNKNOWN },
                 ),
             )
     }

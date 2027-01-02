@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="list_pane_title">列表栏</string>
+    <string name="detail_pane_title">详情栏</string>
     <string name="nightly_release">Nightly版本</string>
     <string name="stable_release">正式版本</string>
     <string name="version_copied">已复制版本号</string>

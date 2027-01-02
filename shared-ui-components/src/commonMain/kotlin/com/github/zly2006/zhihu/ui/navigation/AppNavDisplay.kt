@@ -26,12 +26,18 @@ import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Constraints
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.rememberLifecycleOwner
@@ -41,7 +47,6 @@ import com.github.zly2006.zhihu.navigation.Article
 import com.github.zly2006.zhihu.navigation.NavDestination
 import com.github.zly2006.zhihu.navigation.Search
 import com.github.zly2006.zhihu.ui.components.appNavTransition
-import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.transition.NavMotion
@@ -52,6 +57,12 @@ import kotlin.reflect.KClass
 
 /** 当前正在组合的访问实例；退场条目仍保留自身身份，不能用实时栈顶反推。 */
 val LocalAppNavEntry = staticCompositionLocalOf<AppNavEntry?> { null }
+
+/** 业务子树是否属于当前可交互的导航条目。 */
+val LocalIsActiveNavEntry = staticCompositionLocalOf { true }
+
+/** 可见条目中有面板时，只允许面板所属条目接收平台返回。 */
+val LocalNavEntryBackEnabled = staticCompositionLocalOf { true }
 
 /** 两栏共用展示顺序。被新页面遮住的条目保留面板，但不参与交互。 */
 class NavEntryOverlayStack {
@@ -141,9 +152,12 @@ fun AppNavDisplay(
     effects: NavDisplayEffects = NavDisplayEffects(),
     entryWrapper: @Composable (AppNavEntry, @Composable () -> Unit) -> Unit = { _, content -> content() },
     entryTransition: ((AppNavEntry, NavTransition) -> NavTransition)? = null,
+    backContext: Any?,
     interactiveEntryId: String? = null,
+    renderedEntryIds: Set<String>? = null,
     content: AppNavEntryBuilder.() -> Unit,
 ) {
+    val outerDispatcher = checkNotNull(LocalNavigationEventDispatcherOwner.current)
     val definitions = remember(content) { AppNavEntryBuilder().apply(content) }
     val current = navHost.top?.let { definitions.definitions[it::class] }
     val reading = definitions.definitions[Article::class]
@@ -159,23 +173,21 @@ fun AppNavDisplay(
         parent = LocalNavigationEventDispatcherOwner.current,
     )
 
-    /** miuix-nav 0.9.4 不跨 display 共享保存槽；绑定原 scope 只改布局，避免展宽丢状态：https://github.com/zly2006/zhihu-plus-plus/pull/777 */
-    val scopedEntries = remember { mutableStateMapOf<NavTransitionScope, AppNavEntry>() }
     val scopedContent: @Composable (AppNavEntry) -> Unit = { entry ->
-        val scope = LocalNavTransitionScope.current
-        if (entryTransition != null) {
-            DisposableEffect(scope, entry) {
-                scopedEntries[scope] = entry
-                onDispose { scopedEntries.remove(scope) }
-            }
-        }
         val overlayHost = remember(entry.id) { NavEntryOverlayHost(entry.id) }
+        val interactive = navHost.containsEntry(entry.id) &&
+            (entry.id == activeEntryId || entry.id == navHost.topEntryId)
+        val overlayEntryId = LocalNavEntryOverlayStack.current?.topEntryId(navHost.topEntryId, activeEntryId)
+        val backEnabled = interactive && (overlayEntryId == null || overlayEntryId == entry.id)
+        val inactiveLifecycleOwner = rememberLifecycleOwner(maxLifecycle = Lifecycle.State.CREATED)
 
         /** 固定 Provider 调用点，窄宽切换不搬动内容；其他条目保留库的 owner（可为空）。 */
         val entryLocals = if (entry.id == activeEntryId) {
             arrayOf(
                 LocalAppNavEntry provides entry,
                 LocalNavEntryOverlayHost provides overlayHost,
+                LocalIsActiveNavEntry provides interactive,
+                LocalNavEntryBackEnabled provides backEnabled,
                 LocalLifecycleOwner provides paneLifecycleOwner,
                 LocalNavigationEventDispatcherOwner provides paneDispatcherOwner,
             )
@@ -183,14 +195,40 @@ fun AppNavDisplay(
             arrayOf(
                 LocalAppNavEntry provides entry,
                 LocalNavEntryOverlayHost provides overlayHost,
+                LocalIsActiveNavEntry provides interactive,
+                LocalNavEntryBackEnabled provides backEnabled,
+                LocalNavigationEventDispatcherOwner provides outerDispatcher,
+                LocalLifecycleOwner provides if (interactive) LocalLifecycleOwner.current else inactiveLifecycleOwner,
             )
         }
         CompositionLocalProvider(*entryLocals) {
-            Box(Modifier.fillMaxSize()) {
-                definitions.Content(entry, entryWrapper)
-                overlayHost.layers.forEach { layer ->
-                    key(layer.key) {
-                        layer.content()
+            // 深层历史可能仍在库的组合窗口内。单独保存业务子树，重新可见时复原滚动与面板。
+            val pageState = rememberSaveableStateHolder()
+            if (renderedEntryIds == null || entry.id in renderedEntryIds || !navHost.containsEntry(entry.id)) {
+                val inputModifier = if (interactive) {
+                    Modifier
+                } else {
+                    Modifier
+                        .clearAndSetSemantics { }
+                        .focusProperties { canFocus = false }
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                                }
+                            }
+                        }
+                }
+                Box(Modifier.fillMaxSize().then(inputModifier)) {
+                    pageState.SaveableStateProvider(entry.id) {
+                        definitions.Content(entry, entryWrapper)
+                    }
+                    if (interactive) {
+                        overlayHost.layers.forEach { layer ->
+                            key(layer.key) {
+                                layer.content()
+                            }
+                        }
                     }
                 }
             }
@@ -204,7 +242,7 @@ fun AppNavDisplay(
     ): NavTransition = if (entryTransition == null) {
         base
     } else {
-        remember(base, entryTransition, activeEntryId, matchesEntry) {
+        remember(base, entryTransition, activeEntryId, renderedEntryIds, matchesEntry) {
             object : NavTransition by base {
                 private fun resolveTransition(entry: AppNavEntry?): NavTransition =
                     if (entry == null) base else entryTransition(entry, base)
@@ -216,25 +254,8 @@ fun AppNavDisplay(
                         .map { it as AppNavEntry }
                         .firstOrNull(matchesEntry)
 
-                private fun resolveEntry(scope: NavTransitionScope): AppNavEntry? {
-                    // 尺寸变化或退场重建 scope 后，同一层仍须读取原条目的实时深度。
-                    scopedEntries[scope]?.let { return it }
-                    scopedEntries.entries
-                        .singleOrNull { it.key.relativeDepth == scope.relativeDepth }
-                        ?.value
-                        ?.takeIf(matchesEntry)
-                        ?.let { return it }
-                    val entries = navHost.entries
-                    if (entries.isEmpty()) return null
-                    if (scope.relativeDepth < 0f) return resolveTopMatchingEntry()
-                    /** 首次组合 DisposableEffect 尚未注册时，按未登记条目回退匹配，避免首帧错向。 */
-                    val registeredIds = scopedEntries.values.mapTo(HashSet()) { it.id }
-                    return entries
-                        .asReversed()
-                        .asSequence()
-                        .map { it as AppNavEntry }
-                        .firstOrNull { it.id !in registeredIds && matchesEntry(it) }
-                }
+                // miuix-nav 直接提供当前层的访问键，退场时也不需要按栈顶猜测。
+                private fun resolveEntry(scope: NavTransitionScope): AppNavEntry? = scope.entryKey as? AppNavEntry
 
                 override val motion: NavMotion
                     get() = resolveTransition(resolveTopMatchingEntry()).motion
@@ -245,22 +266,19 @@ fun AppNavDisplay(
                 override val opaqueDepth: Float
                     get() {
                         val entryOpaqueDepth = resolveTransition(resolveTopMatchingEntry()).opaqueDepth
-                        return if (activeEntryId == null) {
-                            entryOpaqueDepth
-                        } else {
-                            maxOf(
-                                entryOpaqueDepth,
-                                scopedEntries.entries
-                                    .firstOrNull { it.value.id == activeEntryId }
-                                    ?.key
-                                    ?.relativeDepth
-                                    ?: (navHost.pageEntries.count() - navHost.pageEntries.indexOfFirst { it.id == activeEntryId } - 1).coerceAtLeast(1).toFloat(),
-                            )
-                        }
+                        val first = navHost.entries.indexOfFirst { (it as AppNavEntry).id in renderedEntryIds.orEmpty() }
+                        return if (first < 0) entryOpaqueDepth else maxOf(entryOpaqueDepth, (navHost.entries.lastIndex - first).toFloat())
                     }
 
                 override fun Modifier.transformEntry(scope: NavTransitionScope): Modifier {
-                    val applied = resolveTransition(resolveEntry(scope))
+                    val entry = resolveEntry(scope)
+                    if (entry != null && renderedEntryIds != null && entry.id !in renderedEntryIds && navHost.containsEntry(entry.id)) {
+                        return layout { measurable, _ ->
+                            measurable.measure(Constraints.fixed(0, 0))
+                            layout(0, 0) { }
+                        }
+                    }
+                    val applied = resolveTransition(entry)
                     return with(applied) { transformEntry(scope) }
                 }
             }
@@ -272,16 +290,26 @@ fun AppNavDisplay(
     val hostTransition = scoped(transition, hostMatcher)
     val readingTransition = scoped(reading?.transition ?: transition, readingMatcher)
     val searchingTransition = scoped(searching?.transition ?: transition, searchingMatcher)
-    NavDisplay(
-        backStack = navHost.entries,
-        modifier = modifier,
-        onBack = onBack,
-        transition = hostTransition,
-        effects = effects,
-    ) {
-        entry<AppNavEntry.Root>(contentKey = { it.id }, swipeDismiss = NavSwipeDirection.None) { scopedContent(it) }
-        entry<AppNavEntry.Page>(contentKey = { it.id }, swipeDismiss = current?.swipeDismiss) { scopedContent(it) }
-        entry<AppNavEntry.Reading>(contentKey = { it.id }, transition = readingTransition, swipeDismiss = reading?.swipeDismiss) { scopedContent(it) }
-        entry<AppNavEntry.Searching>(contentKey = { it.id }, transition = searchingTransition, swipeDismiss = searching?.swipeDismiss) { scopedContent(it) }
+    NavigationBackSessionHost(navHost, backContext, onBack) { swipeGuard, commit ->
+        NavDisplay(
+            backStack = navHost.entries,
+            modifier = modifier.then(swipeGuard),
+            onBack = commit,
+            transition = hostTransition,
+            effects = effects,
+        ) {
+            entry<AppNavEntry.Root>(contentKey = { it.id }, swipeDismiss = NavSwipeDirection.None) { scopedContent(it) }
+            entry<AppNavEntry.Page>(contentKey = { it.id }, swipeDismiss = current?.swipeDismiss) { scopedContent(it) }
+            entry<AppNavEntry.Reading>(
+                contentKey = { it.id },
+                transition = readingTransition,
+                swipeDismiss = reading?.swipeDismiss,
+            ) { scopedContent(it) }
+            entry<AppNavEntry.Searching>(
+                contentKey = { it.id },
+                transition = searchingTransition,
+                swipeDismiss = searching?.swipeDismiss,
+            ) { scopedContent(it) }
+        }
     }
 }

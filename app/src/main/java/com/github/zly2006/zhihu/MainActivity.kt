@@ -198,7 +198,7 @@ class MainActivity : ComponentActivity() {
             .client
             .httpClient()
 
-    /** 主栈持有页面访问 ID，与详情栏栈独立。 */
+    /** 唯一页面历史按访问持有独立 ID。 */
     lateinit var navHost: AppNavHost
     lateinit var tabsState: ZhihuMainTabsState
         internal set

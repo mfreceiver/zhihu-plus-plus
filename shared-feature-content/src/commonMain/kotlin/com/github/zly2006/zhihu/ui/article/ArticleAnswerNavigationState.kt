@@ -22,12 +22,12 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.github.zly2006.zhihu.navigation.AnswerNavigator
 import com.github.zly2006.zhihu.navigation.AnswerSwitchAxis
 import com.github.zly2006.zhihu.navigation.AnswerSwitchDirection
 import com.github.zly2006.zhihu.navigation.Article
-import com.github.zly2006.zhihu.navigation.ArticleType
 import com.github.zly2006.zhihu.navigation.Navigator
 import com.github.zly2006.zhihu.navigation.withReadingQueueSource
 import com.github.zly2006.zhihu.ui.navigation.AppNavHost
@@ -50,6 +50,7 @@ internal class ArticleAnswerNavigationState(
     private val navigator: Navigator,
     private val navHost: AppNavHost?,
     private val entryId: String?,
+    private val isActiveEntry: () -> Boolean,
     private val coroutineScope: CoroutineScope,
     private val article: Article,
 ) {
@@ -232,17 +233,17 @@ internal class ArticleAnswerNavigationState(
     }
 
     private fun hasNavigatedAway(): Boolean =
-        navHost != null && entryId != null && navHost.topEntryId != entryId
+        navHost != null && entryId != null && !navHost.containsEntry(entryId)
 
     private fun isCurrentVisit(): Boolean = accountClient.isCurrent &&
         environment.accountClient === accountClient &&
         coroutineScope.isActive &&
-        (navHost == null || entryId == null || navHost.topEntryId == entryId)
+        (navHost == null || entryId == null || (isActiveEntry() && navHost.containsEntry(entryId)))
 
     /**
-     * 发出切页。返回 false 表示导航没有换页，本页仍是栈顶。
+     * 发出切页。返回 false 表示导航没有替换本次访问。
      *
-     * 栈顶是回答时用 [Navigator.onSwitchAnswer] 携带方向与轴向，由宿主播放回答间转场；其他情况按普通导航打开。
+     * 用 [Navigator.onSwitchAnswer] 携带方向与轴向，由宿主播放回答间转场。
      */
     private fun switchTo(
         direction: AnswerSwitchDirection,
@@ -258,17 +259,12 @@ internal class ArticleAnswerNavigationState(
         state.navigatingFromAnswerSwitch = true
         state.pendingInitialContent = seededContent
         val destination = target.withReadingQueueSource(article.readingQueueSourceId)
-        val top = navHost?.top
         var switched = false
         try {
             onAttempt()
-            if (top is Article && top.type == ArticleType.Answer) {
-                navigator.onSwitchAnswer(destination, direction, axis)
-            } else {
-                navigator.onNavigate(destination)
-            }
-            // 导航同步入栈；本页仍是栈顶说明宿主没有换页，撤回为下一页准备的标记。
-            switched = navHost == null || entryId == null || navHost.topEntryId != entryId
+            navigator.onSwitchAnswer(destination, direction, axis)
+            // 导航同步替换访问；原访问仍存在说明宿主没有换页。
+            switched = navHost == null || entryId == null || !navHost.containsEntry(entryId)
         } finally {
             if (hasNavigatedAway()) switched = true
             if (!switched && state.pendingInitialContent === seededContent) {
@@ -288,9 +284,11 @@ internal fun rememberArticleAnswerNavigationState(
     navigator: Navigator,
     navHost: AppNavHost?,
     entryId: String?,
+    isActiveEntry: Boolean,
     article: Article,
 ): ArticleAnswerNavigationState {
     val coroutineScope = rememberAccountCoroutineScope()
+    val latestIsActiveEntry = rememberUpdatedState(isActiveEntry)
     return remember(switchState, environment, viewModel, navigator, navHost, entryId, coroutineScope, article.readingQueueSourceId) {
         ArticleAnswerNavigationState(
             switchState = switchState,
@@ -299,6 +297,7 @@ internal fun rememberArticleAnswerNavigationState(
             navigator = navigator,
             navHost = navHost,
             entryId = entryId,
+            isActiveEntry = { latestIsActiveEntry.value },
             coroutineScope = coroutineScope,
             article = article,
         )

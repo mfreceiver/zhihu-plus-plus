@@ -74,6 +74,7 @@ import com.github.zly2006.zhihu.editor.ZhihuImageUploadSource
 import com.github.zly2006.zhihu.editor.rememberImagePickerLauncher
 import com.github.zly2006.zhihu.editor.uploadZhihuImage
 import com.github.zly2006.zhihu.i18n.CommentsStrings
+import com.github.zly2006.zhihu.i18n.ContentStrings
 import com.github.zly2006.zhihu.navigation.Article
 import com.github.zly2006.zhihu.navigation.CommentHolder
 import com.github.zly2006.zhihu.navigation.NavDestination
@@ -121,6 +122,8 @@ private class QuickCommentReply(
 internal fun CommentScreen(
     content: () -> NavDestination,
     initialCommentId: String? = null,
+    initialCommentConsumed: Boolean = false,
+    onInitialCommentConsumed: () -> Unit = {},
     activeCommentItem: CommentItem? = null,
     onChildCommentClick: (comment: CommentItem, replyRestriction: String?) -> Unit,
     threads: CommentThreadState,
@@ -177,7 +180,7 @@ internal fun CommentScreen(
         null
     } else {
         viewModel(key = viewModelKey) {
-            RootCommentViewModel(resolvedContent, initialCommentId, commentSegments = { currentCommentSegments }).apply {
+            RootCommentViewModel(resolvedContent, initialCommentId.takeUnless { initialCommentConsumed }, commentSegments = { currentCommentSegments }).apply {
                 if (supportsSorting) {
                     sortOrder = when (initialReadingCommentOrder) {
                         ReadingCommentOrder.Score -> CommentSortOrder.SCORE
@@ -218,7 +221,7 @@ internal fun CommentScreen(
     val viewModel: BaseCommentViewModel = when (resolvedContent) {
         is CommentHolder -> {
             viewModel<ChildCommentViewModel>(key = "$viewModelKeyPrefix:$viewModelKey") {
-                ChildCommentViewModel(resolvedContent, initialComment)
+                ChildCommentViewModel(resolvedContent, initialComment.takeUnless { initialCommentConsumed })
             }
         }
 
@@ -325,6 +328,19 @@ internal fun CommentScreen(
             }
         }
     }
+    val userMessages = rememberUserMessageSink()
+    val anchorResult = normalComments?.initialCommentResult
+    val childAnchorInserted = (viewModel as? ChildCommentViewModel)?.initialCommentInserted == true
+    LaunchedEffect(anchorResult, initialChildCommentHandled, childAnchorInserted, initialCommentConsumed) {
+        if (!initialCommentConsumed) {
+            if (anchorResult == false) {
+                userMessages.showShortMessage(ContentStrings.locateMatchFailed)
+                onInitialCommentConsumed()
+            } else if ((anchorResult == true && (initialChildComment == null || initialChildCommentHandled)) || childAnchorInserted) {
+                onInitialCommentConsumed()
+            }
+        }
+    }
     val commentBackgroundColor = MaterialTheme.colorScheme.surfaceContainerLow
     val commentInputBarColor = LocalAppSkinTokens.current.surfaceContainer
 
@@ -392,7 +408,6 @@ internal fun CommentScreen(
             viewModel.loadMore(paginationEnvironment)
         }
     }
-    val userMessages = rememberUserMessageSink()
     val attachmentsByThread = remember(resolvedContent, commentClient) { mutableMapOf<String, CommentComposerAttachments>() }
     val attachments = attachmentsByThread.getOrPut(editorContent.commentThreadKey()) { CommentComposerAttachments() }
     val commentStyle by rememberSetting(readingSettings, COMMENT_STYLE_PREFERENCE_KEY, COMMENT_STYLE_DEFAULT)

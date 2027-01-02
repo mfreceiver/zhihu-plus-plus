@@ -31,6 +31,7 @@ import com.github.zly2006.zhihu.runtime.platform.rememberRetainedUserMessageSink
 import com.github.zly2006.zhihu.runtime.platform.rememberUserMessageSink
 import com.github.zly2006.zhihu.ui.components.LocalNavHostLifecycleOwner
 import com.github.zly2006.zhihu.ui.components.ReadingPageTurnKeyboardScope
+import com.github.zly2006.zhihu.ui.navigation.LocalAppNavEntry
 import com.github.zly2006.zhihu.ui.state.rememberVisitViewModelStoreOwner
 import com.github.zly2006.zhihu.viewmodel.ArticleViewModel
 import com.github.zly2006.zhihu.viewmodel.ArticleVisitState
@@ -51,11 +52,12 @@ internal fun ArticleEntry(article: Article) {
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE, lifecycleOwner = entryLifecycle) {
         visit.scrollSynchronized = false
     }
+    val navContext = LocalAppNavEntry.current?.context
     val model = viewModel {
         visit.scrollY = maxOf(visit.scrollY, scrollState.value)
         visit.scrollSynchronized = false
         val retainedMessages = createMessages()
-        ArticleViewModel(article, client.httpClient(), visit, retainedMessages).apply {
+        ArticleViewModel(article, client.httpClient(), visit, retainedMessages) { navContext?.consumeOpenFrom().orEmpty() }.apply {
             addCloseable(ARTICLE_MESSAGE_SINK_KEY, retainedMessages)
         }
     }

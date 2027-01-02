@@ -70,6 +70,7 @@ import com.github.zly2006.zhihu.ui.components.rememberAppPageTitleBarScrollState
 import com.github.zly2006.zhihu.ui.components.rememberPageTurnTarget
 import com.github.zly2006.zhihu.ui.components.rememberShareActionExecutor
 import com.github.zly2006.zhihu.ui.components.settingSkinIsMiuix
+import com.github.zly2006.zhihu.ui.navigation.LocalAppNavEntry
 import com.github.zly2006.zhihu.ui.state.AccountLaunchedEffect
 import com.github.zly2006.zhihu.ui.state.rememberAccountCoroutineScope
 import com.github.zly2006.zhihu.util.raiseForStatus
@@ -139,7 +140,8 @@ fun PinScreen(
     val readingPlayer = rememberReadingPlayerController()
     val readingPlayerState = readingPlayer?.state?.value
     val executeShareAction = rememberShareActionExecutor()
-    val screenData: PinScreenData = viewModel(key = "pin_${pin.id}") { PinScreenData() }
+    val navContext = LocalAppNavEntry.current?.context
+    val screenData: PinScreenData = viewModel(key = "pin_${pin.id}") { PinScreenData { navContext?.consumeOpenFrom().orEmpty() } }
     val isLoading by screenData.isLoading
     val errorMessage by screenData.errorMessage
     var pinContent by screenData.content

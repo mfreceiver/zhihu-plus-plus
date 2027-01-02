@@ -72,6 +72,7 @@ class ArticleViewModel(
     private val userMessages: UserMessageSink = object : UserMessageSink {
         override fun showShortMessage(message: String) = Unit
     },
+    private val consumeOpenFrom: () -> String = { "" },
 ) : ViewModel() {
     var permissionRequestCount by mutableIntStateOf(0)
     var title by mutableStateOf(article.title.takeUnless { it == "loading..." }.orEmpty())
@@ -294,7 +295,7 @@ class ArticleViewModel(
                     questionId = questionId,
                 ),
             )
-            environment.recordContentOpenEvent(article, questionId.takeIf { it != 0L })
+            environment.recordContentOpenEvent(article, questionId.takeIf { it != 0L }, consumeOpenFrom())
         }
     }
 
@@ -497,7 +498,7 @@ class ArticleViewModel(
                     questionId = answer.question.id,
                 ),
             )
-            environment.recordContentOpenEvent(article, answer.question.id)
+            environment.recordContentOpenEvent(article, answer.question.id, consumeOpenFrom())
         }
         val navigator = withContext(Dispatchers.Main.immediate) {
             if (answerNavigationAttached) null else registerInAnswerNavigation(environment)
@@ -597,7 +598,7 @@ class ArticleViewModel(
                     authorUrlToken = article.author.urlToken,
                 ),
             )
-            environment.recordContentOpenEvent(this@ArticleViewModel.article)
+            environment.recordContentOpenEvent(this@ArticleViewModel.article, openFrom = consumeOpenFrom())
         }
     }
 

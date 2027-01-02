@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="list_pane_title">List pane</string>
+    <string name="detail_pane_title">Details pane</string>
     <string name="nightly_release">nightly release</string>
     <string name="stable_release">stable release</string>
     <string name="version_copied">Version copied</string>

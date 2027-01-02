@@ -18,6 +18,8 @@
 package com.github.zly2006.zhihu.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -30,10 +32,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,24 +43,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.github.zly2006.zhihu.navigation.EmptyDetail
-import com.github.zly2006.zhihu.navigation.LocalNavigator
+import com.github.zly2006.zhihu.i18n.ReaderStrings
+import com.github.zly2006.zhihu.navigation.AnswerSwitchAxis
+import com.github.zly2006.zhihu.navigation.AnswerSwitchDirection
+import com.github.zly2006.zhihu.navigation.Article
+import com.github.zly2006.zhihu.navigation.ArticleType
 import com.github.zly2006.zhihu.navigation.MainTabs
-import com.github.zly2006.zhihu.navigation.NavDestination
-import com.github.zly2006.zhihu.navigation.Navigator
 import com.github.zly2006.zhihu.navigation.isDetailPaneDestination
 import com.github.zly2006.zhihu.navigation.isListPaneDestination
 import com.github.zly2006.zhihu.platform.SettingsStore
 import com.github.zly2006.zhihu.runtime.platform.rememberSettingsStore
+import com.github.zly2006.zhihu.ui.components.ANSWER_SWITCH_TRANSITION_MILLIS
 import com.github.zly2006.zhihu.ui.components.AppBottomBar
 import com.github.zly2006.zhihu.ui.components.AppNavigationRail
 import com.github.zly2006.zhihu.ui.components.AppScaffold
@@ -71,7 +83,7 @@ import com.github.zly2006.zhihu.ui.navigation.AppNavEntry
 import com.github.zly2006.zhihu.ui.navigation.AppNavHost
 import com.github.zly2006.zhihu.ui.subscreens.FLOATING_BOTTOM_BAR_STYLE_PREFERENCE_KEY
 
-/** 主栈和详情栈共用的条目外框：登记来源列表并限制栏宽，主页可显示侧边栏。 */
+/** 单栈条目外框：提供栏位阅读上下文，主页可显示侧边栏。 */
 @Composable
 internal fun ZhihuMainListEntryFrame(
     entry: AppNavEntry,
@@ -79,53 +91,53 @@ internal fun ZhihuMainListEntryFrame(
     paneState: ZhihuMainPaneState,
     layout: ZhihuMainPaneLayout,
     tabs: ZhihuMainTabs,
-    listPaneWidth: Dp,
-    navigate: (NavDestination) -> Unit,
-    inDetailStack: Boolean = false,
+    answerSwitchState: AnswerSwitchTransitionState,
+    answerLayer: GraphicsLayer?,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
     val destination = entry.destination
-    val stackState = if (inDetailStack) paneState.detailStack else paneState.mainStack
-    val splitStack = if (inDetailStack) layout.showDetailStackListDetail else layout.showMainStackListDetail
-    val listEntry = if (inDetailStack) layout.stacks.detailListEntry else layout.stacks.mainListEntry
-    val sourceEntry = remember(entry.id, listEntry?.id) { navHost.listEntryForMainDetail(detailEntryId = entry.id) }
-    DisposableEffect(entry.id, sourceEntry?.id) {
-        if (sourceEntry != null) {
-            stackState.renderedListEntry = sourceEntry
-            stackState.renderedDetailEntryId = entry.id
-        }
-        onDispose {
-            if (stackState.renderedDetailEntryId == entry.id) {
-                stackState.renderedListEntry = null
-                stackState.renderedDetailEntryId = null
+    val projection = layout.projection
+    val isSplitListEntry = layout.hasSplitPanes && entry.id == projection.left?.id
+    val isSplitDetailEntry = layout.hasSplitPanes && entry.id == projection.right?.id
+    val isFullEntry = entry.id == projection.full?.id
+    val switchSpec = answerSwitchState.transition?.takeIf { it.targetId == entry.id && answerLayer != null }
+    val switchProgress = remember(switchSpec) { Animatable(if (switchSpec != null) 0f else 1f) }
+    LaunchedEffect(switchSpec) {
+        if (switchSpec != null) {
+            try {
+                switchProgress.animateTo(1f, tween(ANSWER_SWITCH_TRANSITION_MILLIS, easing = FastOutSlowInEasing))
+            } finally {
+                if (answerSwitchState.transition === switchSpec) answerSwitchState.clear()
             }
         }
     }
-    val isSplitListEntry = if (splitStack) {
-        entry.id == listEntry?.id
-    } else {
-        !inDetailStack && layout.isLargeLandscape && destination.isListPaneDestination()
-    }
-
-    val ownsListTag = when {
-        layout.showDetailStackListDetail -> inDetailStack && isSplitListEntry
-        layout.hasMainReadingListContext || inDetailStack -> false
-        layout.showMainStackListDetail -> isSplitListEntry
-        else -> entry.id == navHost.topEntryId
-    }
-
-    /** 退场页按自身目的地测量，不能随新栈顶撑满窗口；同栈分栏时由转场提供栏宽。 */
-    val entryPaneModifier = if (isSplitListEntry && !splitStack) {
-        Modifier.width(listPaneWidth).fillMaxHeight()
-    } else {
-        Modifier.fillMaxSize()
+    val layoutDirection = LocalLayoutDirection.current
+    val ownsListTag = isSplitListEntry || (isFullEntry && destination.isListPaneDestination())
+    val ownsDetailTag = isSplitDetailEntry || (isFullEntry && !destination.isListPaneDestination())
+    val title = when {
+        isSplitListEntry -> ReaderStrings.listPaneTitle
+        isSplitDetailEntry -> ReaderStrings.detailPaneTitle
+        else -> null
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
         Row(
-            entryPaneModifier.clipToBounds().refreshShortcutPane(entry.id).then(
-                if (ownsListTag) Modifier.testTag("list_pane") else Modifier,
-            ),
+            Modifier
+                .fillMaxSize()
+                .clipToBounds()
+                .refreshShortcutPane(entry.id)
+                .semantics {
+                    if (title != null) {
+                        isTraversalGroup = true
+                        paneTitle = title
+                    }
+                }.then(
+                    when {
+                        ownsListTag -> Modifier.testTag("list_pane")
+                        ownsDetailTag -> Modifier.testTag("detail_pane")
+                        else -> Modifier
+                    },
+                ),
         ) {
             if (layout.sideRailEligible && destination == MainTabs) {
                 val currentBottomDestination = tabs.pages.getOrNull(tabs.state.pagerState.targetPage)?.bottomDestination
@@ -138,32 +150,38 @@ internal fun ZhihuMainListEntryFrame(
                     items = mainTabBarItems(tabs.pages, currentBottomDestination, tabs.onTabClick),
                 )
             }
-            Box(Modifier.weight(1f).fillMaxSize()) {
-                val parentNavigator = LocalNavigator.current
+            Box(
+                Modifier.weight(1f).fillMaxSize().then(
+                    if (answerLayer != null) {
+                        Modifier.drawWithContent {
+                            answerLayer.record { this@drawWithContent.drawContent() }
+                            answerSwitchState.recorded(entry.id, answerLayer)
+                            if (switchSpec == null) {
+                                drawLayer(answerLayer)
+                            } else {
+                                val progress = switchProgress.value
+                                val sign = if (switchSpec.direction == AnswerSwitchDirection.Next) 1f else -1f
+                                val vertical = switchSpec.axis == AnswerSwitchAxis.Vertical
+                                val dx = if (vertical) 0f else sign * size.width * if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
+                                val dy = if (vertical) sign * size.height else 0f
+                                switchSpec.outgoing?.let { old ->
+                                    translate(-dx * progress, -dy * progress) { drawLayer(old) }
+                                }
+                                translate(dx * (1f - progress), dy * (1f - progress)) { drawLayer(answerLayer) }
+                            }
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
+            ) {
                 CompositionLocalProvider(
                     LocalPageTurnPane provides remember(navHost, entry.id) { PageTurnPane() },
                     LocalIsSplitListPane provides isSplitListEntry,
-                    LocalIsDualPaneReading provides (
-                        (splitStack || if (inDetailStack) layout.showListDetail else layout.showMainReadingListContext) && destination.isDetailPaneDestination()
-                    ),
-                    LocalNavigator provides if (splitStack && entry.id == listEntry?.id) {
-                        Navigator(
-                            onNavigate = { navigate(it) },
-                            onNavigateBack = {
-                                while (navHost.topEntryId != entry.id && navHost.back()) { }
-                                navHost.back()
-                            },
-                            onReplace = { route ->
-                                val replacement = navHost.replace(entry, route)
-                                if (!inDetailStack && replacement != null) paneState.replaceDetailOwner(entry.id, replacement.id)
-                            },
-                        )
-                    } else {
-                        parentNavigator
-                    },
+                    LocalIsDualPaneReading provides (isSplitDetailEntry && destination.isDetailPaneDestination()),
                 ) {
                     AppTextContextMenuSkin(content)
-                    if (destination != MainTabs && destination != EmptyDetail) PanePageTurnFab()
+                    if (destination != MainTabs) PanePageTurnFab()
                 }
             }
         }

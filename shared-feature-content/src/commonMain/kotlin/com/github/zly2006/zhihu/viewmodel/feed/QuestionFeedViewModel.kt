@@ -49,6 +49,7 @@ import kotlinx.serialization.json.JsonObject
 
 open class QuestionFeedViewModel(
     private val questionId: Long,
+    private val consumeOpenFrom: () -> String = { "" },
 ) : RemoteFeedViewModel() {
     override val previewBeforeFiltering: Boolean get() = true
 
@@ -105,7 +106,7 @@ open class QuestionFeedViewModel(
             if (generation != detailLoadGeneration || environment.httpClient() !== client) {
                 throw CancellationException("加载已失效")
             }
-            environment.recordContentOpenEvent(destination = question, questionId = questionId)
+            environment.recordContentOpenEvent(destination = question, questionId = questionId, openFrom = consumeOpenFrom())
             currentCoroutineContext().ensureActive()
             if (generation != detailLoadGeneration || environment.httpClient() !== client) {
                 throw CancellationException("加载已失效")

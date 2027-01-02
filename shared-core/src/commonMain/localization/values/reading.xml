@@ -100,4 +100,6 @@
     <string name="continuous_reading">Continuous reading</string>
     <string name="channel_reading">Read aloud</string>
     <string name="channel_description">Playback controls for continuous reading</string>
+    <string name="open_current_hint">Tap to open</string>
+    <string name="open_current">Open current reading item</string>
 </resources>

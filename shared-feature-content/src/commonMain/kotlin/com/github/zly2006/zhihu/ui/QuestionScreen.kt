@@ -83,6 +83,7 @@ import com.github.zly2006.zhihu.ui.components.handleShareAction
 import com.github.zly2006.zhihu.ui.components.pageTurnViewportWithGuide
 import com.github.zly2006.zhihu.ui.components.rememberPageTurnTarget
 import com.github.zly2006.zhihu.ui.components.rememberShareActionExecutor
+import com.github.zly2006.zhihu.ui.navigation.LocalAppNavEntry
 import com.github.zly2006.zhihu.ui.platform.rememberWebViewUrlOpener
 import com.github.zly2006.zhihu.ui.state.AccountLaunchedEffect
 import com.github.zly2006.zhihu.ui.state.rememberAccountCoroutineScope
@@ -121,8 +122,9 @@ fun QuestionScreen(
     val openWebUrl = rememberWebViewUrlOpener()
     val navigator = LocalNavigator.current
     var sortOrder by rememberSaveable(question.questionId) { mutableStateOf("default") }
+    val navContext = LocalAppNavEntry.current?.context
     val viewModel: QuestionFeedViewModel = viewModel(key = "question_${question.questionId}") {
-        QuestionFeedViewModel(question.questionId).apply { updateSortOrder(sortOrder) }
+        QuestionFeedViewModel(question.questionId) { navContext?.consumeOpenFrom().orEmpty() }.apply { updateSortOrder(sortOrder) }
     }
     val answerReadingQueueSourceId = "question:${question.questionId}:answers:${viewModel.sortOrder}"
     RegisterReadingQueueSource(
