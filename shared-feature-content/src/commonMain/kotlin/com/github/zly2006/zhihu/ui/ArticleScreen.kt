@@ -91,8 +91,6 @@ import com.github.zly2006.zhihu.ui.article.ArticleContentSearchState
 import com.github.zly2006.zhihu.ui.article.ArticleSummarySheet
 import com.github.zly2006.zhihu.ui.article.CachedAnswerPreview
 import com.github.zly2006.zhihu.ui.article.rememberArticleAnswerNavigationState
-import com.github.zly2006.zhihu.ui.article.rememberArticleBottomBarState
-import com.github.zly2006.zhihu.ui.article.rememberArticleTopBarState
 import com.github.zly2006.zhihu.ui.article.rememberBottomBarAvoidingBringIntoViewSpec
 import com.github.zly2006.zhihu.ui.comments.CommentPanel
 import com.github.zly2006.zhihu.ui.comments.CommentPanelTarget
@@ -129,8 +127,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 private enum class ArticlePanel { Collection, Summary, Export }
-
-private val ScrollThresholdDp = 10.dp
 
 const val ARTICLE_AUTHOR_FOLLOW_TAG = "article_author_follow"
 
@@ -216,26 +212,13 @@ fun ArticleScreen(
             contentSearch.revealCurrent()
         }
     }
-    val bottomBarState = rememberArticleBottomBarState(
-        scrollState = scrollState,
-        autoHide = preferences.autoHideArticleBottomBar,
-        scrollDeltaThreshold = with(density) { ScrollThresholdDp.toPx() },
-        showSlot = articleNavHost == null || articleEntryId == null || isActiveNavEntry,
-        navigationBarHeightPx = density.run {
-            WindowInsets.navigationBars
-                .asPaddingValues()
-                .calculateBottomPadding()
-                .toPx()
-                .coerceAtLeast(0f)
-        },
-    )
     val isAnswer = article.type == ArticleType.Answer
-    val topBarState = rememberArticleTopBarState(
+    val (topBarState, bottomBarState) = rememberContentBars(
         scrollState = scrollState,
-        autoHide = preferences.titleAutoHide && !contentSearch.visible,
-        followBottomBar = bottomBarState.takeIf {
-            isAnswer && preferences.autoHideArticleBottomBar && it.showSlot && !contentSearch.visible
-        },
+        settings = settings,
+        searchVisible = contentSearch.visible,
+        synchronizeBars = isAnswer,
+        showSlot = articleNavHost == null || articleEntryId == null || isActiveNavEntry,
     )
     val sharedData = environment.answerSwitchState.takeIf { isAnswer }
     var isImmersiveMode by remember(sharedData) {

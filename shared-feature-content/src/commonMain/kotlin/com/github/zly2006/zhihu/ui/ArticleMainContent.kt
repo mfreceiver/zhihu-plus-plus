@@ -52,8 +52,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.pageDown
@@ -191,14 +189,14 @@ internal fun ArticleMainContent(
             {}
         } else {
             @Composable {
-                ArticleMainBottomBar(
-                    viewModel = viewModel,
-                    onVote = onVote,
-                    bottomBarState = bottomBarState,
-                    readingPlayerOverlayPadding = readingPlayerOverlayPadding,
-                    onShowComments = onShowComments,
-                    onShowCollectionDialog = onShowCollectionDialog,
-                )
+                ContentBottomBar(bottomBarState, readingPlayerOverlayPadding) {
+                    ArticleActionBar(
+                        viewModel = viewModel,
+                        onVote = onVote,
+                        onShowComments = onShowComments,
+                        onShowCollectionDialog = onShowCollectionDialog,
+                    )
+                }
             }
         },
     ) { innerPadding ->
@@ -400,18 +398,7 @@ private fun ArticleMainTopBar(
     onWebViewLimitsVisibilityChange: (Boolean) -> Unit,
     onActionsMenuVisibilityChange: (Boolean) -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .onSizeChanged {
-                topBarState.heightPx = it.height.toFloat()
-            }.graphicsLayer {
-                val hidden = topBarState.hiddenFraction
-                translationY = -size.height * hidden
-                alpha = 1f - hidden
-            },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    ContentTitleBar(topBarState) {
         val expandedTitleStyle = rememberScaledArticleTitleStyle(MaterialTheme.typography.displaySmall)
         AppPageTitleBar(
             title = displayTitle,
@@ -442,39 +429,6 @@ private fun ArticleMainTopBar(
         AnimatedVisibility(visible = contentSearch.visible) {
             ArticleContentSearchPanel(state = contentSearch)
         }
-    }
-}
-
-@Composable
-private fun ArticleMainBottomBar(
-    viewModel: ArticleViewModel,
-    onVote: (VoteUpState) -> Unit,
-    bottomBarState: ArticleBottomBarState,
-    readingPlayerOverlayPadding: Dp,
-    onShowComments: () -> Unit,
-    onShowCollectionDialog: () -> Unit,
-) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        if (bottomBarState.showSlot) {
-            Box(
-                contentAlignment = Alignment.TopCenter,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onSizeChanged { bottomBarState.heightPx = it.height.toFloat() }
-                    .graphicsLayer {
-                        translationY = bottomBarState.offset.value
-                        alpha = 1f - bottomBarState.hiddenFraction
-                    },
-            ) {
-                ArticleActionBar(
-                    viewModel = viewModel,
-                    onVote = onVote,
-                    onShowComments = onShowComments,
-                    onShowCollectionDialog = onShowCollectionDialog,
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(readingPlayerOverlayPadding))
     }
 }
 

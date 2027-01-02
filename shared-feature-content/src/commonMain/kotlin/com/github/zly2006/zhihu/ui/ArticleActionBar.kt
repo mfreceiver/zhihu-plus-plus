@@ -60,7 +60,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.zly2006.zhihu.data.VoteUpState
 import com.github.zly2006.zhihu.i18n.ContentStrings
@@ -144,7 +143,6 @@ internal fun ContentActionDock(
     commentCount: Int,
     onComments: () -> Unit,
     reactionPending: Boolean = false,
-    playerPadding: Dp = 0.dp,
     aboveDock: @Composable ColumnScope.() -> Unit = {},
     moreActions: @Composable (Color) -> Unit = {},
 ) {
@@ -184,7 +182,7 @@ internal fun ContentActionDock(
     if (floating) {
         Column(
             modifier = Modifier
-                .padding(bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding() + AppDimens.Space16 + playerPadding)
+                .padding(bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding() + AppDimens.Space16)
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                 .padding(horizontal = AppDimens.PageHorizontalPadding),
@@ -202,9 +200,7 @@ internal fun ContentActionDock(
         }
     } else {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = playerPadding),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             aboveDock()

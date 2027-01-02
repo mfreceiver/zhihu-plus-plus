@@ -77,6 +77,5 @@ internal fun PinActionBar(
         commentCount = commentCount,
         onComments = onCommentClick,
         reactionPending = likeChanging,
-        playerPadding = LocalReadingPlayerOverlayPadding.current,
     )
 }

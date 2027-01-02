@@ -27,8 +27,6 @@ import com.github.zly2006.zhihu.ui.subscreens.DEFAULT_PAGE_TURN_SWITCH_ANSWER
 import com.github.zly2006.zhihu.ui.subscreens.PREF_PAGE_TURN_SWITCH_ANSWER
 
 internal data class ArticlePreferences(
-    val titleAutoHide: Boolean,
-    val autoHideArticleBottomBar: Boolean,
     val answerSwitchMode: String,
     val answerSwitchSensitivity: Float,
     val pinAnswerDate: Boolean,
@@ -40,8 +38,6 @@ internal data class ArticlePreferences(
 )
 
 private val articleKeys = setOf(
-    "titleAutoHide",
-    "autoHideArticleBottomBar",
     "answerSwitchMode",
     ANSWER_SWITCH_SENSITIVITY_PREFERENCE_KEY,
     "pinAnswerDate",
@@ -55,8 +51,6 @@ private val articleKeys = setOf(
 @Composable
 internal fun rememberArticlePreferences(settings: SettingsStore) = rememberObservedSettings(settings, articleKeys) {
     ArticlePreferences(
-        titleAutoHide = getBoolean("titleAutoHide", false),
-        autoHideArticleBottomBar = getBoolean("autoHideArticleBottomBar", true),
         answerSwitchMode = getString("answerSwitchMode", defaultAnswerSwitchMode),
         answerSwitchSensitivity = normalizedAnswerSwitchSensitivity(getFloat(ANSWER_SWITCH_SENSITIVITY_PREFERENCE_KEY, DEFAULT_ANSWER_SWITCH_SENSITIVITY)),
         pinAnswerDate = getBoolean("pinAnswerDate", false),

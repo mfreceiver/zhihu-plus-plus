@@ -22,9 +22,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,7 +36,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.Lifecycle
@@ -160,6 +157,15 @@ fun PinScreen(
     val pinTopBarScrollBehavior = rememberAppPageTitleBarScrollState()
     val markdownSearch = rememberMarkdownSearchState(pinContent?.contentHtml.orEmpty())
     val contentSearch = remember(pin.id, markdownSearch) { ArticleContentSearchState(markdownSearch) }
+    val (topBarState, bottomBarState) = rememberContentBars(
+        scrollState = scrollState,
+        settings = settings,
+        searchVisible = contentSearch.visible,
+        synchronizeBars = true,
+        showSlot = pinContent != null,
+    )
+    val density = LocalDensity.current
+    val playerPadding = LocalReadingPlayerOverlayPadding.current
     val searchSupported = !pinContent?.contentHtml.isNullOrBlank() &&
         !(isLegacyWebViewSupported && settings.getBoolean(ARTICLE_USE_WEBVIEW_PREFERENCE_KEY, false))
     LaunchedEffect(contentSearch) { contentSearch.observeQuery() }
@@ -230,7 +236,7 @@ fun PinScreen(
         modifier = Modifier.fillMaxSize().background(surface),
         containerColor = surface,
         topBar = {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            ContentTitleBar(topBarState) {
                 PinScreenTopBar(
                     pinContent = pinContent,
                     scrollState = pinTopBarScrollBehavior,
@@ -250,7 +256,7 @@ fun PinScreen(
             }
         },
         bottomBar = {
-            if (pinContent != null) {
+            ContentBottomBar(bottomBarState, playerPadding) {
                 PinActionBar(
                     isLiked = isLiked,
                     likeCount = likeCount,
@@ -262,7 +268,7 @@ fun PinScreen(
             }
         },
     ) { innerPadding ->
-        ReadingPlayerBottomBarHeightEffect { innerPadding.calculateBottomPadding() }
+        ReadingPlayerBottomBarHeightEffect { with(density) { bottomBarState.visibleHeightPx.toDp() } }
         PinScreenBody(
             innerPadding = innerPadding,
             isLoading = isLoading,
@@ -287,7 +293,6 @@ fun PinScreen(
                 val searchState = markdownSearch.takeIf { searchSupported && contentSearch.visible }
                 val fallback = LocalBringIntoViewSpec.current
                 val bringIntoViewSpec = if (searchState != null) {
-                    val density = LocalDensity.current
                     searchState.rememberBringIntoViewSpec(
                         obscuredTopPx = with(density) { contentPadding.calculateTopPadding().toPx() },
                         obscuredBottomPx = with(density) { contentPadding.calculateBottomPadding().toPx() },

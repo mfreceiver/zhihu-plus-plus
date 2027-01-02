@@ -22,11 +22,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -35,19 +37,15 @@ import kotlinx.coroutines.flow.collectLatest
 
 @Stable
 internal class ArticleTopBarState(
+    private val followBottomBar: State<ArticleBottomBarState?>,
     initialHiddenFraction: Float = 0f,
 ) {
     internal val independentFraction = Animatable(initialHiddenFraction)
-    internal var followBottomBar by mutableStateOf<ArticleBottomBarState?>(null)
     val hiddenFraction: Float
-        get() = followBottomBar?.hiddenFraction ?: independentFraction.value
+        get() = followBottomBar.value?.hiddenFraction ?: independentFraction.value
 
     var heightPx by mutableFloatStateOf(0f)
     internal var isSnapping by mutableStateOf(false)
-
-    companion object {
-        val Saver = Saver<ArticleTopBarState, Float>(save = { it.independentFraction.value }, restore = ::ArticleTopBarState)
-    }
 }
 
 @Composable
@@ -56,9 +54,14 @@ internal fun rememberArticleTopBarState(
     autoHide: Boolean,
     followBottomBar: ArticleBottomBarState?,
 ): ArticleTopBarState {
-    val state = rememberSaveable(saver = ArticleTopBarState.Saver) { ArticleTopBarState() }
-
-    SideEffect { state.followBottomBar = followBottomBar }
+    val linkedBar = rememberUpdatedState(followBottomBar)
+    val saver = remember {
+        Saver<ArticleTopBarState, Float>(
+            save = { it.independentFraction.value },
+            restore = { ArticleTopBarState(linkedBar, it) },
+        )
+    }
+    val state = rememberSaveable(saver = saver) { ArticleTopBarState(linkedBar) }
     // 联动时直接使用底栏的滚动、吸附和文末回显进度，避免两套动画竞争。
     if (followBottomBar != null) return state
 
