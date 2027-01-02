@@ -103,7 +103,6 @@ internal fun ExportDialogComponent(
             controller.exportToClipboard(environment)
             onDismiss()
         }
-        return@key
     }
 
     var snapshot by remember {
@@ -112,19 +111,31 @@ internal fun ExportDialogComponent(
     if (request is ContentExport.Comments) {
         CommentPicker(target, request.initial, environment, onDismiss) { snapshot = it }
     }
-    val comments = snapshot ?: return@key
+    snapshot?.let { comments ->
+        ShareImagePreview(
+            controller = controller,
+            comments = comments,
+            onBack = { if (request is ContentExport.Comments) snapshot = null else onDismiss() },
+            onDismiss = onDismiss,
+        )
+    }
+}
+
+@Composable
+private fun ShareImagePreview(
+    controller: ArticleExportController,
+    comments: List<DataHolder.Comment>,
+    onBack: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     val settings = rememberSettingsStore()
     var width by remember {
         mutableStateOf(ArticleExportImageWidth.fromSetting(settings.getStringOrNull(ARTICLE_EXPORT_IMAGE_WIDTH_KEY)))
     }
 
-    fun back() {
-        if (request is ContentExport.Comments) snapshot = null else onDismiss()
-    }
-
     val images = rememberArticleExportEnvironment {
         AppAlertDialog(
-            onDismissRequest = ::back,
+            onDismissRequest = onBack,
             text = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AppSpinner(size = 20.dp)
@@ -132,7 +143,7 @@ internal fun ExportDialogComponent(
                     Text(ContentStrings.creatingImage)
                 }
             },
-            confirmButton = { AppTextButton(ContentStrings.cancel, ::back) },
+            confirmButton = { AppTextButton(ContentStrings.cancel, onBack) },
         )
     }
     AccountLaunchedEffect(width) {
@@ -142,7 +153,7 @@ internal fun ExportDialogComponent(
             }
 
             ArticleImageExportResult.Edit -> {
-                back()
+                onBack()
             }
 
             is ArticleImageExportResult.Resize -> {
