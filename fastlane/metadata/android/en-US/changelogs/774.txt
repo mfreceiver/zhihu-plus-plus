@@ -1,0 +1,2 @@
+Pin details now use the same top bar as answers. Search appears when the text is searchable. Export and Share have moved to More options.
+Open More options to share, export, copy the link or refresh. Share opens the system share sheet directly.
