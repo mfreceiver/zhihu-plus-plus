@@ -37,6 +37,7 @@ kotlin {
             implementation(project(":shared-runtime"))
             implementation(libs.jb.compose.runtime)
             implementation(libs.jb.compose.foundation)
+            implementation(libs.jb.compose.components.resources)
             implementation(libs.material3)
             implementation(libs.jb.material.icons.extended)
             implementation(libs.jb.compose.ui)

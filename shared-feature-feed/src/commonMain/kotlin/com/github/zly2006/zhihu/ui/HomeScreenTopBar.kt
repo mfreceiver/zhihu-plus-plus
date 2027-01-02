@@ -23,7 +23,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -32,6 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,13 +47,20 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import coil3.compose.SubcomposeAsyncImage
+import com.github.zly2006.zhihu.i18n.CoreStrings
 import com.github.zly2006.zhihu.i18n.FeedStrings
+import com.github.zly2006.zhihu.runtime.platform.rememberAppVersionInfo
+import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
 import com.github.zly2006.zhihu.ui.components.AppBadge
 import com.github.zly2006.zhihu.ui.components.AppDimens
 import com.github.zly2006.zhihu.ui.components.AppFloatingToolbar
 import com.github.zly2006.zhihu.ui.components.AppIcon
 import com.github.zly2006.zhihu.ui.components.AppIconButton
+import org.jetbrains.compose.resources.painterResource
+import zhihu.uicomponents.generated.resources.Res
+import zhihu.uicomponents.generated.resources.ic_launcher_foreground
 
 @Composable
 private fun HomeAccountAvatarAction(
@@ -109,30 +123,69 @@ internal fun HomeScreenTopBar(
         visible = visible,
         modifier = modifier
             .statusBarsPadding()
-            .padding(top = AppDimens.Space8, end = AppDimens.PageHorizontalPadding),
+            .padding(horizontal = AppDimens.PageHorizontalPadding)
+            .padding(top = AppDimens.Space8),
         enter = slideInVertically(tween(200)) { -it } + fadeIn(tween(150)),
         exit = slideOutVertically(tween(200)) { -it } + fadeOut(tween(150)),
     ) {
-        AppFloatingToolbar(modifier = Modifier.testTag(HOME_TOP_ACTIONS_TAG)) {
-            AppIconButton(
-                onClick = onSearchClick,
-                modifier = Modifier
-                    .size(AppDimens.TouchTarget)
-                    .testTag(HOME_SEARCH_BUTTON_TAG)
-                    .semantics { contentDescription = searchLabel },
-            ) {
-                AppIcon(
-                    Icons.Outlined.Search,
-                    contentDescription = null,
-                    modifier = Modifier.size(AppDimens.IconSizeMedium),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppFloatingToolbar(modifier = Modifier.weight(1f, fill = false).padding(end = AppDimens.Space8)) {
+                val skin = LocalAppSkinTokens.current
+                Row(
+                    modifier = Modifier
+                        .heightIn(min = AppDimens.TouchTarget)
+                        .padding(start = AppDimens.Space8, end = AppDimens.Space12)
+                        .semantics(mergeDescendants = true) {},
+                    horizontalArrangement = Arrangement.spacedBy(AppDimens.Space8),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Image(
+                        painter = painterResource(Res.drawable.ic_launcher_foreground),
+                        contentDescription = null,
+                        modifier = Modifier.size(AppDimens.AvatarSizeCompact).clip(CircleShape),
+                    )
+                    Column {
+                        Text(
+                            text = CoreStrings.appName,
+                            style = skin.title4,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = rememberAppVersionInfo().substringBefore(' '),
+                            style = skin.footnote2,
+                            color = skin.onSurfaceVariantSummary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+            AppFloatingToolbar(modifier = Modifier.testTag(HOME_TOP_ACTIONS_TAG)) {
+                AppIconButton(
+                    onClick = onSearchClick,
+                    modifier = Modifier
+                        .size(AppDimens.TouchTarget)
+                        .testTag(HOME_SEARCH_BUTTON_TAG)
+                        .semantics { contentDescription = searchLabel },
+                ) {
+                    AppIcon(
+                        Icons.Outlined.Search,
+                        contentDescription = null,
+                        modifier = Modifier.size(AppDimens.IconSizeMedium),
+                    )
+                }
+                HomeAccountAvatarAction(
+                    avatarUrl = avatarUrl,
+                    unreadCount = unreadCount,
+                    showUnreadBadge = showUnreadBadge,
+                    onClick = onAccountClick,
                 )
             }
-            HomeAccountAvatarAction(
-                avatarUrl = avatarUrl,
-                unreadCount = unreadCount,
-                showUnreadBadge = showUnreadBadge,
-                onClick = onAccountClick,
-            )
         }
     }
 }
