@@ -20,9 +20,10 @@ package com.github.zly2006.zhihu.util
 import com.fleeksoft.ksoup.Ksoup
 import com.github.zly2006.zhihu.data.DataHolder
 import com.github.zly2006.zhihu.i18n.AppLocale
+import com.github.zly2006.zhihu.i18n.CommentsStrings
+import com.github.zly2006.zhihu.i18n.ContentStrings
 import com.github.zly2006.zhihu.i18n.DomainStrings
 import com.github.zly2006.zhihu.i18n.WidgetsStrings
-import com.github.zly2006.zhihu.navigation.ArticleType
 import io.ktor.client.HttpClient
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -52,9 +53,11 @@ enum class ArticleExportImageWidth(
     }
 }
 
+enum class ExportContentType { Answer, Article, Pin }
+
 /** 摘录分享图的原文来源信息，链接同时用于页脚展示与二维码编码。 */
 data class ArticleExportSource(
-    val type: ArticleType,
+    val type: ExportContentType,
     val title: String,
     val authorName: String,
     val authorBio: String,
@@ -84,8 +87,11 @@ data class ArticleExportComment(
     val authorName: String,
     val contentHtml: String,
     val createdTimeText: String,
-    val imageSrc: String = "",
+    val imageSources: List<String> = emptyList(),
 )
+
+val DataHolder.Comment.exportByline: String
+    get() = replyToAuthor?.name?.takeIf { it.isNotBlank() }?.let { "${author.name} · ${CommentsStrings.replyToAuthor(it)}" } ?: author.name
 
 fun prepareArticleExportComment(
     authorName: String,
@@ -93,14 +99,9 @@ fun prepareArticleExportComment(
     createdTimeText: String,
 ): ArticleExportComment {
     val document = Ksoup.parseBodyFragment(content)
-    val imageSrc = document
-        .selectFirst("a.comment_img, a.comment_gif, a.comment_sticker")
-        ?.attr("href")
-        ?.takeIf { it.isNotBlank() }
-        ?.let { safeArticleExportUrl(it, image = true) }
-        .orEmpty()
-
-    document.select("a.comment_img, a.comment_gif, a.comment_sticker").remove()
+    val attachments = document.select("a.comment_img, a.comment_gif, a.comment_sticker")
+    val imageSources = attachments.mapNotNull { safeArticleExportUrl(it.attr("href"), image = true) }.distinct()
+    attachments.remove()
     document.body().select("p, div").forEach { element ->
         if (element.text().isBlank() && element.select("img").isEmpty()) {
             element.remove()
@@ -111,33 +112,25 @@ fun prepareArticleExportComment(
         authorName = authorName,
         contentHtml = prepareArticleExportContentHtml(document.body().html()).trim(),
         createdTimeText = createdTimeText,
-        imageSrc = imageSrc,
+        imageSources = imageSources,
     )
 }
 
-fun buildArticleExportCommentsHtml(
-    comments: List<ArticleExportComment>,
-    requestedCount: Int? = null,
-): String {
+fun buildArticleExportCommentsHtml(comments: List<ArticleExportComment>): String {
     if (comments.isEmpty()) return ""
-    val heading = requestedCount
-        ?.takeIf { it > 0 }
-        ?.let { DomainStrings.exportTopCommentsCount(minOf(it, comments.size)) }
-        ?: DomainStrings.exportTopComments
-
+    val heading = DomainStrings.exportSelectedComments
     return buildString {
         append("<div class='comments-title'>$heading</div>")
         comments.forEach { comment ->
-            val imageHtml = safeArticleExportUrl(comment.imageSrc, image = true)
-                ?.let {
-                    """
-                    <img
-                        class="comment-image"
-                        src="${escapeArticleExportHtml(it)}"
-                        alt="${DomainStrings.exportCommentImage}"
-                    />
-                    """.trimIndent()
-                }.orEmpty()
+            val imageHtml = comment.imageSources.mapNotNull { safeArticleExportUrl(it, image = true) }.joinToString("") {
+                """
+                <img
+                    class="comment-image"
+                    src="${escapeArticleExportHtml(it)}"
+                    alt="${DomainStrings.exportCommentImage}"
+                />
+                """.trimIndent()
+            }
             append(
                 """
                 <div class="comment">
@@ -152,11 +145,51 @@ fun buildArticleExportCommentsHtml(
     }
 }
 
+val DataHolder.Pin.displayTitle: String
+    get() = content.firstNotNullOfOrNull { (it as? DataHolder.Pin.ContentText)?.title?.takeIf(String::isNotBlank) }
+        ?: ContentStrings.personPin(author.name)
+
+/** 优先沿用阅读页 HTML，补上单独返回的附件和投票。 */
+private fun DataHolder.Pin.exportBody(): String = buildString {
+    val body = contentHtml.ifBlank { content.filterIsInstance<DataHolder.Pin.ContentText>().joinToString("") { it.content } }
+    append(body)
+    val document = Ksoup.parseBodyFragment(body)
+    val images = document.select("img").flatMap { listOf(it.attr("src"), it.attr("data-original"), it.attr("data-actualsrc")) }.toSet()
+    content.filterIsInstance<DataHolder.Pin.ContentImage>().forEach { image ->
+        if (listOfNotNull(image.url, image.originalUrl, image.thumbnail).any { it.isNotBlank() && it in images }) return@forEach
+        val src = safeArticleExportUrl(image.originalUrl?.takeIf { it.isNotBlank() } ?: image.url, image = true) ?: return@forEach
+        append("<p><img src=\"${escapeArticleExportHtml(src)}\" /></p>")
+    }
+    content.filterIsInstance<DataHolder.Pin.ContentLinkCard>().forEach { card ->
+        if (document.select("a").any { it.attr("href") == card.url }) return@forEach
+        val url = safeArticleExportUrl(card.url) ?: return@forEach
+        append("<p><a href=\"${escapeArticleExportHtml(url)}\">${escapeArticleExportHtml(card.dataDraftTitle.ifBlank { url })}</a></p>")
+    }
+    (bottomPoll?.voting ?: bottomPoll?.pk)?.let { poll ->
+        append("<p><strong>${escapeArticleExportHtml(poll.title)}</strong></p><ul>")
+        poll.options.forEach { append("<li>${escapeArticleExportHtml(it.title)}</li>") }
+        append("</ul>")
+    }
+}
+
 fun buildArticleExportData(
     content: DataHolder.Content,
     includeAppAttribution: Boolean,
     exportEpochMillis: Long = Clock.System.now().toEpochMilliseconds(),
 ): ArticleExportData = when (content) {
+    is DataHolder.Pin -> {
+        ArticleExportData(
+            title = content.displayTitle,
+            authorName = content.author.name,
+            authorBio = content.author.headline,
+            authorAvatarSrc = content.author.avatarUrl,
+            voteUpCount = content.likeCount,
+            commentCount = content.commentCount,
+            content = content.exportBody(),
+            footerData = ArticleExportFooterData(exportEpochMillis, content.created, content.updated, includeAppAttribution),
+        )
+    }
+
     is DataHolder.Answer -> {
         ArticleExportData(
             title = content.question.title,
@@ -348,12 +381,16 @@ fun renderExcerptExportHtml(
     val bio = source
         ?.let {
             it.authorBio.ifBlank {
-                if (it.type == ArticleType.Answer) WidgetsStrings.answerContributor else WidgetsStrings.articleContributor
+                if (it.type == ExportContentType.Answer) WidgetsStrings.answerContributor else WidgetsStrings.articleContributor
             }
         }.orEmpty()
     val footer = source
         ?.let {
-            val prompt = if (it.type == ArticleType.Answer) WidgetsStrings.scanFullAnswer else WidgetsStrings.scanFullArticle
+            val prompt = when (it.type) {
+                ExportContentType.Answer -> WidgetsStrings.scanFullAnswer
+                ExportContentType.Article -> WidgetsStrings.scanFullArticle
+                ExportContentType.Pin -> WidgetsStrings.scanFullPin
+            }
             """
             <section class="source-footer">
                 <div class="source-details">

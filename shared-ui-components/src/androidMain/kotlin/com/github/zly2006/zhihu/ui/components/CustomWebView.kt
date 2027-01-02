@@ -39,6 +39,7 @@ import com.fleeksoft.ksoup.nodes.Element
 import com.github.zly2006.zhihu.data.AccountData
 import com.github.zly2006.zhihu.data.fetchHighestQualityZhihuVideoUrl
 import com.github.zly2006.zhihu.i18n.AppLocale
+import com.github.zly2006.zhihu.i18n.ContentStrings
 import com.github.zly2006.zhihu.i18n.WidgetsStrings
 import com.github.zly2006.zhihu.navigation.NavDestination
 import com.github.zly2006.zhihu.navigation.Video
@@ -54,6 +55,7 @@ import com.github.zly2006.zhihu.util.signFetchRequest
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 
 /**
  * 获取最高清晰度的视频URL
@@ -73,6 +75,8 @@ suspend fun getHighestQualityVideoUrl(context: Context, httpClient: HttpClient, 
     Log.e("VideoDownload", "Error getting video URL: ${e.message}")
     null
 }
+
+private const val EXPORT_SELECTION_ID = 0x5a480001
 
 class CustomWebView : WebView {
     constructor(context: Context) : super(context)
@@ -147,6 +151,7 @@ class CustomWebView : WebView {
 
     internal var onOpenImage: ((String) -> Unit)? = null
     internal var onSaveImage: ImageSaver? = null
+    internal var onExportSelection: ((String) -> Unit)? = null
     internal var onShareImage: ImageSharer? = null
     internal var onImageContextMenu: ((String, Offset) -> Unit)? = null
     private var lastPressPoint: Offset? = null
@@ -360,23 +365,42 @@ class CustomWebView : WebView {
     override fun startActionModeForChild(originalView: View, callback: ActionMode.Callback, type: Int): ActionMode? =
         super.startActionModeForChild(originalView, CustomActionModeCallback(callback), type)
 
-    class CustomActionModeCallback(
+    private inner class CustomActionModeCallback(
         private val originalCallback: ActionMode.Callback,
     ) : ActionMode.Callback2() {
         override fun onPrepareActionMode(mode: ActionMode?, menu: Menu?): Boolean {
             val result = originalCallback.onPrepareActionMode(mode, menu)
+            val export = onExportSelection
+            val addExport = export != null && menu != null && menu.findItem(EXPORT_SELECTION_ID) == null &&
+                (menu.findItem(android.R.id.copy) != null || mode?.type == ActionMode.TYPE_FLOATING)
+            if (addExport && export != null && menu != null) {
+                menu
+                    .add(Menu.NONE, EXPORT_SELECTION_ID, Menu.NONE, ContentStrings.exportImage)
+                    .setOnMenuItemClickListener {
+                        evaluateJavascript("window.getSelection().toString()") { raw ->
+                            if (export === onExportSelection && isAttachedToWindow) {
+                                val text = runCatching { Json.decodeFromString<String>(raw) }.getOrNull()
+                                if (!text.isNullOrBlank()) {
+                                    mode?.finish()
+                                    export(text)
+                                }
+                            }
+                        }
+                        true
+                    }
+            }
 
             menu?.let {
                 val size = it.size
                 for (i in size - 1 downTo 0) {
                     val item = it.getItem(i)
-                    val packageName = item.intent?.component?.packageName ?: return@let
+                    val packageName = item.intent?.component?.packageName ?: continue
                     if (isBlockedProcessTextPackage(packageName)) {
                         item.isVisible = false
                     }
                 }
             }
-            return result
+            return result || addExport
         }
 
         override fun onCreateActionMode(p0: ActionMode?, p1: Menu?) =

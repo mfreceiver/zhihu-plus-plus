@@ -30,13 +30,17 @@ fun buildArticleExportFileName(
 ): String {
     val timestamp = formatArticleExportFileTimestamp()
     val (title, authorName, typeLabel, typeKey, articleId) = when (content) {
+        is DataHolder.Pin -> {
+            ExportFileMeta(content.displayTitle, content.author.name, DomainStrings.exportPin, "pin", sanitizeArticleExportFileNamePart(content.id))
+        }
+
         is DataHolder.Answer -> {
             ExportFileMeta(
                 title = content.question.title,
                 authorName = content.author.name,
                 typeLabel = DomainStrings.exportAnswer,
                 typeKey = "answer",
-                articleId = content.id,
+                articleId = content.id.toString(),
             )
         }
 
@@ -46,7 +50,7 @@ fun buildArticleExportFileName(
                 authorName = content.author.name,
                 typeLabel = DomainStrings.exportArticle,
                 typeKey = "article",
-                articleId = content.id,
+                articleId = content.id.toString(),
             )
         }
 
@@ -69,7 +73,7 @@ fun buildExcerptExportFileName(source: ArticleExportSource?, extension: String):
     if (source == null) return "zhihu++_excerpt_$timestamp.$normalizedExtension"
     val title = sanitizeArticleExportFileNamePart(source.title).ifBlank { DomainStrings.untitled }
     val author = sanitizeArticleExportFileNamePart(source.authorName).ifBlank { DomainStrings.anonymousAuthor }
-    return "zhihu++_${title}_${author}_${source.type}_$timestamp.$normalizedExtension"
+    return "zhihu++_${title}_${author}_${source.type.name.lowercase()}_$timestamp.$normalizedExtension"
 }
 
 fun buildCollectionExportZipFileName(
@@ -107,5 +111,5 @@ private data class ExportFileMeta(
     val authorName: String,
     val typeLabel: String,
     val typeKey: String,
-    val articleId: Long,
+    val articleId: String,
 )

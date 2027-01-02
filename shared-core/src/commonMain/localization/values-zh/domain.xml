@@ -24,8 +24,8 @@
         <item quantity="other">%1$d 收藏</item>
     </plurals>
     <string name="anonymous_author">匿名作者</string>
-    <string name="article_clipboard">知乎文章</string>
-    <string name="article_copied">文章已复制到剪贴板</string>
+    <string name="article_clipboard">知乎 Markdown</string>
+    <string name="article_copied">Markdown 已复制到剪贴板</string>
     <string name="article_not_ready">正文尚未加载完成</string>
     <string name="article_unavailable">暂时无法获取内容，请重试</string>
     <string name="block_failed">屏蔽失败: %1$s</string>
@@ -120,8 +120,6 @@
     <string name="export_no_articles">没有可导出的回答或文章，已跳过 %1$d 条，失败 %2$d 条。</string>
     <string name="export_progress">正在导出 %1$d / %2$d</string>
     <string name="export_published_date">发布日期：%1$s</string>
-    <string name="export_top_comments">热门评论</string>
-    <string name="export_top_comments_count">热门评论 (前 %1$d 条)</string>
     <string name="export_totals">已导出 %1$d 篇，跳过 %2$d 条，失败 %3$d 条。</string>
     <string name="export_zip_directory_failed">无法创建导出 ZIP 目录</string>
     <string name="external_storage_unavailable">外部文件目录不可用</string>
@@ -297,4 +295,6 @@
     <string name="vote_failed">点赞失败: %1$s</string>
     <string name="voters_empty_response">赞同者信息为空</string>
     <string name="voters_failed">加载赞同者失败</string>
+    <string name="export_pin">想法</string>
+    <string name="export_selected_comments">所选评论</string>
 </resources>

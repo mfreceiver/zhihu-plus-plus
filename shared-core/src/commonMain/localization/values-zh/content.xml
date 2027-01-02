@@ -106,17 +106,12 @@
     <string name="private">私密</string>
     <string name="collection_created">收藏夹已创建</string>
     <string name="export_article">导出文章</string>
-    <string name="export_pdf">导出为 PDF</string>
-    <string name="export_pdf_help">导出可选取文字的 PDF；分页和保存方式由平台决定。</string>
-    <string name="export_html">导出为 HTML</string>
-    <string name="export_offline_images_help">图片随文件保存，可离线查看</string>
     <string name="export_image">导出为图片</string>
     <string name="export_image_width">图片宽度</string>
     <string name="export_image_width_narrow">窄</string>
     <string name="export_image_width_standard">标准</string>
     <string name="export_image_width_wide">宽</string>
     <string name="copy_markdown">复制 Markdown</string>
-    <string name="export_with_comments">带评论导出</string>
     <string name="export_image_with_comments">导出图片（含评论）</string>
     <string name="exporting">导出中...</string>
     <string name="select_collection">选择收藏夹</string>
@@ -150,7 +145,6 @@
     <string name="start_reading">开始朗读</string>
     <string name="copy_link">复制链接</string>
     <string name="enter_immersive">进入沉浸式</string>
-    <string name="export_article_formats">导出文章</string>
     <string name="share_markdown_body">分享 Markdown 正文</string>
     <string name="report_help">将在应用内打开知乎举报页。如需登录，请使用当前知乎账号。</string>
     <string name="open_report_page">打开举报页</string>
@@ -385,7 +379,7 @@
         <item quantity="other">%1$d 条内容 · %2$s</item>
     </plurals>
     <plurals name="export_comment_count">
-        <item quantity="other">包含评论数量: %1$d 条</item>
+        <item quantity="other">已选 %1$d 条</item>
     </plurals>
     <plurals name="content_item_count">
         <item quantity="other">%1$d 篇内容</item>
@@ -469,5 +463,9 @@
     <plurals name="article_upvotes">
         <item quantity="other">%2$s 人赞同了该文章</item>
     </plurals>
-    <string name="paste_excerpt_image">粘贴文字生成图片</string>
+    <string name="export_content">导出</string>
+    <string name="select_export_comments">选择评论</string>
+    <string name="preview_export">预览图片</string>
+    <string name="export_order">按勾选顺序拼接到正文下方</string>
+    <string name="export_replies">查看回复（%1$d）</string>
 </resources>

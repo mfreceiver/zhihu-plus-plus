@@ -104,6 +104,7 @@ import com.github.zly2006.zhihu.ui.components.parseEmphasizedHtmlText
 import com.github.zly2006.zhihu.ui.components.settingSkinIsMiuix
 import com.github.zly2006.zhihu.ui.components.usesFeedCards
 import com.github.zly2006.zhihu.util.ArticleExportSource
+import com.github.zly2006.zhihu.util.ExportContentType
 import com.github.zly2006.zhihu.viewmodel.ArticleAnswerSwitchData
 import com.github.zly2006.zhihu.viewmodel.ArticleViewModel
 import com.github.zly2006.zhihu.viewmodel.PageEnvironment
@@ -623,17 +624,19 @@ private fun ArticleMainWebView(
         onClick = { onWebViewLimitsVisibilityChange(true) },
         modifier = Modifier.testTag("article_webview_notice"),
     )
-    ArticleWebViewContent(
-        article = article,
-        html = viewModel.content,
-        title = viewModel.title,
-        scrollState = scrollState,
-        rememberedScrollY = viewModel.visit.scrollY,
-        rememberedScrollYSync = viewModel.visit.scrollSynchronized,
-        onRememberedScrollYSyncChange = onRememberedScrollYSyncChange,
-        onImageLoadFailed = { userMessages.showMessage(ContentStrings.imageLoadReport) },
-        onDoubleTap = onAnswerDoubleTap,
-    )
+    WebViewExcerptExport(viewModel.excerptSource(article)) {
+        ArticleWebViewContent(
+            article = article,
+            html = viewModel.content,
+            title = viewModel.title,
+            scrollState = scrollState,
+            rememberedScrollY = viewModel.visit.scrollY,
+            rememberedScrollYSync = viewModel.visit.scrollSynchronized,
+            onRememberedScrollYSyncChange = onRememberedScrollYSyncChange,
+            onImageLoadFailed = { userMessages.showMessage(ContentStrings.imageLoadReport) },
+            onDoubleTap = onAnswerDoubleTap,
+        )
+    }
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.End,
@@ -656,7 +659,7 @@ private fun ArticleMainWebView(
 }
 
 internal fun ArticleViewModel.excerptSource(article: Article) = ArticleExportSource(
-    type = article.type,
+    type = if (article.type == ArticleType.Answer) ExportContentType.Answer else ExportContentType.Article,
     title = title,
     authorName = authorName,
     authorBio = authorBio,

@@ -230,7 +230,7 @@ fun ArticleActionsMenu(
 
         MenuActionButton(
             icon = Icons.Filled.GetApp,
-            text = ContentStrings.exportArticleFormats,
+            text = ContentStrings.exportContent,
             onClick = onExportRequest,
         )
     }

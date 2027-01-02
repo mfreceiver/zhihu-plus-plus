@@ -57,6 +57,7 @@ fun WebviewComp(
     existingWebView: CustomWebView? = null,
     onDoubleTap: (() -> Unit)? = null,
     onPageFinished: ((String) -> Unit)? = null,
+    onExportSelection: ((String) -> Unit)? = null,
     onLoad: (CustomWebView) -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -105,6 +106,7 @@ fun WebviewComp(
             view.onOpenImage = openImage
             view.onSaveImage = saveImage
             view.onShareImage = shareImage
+            view.onExportSelection = onExportSelection
             view.onImageContextMenu = if (miuix) showImageMenu else null
             view.darkTheme = darkTheme
             if (scrollState != null) {
@@ -137,6 +139,7 @@ fun WebviewComp(
             if (view.onOpenImage === openImage) view.onOpenImage = null
             if (view.onSaveImage === saveImage) view.onSaveImage = null
             if (view.onShareImage === shareImage) view.onShareImage = null
+            if (view.onExportSelection === onExportSelection) view.onExportSelection = null
             if (view.onImageContextMenu === showImageMenu) view.onImageContextMenu = null
             if (existingWebView != null) {
                 (view.parent as? ViewGroup)?.removeView(view)

@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import com.github.zly2006.zhihu.data.SegmentInfoMeta
+import com.github.zly2006.zhihu.i18n.ContentStrings
 import com.github.zly2006.zhihu.i18n.WidgetsStrings
 import com.github.zly2006.zhihu.markdown.SEGMENT_SELECTION_BLOCK_ATTRIBUTE
 import com.github.zly2006.zhihu.markdown.SegmentSelectionRange
@@ -199,7 +200,7 @@ fun buildSegmentSelectionMenuActions(
         add(SegmentSelectionMenuItem(WidgetsStrings.comment) { onComment(selectedText) })
     }
     if (selectedText.isNotBlank()) {
-        add(SegmentSelectionMenuItem(WidgetsStrings.shareImage) { onShareExcerpt(selectedText) })
+        add(SegmentSelectionMenuItem(ContentStrings.exportImage) { onShareExcerpt(selectedText) })
     }
 }
 

@@ -136,5 +136,5 @@
     <string name="license_http_error">%1$s (HTTP %2$d)</string>
     <string name="selected_file_unreadable">Could not read the selected file</string>
     <string name="font_file_save_failed">Could not save the selected font file</string>
-    <string name="segment_selection_multiple_paragraphs">New highlights must stay within one source paragraph. Use Share image for excerpts across paragraphs.</string>
+    <string name="segment_selection_multiple_paragraphs">New highlights must stay within one source paragraph. Use Export as image for excerpts across paragraphs.</string>
 </resources>

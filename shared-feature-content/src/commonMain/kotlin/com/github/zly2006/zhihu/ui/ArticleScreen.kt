@@ -74,7 +74,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.github.zly2006.zhihu.data.DataHolder
 import com.github.zly2006.zhihu.data.VoteUpState
-import com.github.zly2006.zhihu.export.rememberArticleExportEnvironment
 import com.github.zly2006.zhihu.i18n.ContentStrings
 import com.github.zly2006.zhihu.markdown.LocalOnSegmentCommentsVisibleChange
 import com.github.zly2006.zhihu.markdown.rememberMarkdownSearchState
@@ -166,7 +165,6 @@ fun ArticleScreen(
     val isDualPaneReading = LocalIsDualPaneReading.current
     val readingPlayerOverlayOffsetState = LocalReadingPlayerOverlayOffsetState.current
     val environment = rememberPageEnvironment(allowGuestAccess = false)
-    val exportEnvironment = rememberArticleExportEnvironment()
     val accountStore = rememberZhihuAccountStore()
     val onVote: (VoteUpState) -> Unit = { state -> viewModel.toggleVoteUp(environment, state) }
     val articleNavHost = LocalArticleNavHost.current
@@ -735,24 +733,13 @@ fun ArticleScreen(
             },
         )
     }
-    ExportDialogComponent(
-        excerptSource = viewModel.excerptSource(article),
-        showDialog = panel == ArticlePanel.Export,
-        onDismiss = { if (panel == ArticlePanel.Export) panel = null },
-        onExportPdf = { includeAppAttribution, onComplete ->
-            viewModel.exportToPdf(exportEnvironment, includeAppAttribution, onComplete)
-        },
-        onExportHtml = { includeAppAttribution, onComplete ->
-            viewModel.exportToHtml(exportEnvironment, includeAppAttribution, onComplete)
-        },
-        onExportImage = { includeAppAttribution, width, onComplete ->
-            viewModel.exportToImage(exportEnvironment, includeAppAttribution, width, onComplete)
-        },
-        onExportMarkdown = {
-            viewModel.exportToClipboard(environment)
-        },
-        onExportImageWithComments = { commentCount, includeAppAttribution, width, onComplete ->
-            viewModel.exportToImageWithComments(exportEnvironment, commentCount, includeAppAttribution, width, onComplete)
-        },
-    )
+    if (panel == ArticlePanel.Export) {
+        ExportDialogComponent(
+            target = article,
+            content = viewModel.exportSourceContent,
+            client = viewModel.httpClient,
+            environment = environment,
+            onDismiss = { if (panel == ArticlePanel.Export) panel = null },
+        )
+    }
 }

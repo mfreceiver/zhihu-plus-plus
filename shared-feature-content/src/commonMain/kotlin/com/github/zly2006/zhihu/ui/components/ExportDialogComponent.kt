@@ -21,254 +21,256 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.GetApp
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.github.zly2006.zhihu.export.ExcerptImagePreview
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
+import com.fleeksoft.ksoup.Ksoup
+import com.github.zly2006.zhihu.data.DataHolder
+import com.github.zly2006.zhihu.export.rememberArticleExportEnvironment
+import com.github.zly2006.zhihu.i18n.CommentsStrings
 import com.github.zly2006.zhihu.i18n.ContentStrings
-import com.github.zly2006.zhihu.runtime.account.rememberZhihuAccountStore
+import com.github.zly2006.zhihu.i18n.WidgetsStrings
+import com.github.zly2006.zhihu.navigation.CommentHolder
+import com.github.zly2006.zhihu.navigation.NavDestination
 import com.github.zly2006.zhihu.runtime.platform.rememberSettingsStore
-import com.github.zly2006.zhihu.ui.platform.rememberClipboardTextReader
+import com.github.zly2006.zhihu.runtime.platform.rememberUserMessageSink
+import com.github.zly2006.zhihu.ui.state.rememberAccountCoroutineScope
 import com.github.zly2006.zhihu.util.ARTICLE_EXPORT_IMAGE_WIDTH_KEY
 import com.github.zly2006.zhihu.util.ArticleExportImageWidth
-import com.github.zly2006.zhihu.util.ArticleExportSource
-import kotlinx.coroutines.CoroutineStart
+import com.github.zly2006.zhihu.util.exportByline
+import com.github.zly2006.zhihu.util.formatFullDateTime
+import com.github.zly2006.zhihu.util.prepareArticleExportComment
+import com.github.zly2006.zhihu.viewmodel.ArticleExportController
+import com.github.zly2006.zhihu.viewmodel.PageEnvironment
+import com.github.zly2006.zhihu.viewmodel.comment.ChildCommentViewModel
+import com.github.zly2006.zhihu.viewmodel.comment.RootCommentViewModel
+import com.github.zly2006.zhihu.viewmodel.comment.rootCommentUrl
+import io.ktor.client.HttpClient
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExportDialogComponent(
-    excerptSource: ArticleExportSource,
-    showDialog: Boolean,
+internal fun ExportDialogComponent(
+    target: NavDestination,
+    content: DataHolder.Content?,
+    client: HttpClient?,
+    environment: PageEnvironment,
     onDismiss: () -> Unit,
-    onExportPdf: suspend (includeAppAttribution: Boolean, onComplete: (Boolean) -> Unit) -> Unit,
-    onExportHtml: suspend (includeAppAttribution: Boolean, onComplete: (Boolean) -> Unit) -> Unit,
-    onExportImage: suspend (
-        includeAppAttribution: Boolean,
-        width: ArticleExportImageWidth,
-        onComplete: (Boolean) -> Unit,
-    ) -> Unit,
-    onExportMarkdown: suspend () -> Boolean,
-    onExportImageWithComments: suspend (
-        commentCount: Int,
-        includeAppAttribution: Boolean,
-        width: ArticleExportImageWidth,
-        onComplete: (Boolean) -> Unit,
-    ) -> Unit,
-) {
-    if (showDialog) {
-        val coroutineScope = rememberCoroutineScope()
-        val settings = rememberSettingsStore()
-        val readClipboardText = rememberClipboardTextReader()
-        var excerpt by remember(rememberZhihuAccountStore().client) { mutableStateOf<String?>(null) }
-        val commentCount = rememberSliderState(value = 3f, steps = 9, trackRange = 0f..10f)
-        var isExporting by remember { mutableStateOf(false) }
-        var includeAppAttribution by remember { mutableStateOf(false) }
-        var imageWidth by remember(settings) {
-            mutableStateOf(ArticleExportImageWidth.fromSetting(settings.getStringOrNull(ARTICLE_EXPORT_IMAGE_WIDTH_KEY)))
-        }
+) = key(client, target) {
+    val scope = rememberAccountCoroutineScope()
+    val settings = rememberSettingsStore()
+    val images = rememberArticleExportEnvironment()
+    val controller = ArticleExportController(content, client, rememberUserMessageSink())
+    var imageWidth by remember(settings) {
+        mutableStateOf(ArticleExportImageWidth.fromSetting(settings.getStringOrNull(ARTICLE_EXPORT_IMAGE_WIDTH_KEY)))
+    }
+    var busy by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(false) }
+    var thread by remember { mutableStateOf<DataHolder.Comment?>(null) }
+    val selected = remember { mutableStateListOf<DataHolder.Comment>() }
+    val roots = rememberLazyListState()
 
-        fun complete(success: Boolean) {
-            if (success) onDismiss()
+    fun back() {
+        if (busy) return
+        when {
+            thread != null -> thread = null
+            picking -> picking = false
+            else -> onDismiss()
         }
+    }
 
-        fun export(start: CoroutineStart = CoroutineStart.DEFAULT, action: suspend () -> Unit) {
-            if (isExporting) return
-            isExporting = true
-            coroutineScope.launch(start = start) {
-                try {
-                    action()
-                } finally {
-                    isExporting = false
-                }
+    fun export(action: suspend () -> Boolean) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                if (action()) onDismiss()
+            } finally {
+                busy = false
             }
         }
+    }
 
-        AppAlertDialog(
-            onDismissRequest = { if (!isExporting) onDismiss() },
-            title = { Text(ContentStrings.exportArticle) },
-            confirmButton = {
-                AppTextButton(text = ContentStrings.cancel, onClick = onDismiss, enabled = !isExporting)
-            },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+    val parent = thread
+    val model = if (!picking) {
+        null
+    } else if (parent == null) {
+        viewModel(key = "export:${target.rootCommentUrl}") { RootCommentViewModel(target) }
+    } else {
+        viewModel(key = "export:${target.rootCommentUrl}:${parent.id}") {
+            ChildCommentViewModel(CommentHolder(parent.id, target))
+        }
+    }
+    LaunchedEffect(model) {
+        if (model != null && !model.hasLoaded && !model.isLoading) model.loadMore(environment)
+    }
+
+    AppAlertDialog(
+        onDismissRequest = ::back,
+        title = {
+            Text(
+                when {
+                    !picking -> ContentStrings.exportContent
+                    thread != null -> CommentsStrings.replies
+                    else -> ContentStrings.selectExportComments
+                },
+            )
+        },
+        confirmButton = {
+            if (picking) {
+                AppTextButton(ContentStrings.previewExport, {
+                    val snapshot = selected.toList()
+                    export { controller.exportToImage(images, snapshot, imageWidth) }
+                }, enabled = selected.isNotEmpty() && !busy)
+            } else {
+                AppTextButton(ContentStrings.cancel, ::back, enabled = !busy)
+            }
+        },
+        dismissButton = if (picking) {
+            { AppTextButton(WidgetsStrings.goBack, ::back, enabled = !busy) }
+        } else {
+            null
+        },
+        text = {
+            if (model != null) {
+                Text(ContentStrings.exportCommentCount(selected.size), color = MaterialTheme.colorScheme.primary)
+                Text(ContentStrings.exportOrder, style = MaterialTheme.typography.bodySmall)
+                val rows = model.allData.filterNot { it.isDelete || it.id == parent?.id }
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 390.dp).testTag("export_comments"),
+                    state = if (parent == null) roots else rememberLazyListState(),
                 ) {
-                    ExportOption(
-                        title = ContentStrings.exportPdf,
-                        description = ContentStrings.exportPdfHelp,
-                        icon = Icons.Filled.PictureAsPdf,
-                        enabled = !isExporting,
-                        onClick = { export { onExportPdf(includeAppAttribution, ::complete) } },
-                    )
-                    ExportOption(
-                        title = ContentStrings.exportHtml,
-                        description = ContentStrings.exportOfflineImagesHelp,
-                        icon = Icons.Filled.GetApp,
-                        enabled = !isExporting,
-                        onClick = { export { onExportHtml(includeAppAttribution, ::complete) } },
-                    )
-                    ExportOption(
-                        title = ContentStrings.exportImage,
-                        icon = Icons.Filled.Image,
-                        enabled = !isExporting,
-                        onClick = { export { onExportImage(includeAppAttribution, imageWidth, ::complete) } },
-                    )
-                    ExportOption(
-                        title = ContentStrings.pasteExcerptImage,
-                        icon = Icons.Filled.ContentPaste,
-                        enabled = !isExporting,
-                        onClick = { excerpt = readClipboardText() },
-                    )
-                    ExportOption(
-                        title = ContentStrings.copyMarkdown,
-                        icon = Icons.Filled.ContentCopy,
-                        enabled = !isExporting,
-                        // 浏览器剪贴板写入必须从本次点击直接发起。
-                        onClick = { export(CoroutineStart.UNDISPATCHED) { complete(onExportMarkdown()) } },
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Text(
-                        text = ContentStrings.exportWithComments,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
-
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            text = ContentStrings.exportCommentCount(commentCount.value.roundToInt()),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-
-                        AppSlider(
-                            state = commentCount,
-                            onValueChange = { commentCount.value = it.roundToInt().toFloat() },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !isExporting,
-                        )
+                    if (parent != null) item { Text(parent.author.name, style = MaterialTheme.typography.titleMedium) }
+                    items(rows, key = { it.id }) { comment ->
+                        val index = selected.indexOfFirst { it.id == comment.id }
+                        ExportCommentRow(comment, index, !busy) {
+                            if (!selected.removeAll { it.id == comment.id }) selected.add(comment)
+                        }
+                        if (parent == null && (comment.childCommentCount > 0 || comment.childComments.isNotEmpty())) {
+                            AppTextButton(ContentStrings.exportReplies(maxOf(comment.childCommentCount, comment.childComments.size)), { thread = comment }, enabled = !busy)
+                        }
                     }
+                    item {
+                        val error = model.errorMessage
+                        when {
+                            model.isLoading -> {
+                                AppSpinner(size = 24.dp)
+                            }
 
-                    ExportOption(
-                        title = ContentStrings.exportImageWithComments,
-                        icon = Icons.Filled.GetApp,
-                        enabled = !isExporting,
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        verticalPadding = 8.dp,
-                        onClick = {
-                            export { onExportImageWithComments(commentCount.value.roundToInt(), includeAppAttribution, imageWidth, ::complete) }
-                        },
-                    )
+                            error != null -> {
+                                Text(error)
+                                AppTextButton(ContentStrings.retry, { model.retry(environment) }, enabled = !busy)
+                            }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                            !model.isEnd && model.hasNextPage -> {
+                                AppTextButton(ContentStrings.loadMore, { model.loadMore(environment) }, enabled = !busy)
+                            }
 
-                    // 两种图片导出共用；只改变每行字数，其余排版不变。
-                    Text(
-                        text = ContentStrings.exportImageWidth,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                    )
-                    AppSegmentedControl(
-                        options = listOf(
-                            ContentStrings.exportImageWidthNarrow,
-                            ContentStrings.exportImageWidthStandard,
-                            ContentStrings.exportImageWidthWide,
-                        ),
-                        selectedIndex = imageWidth.ordinal,
-                        onSelect = { index ->
-                            imageWidth = ArticleExportImageWidth.entries[index]
-                            settings.putString(ARTICLE_EXPORT_IMAGE_WIDTH_KEY, imageWidth.name)
-                        },
-                        enabled = !isExporting,
-                    )
-
-                    if (isExporting) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(top = 8.dp),
-                        ) {
-                            AppSpinner(size = 16.dp)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = ContentStrings.exporting,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            rows.isEmpty() && model.hasLoaded -> {
+                                Text(model.commentClosedMessage ?: if (parent == null) CommentsStrings.noComments else CommentsStrings.noReplies)
+                            }
                         }
                     }
                 }
-            },
-        )
-        excerpt?.let { ExcerptImagePreview(it, excerptSource) { excerpt = null } }
+            } else {
+                ExportOption(ContentStrings.exportImage, Icons.Filled.Image, !busy) {
+                    export { controller.exportToImage(images, emptyList(), imageWidth) }
+                }
+                ExportOption(ContentStrings.exportImageWithComments, Icons.Filled.Forum, !busy) { picking = true }
+                ExportOption(ContentStrings.copyMarkdown, Icons.Filled.ContentCopy, !busy) {
+                    export { controller.exportToClipboard(environment) }
+                }
+                Text(
+                    ContentStrings.exportImageWidth,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+                )
+                AppSegmentedControl(
+                    options = listOf(ContentStrings.exportImageWidthNarrow, ContentStrings.exportImageWidthStandard, ContentStrings.exportImageWidthWide),
+                    selectedIndex = imageWidth.ordinal,
+                    onSelect = { index ->
+                        imageWidth = ArticleExportImageWidth.entries[index]
+                        settings.putString(ARTICLE_EXPORT_IMAGE_WIDTH_KEY, imageWidth.name)
+                    },
+                    enabled = !busy,
+                )
+            }
+            if (busy) {
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AppSpinner(size = 16.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(ContentStrings.exporting)
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun ExportOption(title: String, icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
+    AppTextButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = enabled) {
+        AppIcon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(title, modifier = Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun ExportOption(
-    title: String,
-    icon: ImageVector,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    description: String? = null,
-    containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
-    verticalPadding: Dp = 4.dp,
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(vertical = verticalPadding),
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = containerColor,
-        enabled = enabled,
+private fun ExportCommentRow(comment: DataHolder.Comment, index: Int, enabled: Boolean, onToggle: () -> Unit) {
+    val prepared = remember(comment.content) { prepareArticleExportComment(comment.author.name, comment.content, "") }
+    val body = remember(prepared) { Ksoup.parseBodyFragment(prepared.contentHtml) }
+    val text = remember(body) { body.text() }
+    val attachments = remember(body, prepared) {
+        (prepared.imageSources + body.select("img").map { it.attr("src") }).distinct()
+    }
+    val selectable = enabled && (text.isNotBlank() || attachments.isNotEmpty())
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .toggleable(index >= 0, enabled = selectable, role = Role.Checkbox) { onToggle() }
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AppIcon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
-            Spacer(modifier = Modifier.width(16.dp))
-            Column {
-                Text(text = title, style = MaterialTheme.typography.bodyLarge)
-                if (description != null) Text(text = description, style = MaterialTheme.typography.bodySmall)
+        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+            Text(comment.exportByline, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            if (text.isNotBlank()) Text(text, style = MaterialTheme.typography.bodyMedium)
+            attachments.forEach { url ->
+                AsyncImage(model = url, contentDescription = CommentsStrings.image, modifier = Modifier.size(80.dp))
             }
+            if (comment.voiceInfo != null) {
+                Text(CommentsStrings.voice)
+            }
+            Text(formatFullDateTime(comment.createdTime).dropLast(3), style = MaterialTheme.typography.bodySmall)
         }
+        if (index >= 0) Text((index + 1).toString(), color = MaterialTheme.colorScheme.primary)
+        AppCheckbox(index >= 0, null, Modifier.clearAndSetSemantics {}, enabled = selectable)
     }
 }

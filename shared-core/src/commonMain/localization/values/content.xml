@@ -106,17 +106,12 @@
     <string name="private">Private</string>
     <string name="collection_created">Collection created</string>
     <string name="export_article">Export article</string>
-    <string name="export_pdf">Export as PDF</string>
-    <string name="export_pdf_help">Export text as a PDF. Pagination and saving options depend on the platform.</string>
-    <string name="export_html">Export as HTML</string>
-    <string name="export_offline_images_help">Images are saved with the file for offline viewing</string>
     <string name="export_image">Export as image</string>
     <string name="export_image_width">Image width</string>
     <string name="export_image_width_narrow">Narrow</string>
     <string name="export_image_width_standard">Standard</string>
     <string name="export_image_width_wide">Wide</string>
     <string name="copy_markdown">Copy Markdown</string>
-    <string name="export_with_comments">Export with comments</string>
     <string name="export_image_with_comments">Export image with comments</string>
     <string name="exporting">Exporting…</string>
     <string name="select_collection">Choose collection</string>
@@ -150,7 +145,6 @@
     <string name="start_reading">Read aloud</string>
     <string name="copy_link">Copy link</string>
     <string name="enter_immersive">Enter immersive mode</string>
-    <string name="export_article_formats">Export article</string>
     <string name="share_markdown_body">Share Markdown content</string>
     <string name="report_help">The Zhihu report page will open in the app. If asked to sign in, use your current Zhihu account.</string>
     <string name="open_report_page">Open report page</string>
@@ -393,8 +387,8 @@
         <item quantity="other">%1$d items · %2$s</item>
     </plurals>
     <plurals name="export_comment_count">
-        <item quantity="one">Include %1$d comment</item>
-        <item quantity="other">Include %1$d comments</item>
+        <item quantity="one">%1$d comment selected</item>
+        <item quantity="other">%1$d comments selected</item>
     </plurals>
     <plurals name="content_item_count">
         <item quantity="one">%1$d item</item>
@@ -489,5 +483,9 @@
         <item quantity="one">%2$s person upvoted this article</item>
         <item quantity="other">%2$s people upvoted this article</item>
     </plurals>
-    <string name="paste_excerpt_image">Create image from clipboard</string>
+    <string name="export_content">Export</string>
+    <string name="select_export_comments">Select comments</string>
+    <string name="preview_export">Preview image</string>
+    <string name="export_order">Comments appear in the order selected</string>
+    <string name="export_replies">View replies (%1$d)</string>
 </resources>

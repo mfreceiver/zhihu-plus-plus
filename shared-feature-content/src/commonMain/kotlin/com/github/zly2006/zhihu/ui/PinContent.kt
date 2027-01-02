@@ -66,6 +66,9 @@ import com.github.zly2006.zhihu.ui.components.appPageTitleBarScroll
 import com.github.zly2006.zhihu.ui.components.contentClickable
 import com.github.zly2006.zhihu.ui.components.pageTurnViewportWithGuide
 import com.github.zly2006.zhihu.ui.components.usesFeedCards
+import com.github.zly2006.zhihu.util.ArticleExportSource
+import com.github.zly2006.zhihu.util.ExportContentType
+import com.github.zly2006.zhihu.util.displayTitle
 import com.github.zly2006.zhihu.util.formatCompactCount
 import com.github.zly2006.zhihu.util.formatFullDateTime
 import com.github.zly2006.zhihu.viewmodel.ZhihuApiEnvironment
@@ -193,7 +196,19 @@ internal fun PinContent(
                     modifier = Modifier.testTag(PIN_SCREEN_BODY_EMPTY_TAG),
                 )
             } else {
-                PinHtmlContent(pin.contentHtml, scrollState, searchState)
+                PinHtmlContent(
+                    pin.contentHtml,
+                    scrollState,
+                    searchState,
+                    excerptSource = ArticleExportSource(
+                        type = ExportContentType.Pin,
+                        title = pin.displayTitle,
+                        authorName = pin.author.name,
+                        authorBio = pin.author.headline,
+                        avatarUrl = pin.author.avatarUrl,
+                        url = "https://www.zhihu.com/pin/${pin.id}",
+                    ),
+                )
             }
 
             val votingPoll = pin.bottomPoll?.voting

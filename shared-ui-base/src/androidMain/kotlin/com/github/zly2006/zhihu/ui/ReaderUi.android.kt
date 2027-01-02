@@ -77,6 +77,7 @@ actual fun ArticleWebViewContent(
     }
     WebviewComp(
         onDoubleTap = onDoubleTap,
+        onExportSelection = LocalExportWebSelection.current,
         scrollState = scrollState,
         onPageFinished = { loadedUrl -> if (loadedUrl == url) pageReady = true },
     ) {
@@ -91,7 +92,7 @@ actual fun Modifier.articleMarkdownSelectionWorkaround(): Modifier = filterUnsup
 @Composable
 actual fun ZhihuHtmlWebViewContent(html: String) {
     val document = remember(html) { Ksoup.parse(html) }
-    WebviewComp {
+    WebviewComp(onExportSelection = LocalExportWebSelection.current) {
         it.isVerticalScrollBarEnabled = false
         it.loadZhihu("https://www.zhihu.com", document)
     }

@@ -63,6 +63,7 @@ import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
 import com.github.zly2006.zhihu.ui.article.ArticleContentSearchState
 import com.github.zly2006.zhihu.ui.components.AppPullToRefreshBox
 import com.github.zly2006.zhihu.ui.components.AppScaffold
+import com.github.zly2006.zhihu.ui.components.ExportDialogComponent
 import com.github.zly2006.zhihu.ui.components.PageTurnFab
 import com.github.zly2006.zhihu.ui.components.getShareText
 import com.github.zly2006.zhihu.ui.components.handleShareAction
@@ -168,6 +169,7 @@ fun PinScreen(
         }
     }
 
+    var showExport by remember(screenData, pin.id) { mutableStateOf(false) }
     var showShareDialog by remember { mutableStateOf(false) }
     var showComments by rememberSaveable(pin.id) { mutableStateOf(false) }
     var showVoters by rememberSaveable(pin.id) { mutableStateOf(false) }
@@ -186,7 +188,7 @@ fun PinScreen(
         }
     }
     val voters = remember(screenData, pin.id) { VotersPageState("https://www.zhihu.com/api/v4/pins/${pin.id}/upvoters?limit=10&offset=0") }
-    val pageTurnActive = pinContent != null && !showComments && !showVoters && !showShareDialog
+    val pageTurnActive = pinContent != null && !showComments && !showVoters && !showShareDialog && !showExport
     val pageTurnTarget = rememberPageTurnTarget(
         scrollState = scrollState,
         enabled = pageTurnActive,
@@ -253,6 +255,7 @@ fun PinScreen(
                     readingPlaybackSpeed = readingPlaybackSpeed,
                     openedAnswerIdsProvider = paginationEnvironment::openedAnswerIds,
                     onSearchClick = if (searchSupported) contentSearch::show else null,
+                    onExportClick = { showExport = true },
                     onShareClick = {
                         val shareText = getShareText(pin)
                         if (shareText != null) {
@@ -374,6 +377,15 @@ fun PinScreen(
                 }
             }
 
+            if (showExport && screenData.contentClient === client) {
+                ExportDialogComponent(
+                    target = pin,
+                    content = pinContent?.copy(likeCount = likeCount),
+                    client = client,
+                    environment = paginationEnvironment,
+                    onDismiss = { showExport = false },
+                )
+            }
             PinScreenOverlays(
                 pin = pin,
                 showComments = showComments,

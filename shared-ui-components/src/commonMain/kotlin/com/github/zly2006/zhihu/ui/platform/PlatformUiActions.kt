@@ -44,7 +44,3 @@ expect fun rememberZhihuWebUrlOpener(): ZhihuWebUrlOpener
 
 @Composable
 expect fun rememberPlainTextClipboard(): PlainTextClipboard
-
-/** 只在用户主动粘贴时读取纯文本。 */
-@Composable
-expect fun rememberClipboardTextReader(): () -> String?

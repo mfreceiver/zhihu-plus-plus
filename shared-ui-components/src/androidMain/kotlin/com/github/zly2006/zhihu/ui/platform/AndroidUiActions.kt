@@ -27,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import com.github.zly2006.zhihu.i18n.DomainStrings
-import com.github.zly2006.zhihu.i18n.WidgetsStrings
 import com.github.zly2006.zhihu.navigation.AndroidArticleNavigationHandoff
 import com.github.zly2006.zhihu.navigation.isWebPageUrl
 import com.github.zly2006.zhihu.platform.ExternalUrlOpener
@@ -106,30 +105,6 @@ actual fun rememberPlainTextClipboard(): PlainTextClipboard {
             override fun invoke(label: String, text: String) {
                 AndroidArticleNavigationHandoff.markOwnClipboardText(text)
                 context.clipboardManager.setPrimaryClip(ClipData.newPlainText(label, text))
-            }
-        }
-    }
-}
-
-@Composable
-actual fun rememberClipboardTextReader(): () -> String? {
-    val context = LocalContext.current
-    return remember(context) {
-        {
-            val text = try {
-                context.clipboardManager.primaryClip
-                    ?.takeIf { it.itemCount > 0 }
-                    ?.getItemAt(0)
-                    ?.text
-                    ?.toString()
-            } catch (_: SecurityException) {
-                null
-            }
-            if (text.isNullOrBlank()) {
-                androidUserMessageSink(context).showShortMessage(WidgetsStrings.clipboardTextUnavailable)
-                null
-            } else {
-                text
             }
         }
     }

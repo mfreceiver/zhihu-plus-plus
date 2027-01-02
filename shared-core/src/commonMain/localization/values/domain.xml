@@ -27,8 +27,8 @@
         <item quantity="other">%1$d saves</item>
     </plurals>
     <string name="anonymous_author">Anonymous</string>
-    <string name="article_clipboard">Zhihu article</string>
-    <string name="article_copied">Article copied to clipboard.</string>
+    <string name="article_clipboard">Zhihu Markdown</string>
+    <string name="article_copied">Markdown copied to clipboard.</string>
     <string name="article_not_ready">The content has not finished loading.</string>
     <string name="article_unavailable">Content is temporarily unavailable. Please try again.</string>
     <string name="block_failed">Could not block: %1$s</string>
@@ -123,8 +123,6 @@ Time for a break.</string>
     <string name="export_no_articles">No answers or articles could be exported. Skipped: %1$d. Failed: %2$d.</string>
     <string name="export_progress">Exporting %1$d of %2$d</string>
     <string name="export_published_date">Published: %1$s</string>
-    <string name="export_top_comments">Top comments</string>
-    <string name="export_top_comments_count">Top comments (first %1$d)</string>
     <string name="export_totals">Exported: %1$d. Skipped: %2$d. Failed: %3$d.</string>
     <string name="export_zip_directory_failed">Could not create the ZIP export folder.</string>
     <string name="external_storage_unavailable">The external files directory is unavailable.</string>
@@ -302,4 +300,6 @@ Time for a break.</string>
     <string name="vote_failed">Could not upvote: %1$s</string>
     <string name="voters_empty_response">No voter information was returned.</string>
     <string name="voters_failed">Could not load the list of voters.</string>
+    <string name="export_pin">Pin</string>
+    <string name="export_selected_comments">Selected comments</string>
 </resources>

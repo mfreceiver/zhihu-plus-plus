@@ -47,7 +47,6 @@ import com.github.zly2006.zhihu.navigation.PaginationInfoNavigator
 import com.github.zly2006.zhihu.navigation.QuestionAnswerNavigator
 import com.github.zly2006.zhihu.platform.UserMessageSink
 import com.github.zly2006.zhihu.util.AppLog
-import com.github.zly2006.zhihu.util.ArticleExportImageWidth
 import com.github.zly2006.zhihu.util.HttpStatusException
 import com.github.zly2006.zhihu.util.applySegmentInfosToHtml
 import com.github.zly2006.zhihu.util.buildSegmentTextParts
@@ -74,7 +73,6 @@ class ArticleViewModel(
     },
     private val consumeOpenFrom: () -> String = { "" },
 ) : ViewModel() {
-    var permissionRequestCount by mutableIntStateOf(0)
     var title by mutableStateOf(article.title.takeUnless { it == "loading..." }.orEmpty())
     var authorId by mutableStateOf(article.authorId)
     var authorUrlToken by mutableStateOf(article.authorUrlToken)
@@ -172,19 +170,8 @@ class ArticleViewModel(
         set(value) {
             endorsements = value.map { text -> DataHolder.AnswerEndorsementDisplay(text = text) }
         }
-    private var exportSourceContent: DataHolder.Content? = null
-
-    private val exportController = ArticleExportController(
-        article = article,
-        httpClient = httpClient,
-        userMessages = userMessages,
-        exportSourceContent = { exportSourceContent },
-        onPermissionRequested = { permissionRequestCount++ },
-        titleValue = { title },
-        contentValue = { content },
-        authorNameValue = { authorName },
-        authorBioValue = { authorBio },
-    )
+    var exportSourceContent by mutableStateOf<DataHolder.Content?>(null)
+        private set
 
     val summary = ArticleAiSummaryController(
         article = article,
@@ -691,44 +678,4 @@ class ArticleViewModel(
     fun loadAnswerRelationshipEndorsement(environment: ZhihuApiEnvironment) {
         voteController.loadAnswerRelationshipEndorsement(environment)
     }
-
-    suspend fun exportToImage(
-        environment: ArticleExportContentEnvironment,
-        includeAppAttribution: Boolean,
-        width: ArticleExportImageWidth,
-        onComplete: (Boolean) -> Unit,
-    ) {
-        exportController.exportToImage(environment, includeAppAttribution, width, onComplete)
-    }
-
-    suspend fun exportToImageWithComments(
-        environment: ArticleExportContentEnvironment,
-        commentCount: Int,
-        includeAppAttribution: Boolean,
-        width: ArticleExportImageWidth,
-        onComplete: (Boolean) -> Unit,
-    ) {
-        exportController.exportToImageWithComments(environment, commentCount, includeAppAttribution, width, onComplete)
-    }
-
-    suspend fun exportToPdf(
-        environment: ArticleExportContentEnvironment,
-        includeAppAttribution: Boolean,
-        onComplete: (Boolean) -> Unit,
-    ) {
-        exportController.exportToPdf(environment, includeAppAttribution, onComplete)
-    }
-
-    suspend fun exportToHtml(
-        environment: ArticleExportContentEnvironment,
-        includeAppAttribution: Boolean,
-        onComplete: (Boolean) -> Unit,
-    ) {
-        exportController.exportToHtml(environment, includeAppAttribution, onComplete)
-    }
-
-    fun convertToMarkdown(): String = exportController.convertToMarkdown()
-
-    suspend fun exportToClipboard(environment: ClipboardEnvironment): Boolean =
-        exportController.exportToClipboard(environment)
 }

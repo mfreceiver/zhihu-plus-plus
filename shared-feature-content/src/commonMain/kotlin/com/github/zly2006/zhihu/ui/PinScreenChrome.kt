@@ -20,6 +20,7 @@ package com.github.zly2006.zhihu.ui
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.GetApp
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
@@ -42,6 +43,7 @@ import com.github.zly2006.zhihu.ui.components.AppPageTitleBar
 import com.github.zly2006.zhihu.ui.components.AppPageTitleBarScrollState
 import com.github.zly2006.zhihu.ui.components.AppSpinner
 import com.github.zly2006.zhihu.ui.components.appPageActionColor
+import com.github.zly2006.zhihu.util.displayTitle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -63,13 +65,11 @@ internal fun PinScreenTopBar(
     readingPlaybackSpeed: Float,
     openedAnswerIdsProvider: suspend (List<Long>) -> Set<Long>,
     onSearchClick: (() -> Unit)?,
+    onExportClick: () -> Unit,
     onShareClick: () -> Unit,
 ) {
     AppPageTitleBar(
-        title = pinContent?.let { detail ->
-            detail.content.firstNotNullOfOrNull { (it as? DataHolder.Pin.ContentText)?.title?.takeIf(String::isNotBlank) }
-                ?: ContentStrings.personPin(detail.author.name)
-        } ?: ContentStrings.pin,
+        title = pinContent?.displayTitle ?: ContentStrings.pin,
         modifier = Modifier.fillMaxWidth(),
         scrollState = scrollState,
         onBack = onBack,
@@ -80,6 +80,11 @@ internal fun PinScreenTopBar(
             if (onSearchClick != null) {
                 AppIconButton(onClick = onSearchClick, modifier = Modifier.testTag("pin_search")) {
                     AppIcon(Icons.Default.Search, ContentStrings.searchContent, tint = appPageActionColor())
+                }
+            }
+            if (pinContent != null) {
+                AppIconButton(onClick = onExportClick, modifier = Modifier.testTag("pin_export")) {
+                    AppIcon(Icons.Default.GetApp, ContentStrings.exportContent, tint = appPageActionColor())
                 }
             }
             AppIconButton(
