@@ -1,0 +1,2 @@
+Tap the app icon, name or version at the top left of Home to open System and updates and immediately check for a new version.
+If an update is available, tap Check for updates to open the release page and download the APK. Tap again to retry a failed check. Checks remain manual when you open the page from Settings.
