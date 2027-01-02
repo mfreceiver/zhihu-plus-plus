@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.github.zly2006.zhihu.account.ZhihuAccountClient
+import com.github.zly2006.zhihu.i18n.ContentStrings
 import com.github.zly2006.zhihu.i18n.DomainStrings
 import com.github.zly2006.zhihu.i18n.WidgetsStrings
 import com.github.zly2006.zhihu.runtime.account.rememberZhihuAccountStore
@@ -91,8 +92,6 @@ internal class ImageExportSession {
     @Volatile
     var isDisposed = false
         private set
-    var hasSaved = false
-    var hasShared = false
 
     @Volatile
     private var closeRequested = false
@@ -169,6 +168,8 @@ internal fun ImageExportPreview(
     fileName: String,
     savedMessage: String,
     showSourceHint: Boolean,
+    onEdit: (() -> Unit)? = null,
+    widthControl: (@Composable () -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -184,7 +185,6 @@ internal fun ImageExportPreview(
                         shareJpeg(context, owner, filePrefix = fileName.substringBeforeLast('.').take(24), shouldCommit = { session.canCommit }) {
                             check(image.compress(Bitmap.CompressFormat.JPEG, 95, it)) { DomainStrings.imageEncodeFailed }
                         }
-                        session.hasShared = true
                     } else {
                         when (ensureImageSavePermission(context)) {
                             ArticleExportPermission.RequestStarted -> {
@@ -203,7 +203,6 @@ internal fun ImageExportPreview(
                         withContext(Dispatchers.IO) {
                             saveBitmapToGallery(context, fileName, image, owner) { session.canCommit }
                             withContext(NonCancellable + Dispatchers.Main) {
-                                session.hasSaved = true
                                 if (!session.isDisposed) androidUserMessageSink(context).showShortMessage(savedMessage)
                             }
                         }
@@ -227,12 +226,16 @@ internal fun ImageExportPreview(
         job.start()
     }
     if (!LocalAppOverlayVisibility.current()) return
-    AppWindowDialog(onDismissRequest = onDismiss) {
+    AppWindowDialog(onDismissRequest = onEdit ?: onDismiss) {
         val skin = LocalAppSkinTokens.current
         BoxWithConstraints {
             AppCard(Modifier.fillMaxWidth().heightIn(max = maxHeight * 0.9f), containerColor = skin.surface) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = AppDimens.PageHorizontalPadding), verticalAlignment = Alignment.CenterVertically) {
-                    Text(WidgetsStrings.imagePreview, Modifier.weight(1f), style = skin.title4, color = skin.onSurfaceVariantSummary)
+                    if (onEdit != null) {
+                        AppTextButton(ContentStrings.backToEdit, onEdit, Modifier.weight(1f), enabled = !session.isDelivering)
+                    } else {
+                        Text(WidgetsStrings.imagePreview, Modifier.weight(1f), style = skin.title4, color = skin.onSurfaceVariantSummary)
+                    }
                     AppTextButton(WidgetsStrings.close, onDismiss)
                 }
                 if (bitmap == null) {
@@ -240,6 +243,15 @@ internal fun ImageExportPreview(
                     Text(WidgetsStrings.creatingExcerpt, Modifier.align(Alignment.CenterHorizontally), color = skin.onSurfaceVariantSummary)
                 } else {
                     PreviewTiles(bitmap, showSourceHint, Modifier.weight(1f, fill = false))
+                }
+                if (widthControl != null) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = AppDimens.Space16),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(ContentStrings.exportImageWidth, Modifier.padding(end = AppDimens.Space8), style = skin.footnote1)
+                        widthControl()
+                    }
                 }
                 val enabled = bitmap != null && !session.isDelivering
                 Row(Modifier.fillMaxWidth().padding(AppDimens.Space16), horizontalArrangement = Arrangement.spacedBy(AppDimens.Space12)) {

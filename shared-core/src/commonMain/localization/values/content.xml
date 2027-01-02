@@ -113,12 +113,13 @@
     <string name="collection_created">Collection created</string>
     <string name="export_article">Export article</string>
     <string name="export_image">Export as image</string>
+    <string name="share_long_image">Share long image</string>
     <string name="export_image_width">Image width</string>
     <string name="export_image_width_narrow">Narrow</string>
     <string name="export_image_width_standard">Standard</string>
     <string name="export_image_width_wide">Wide</string>
     <string name="copy_markdown">Copy Markdown</string>
-    <string name="export_image_with_comments">Export image with comments</string>
+    <string name="export_image_with_comments">Share with comments</string>
     <string name="exporting">Exporting…</string>
     <string name="select_collection">Choose collection</string>
     <string name="activity">Activity</string>
@@ -489,9 +490,17 @@
         <item quantity="one">%2$s person upvoted this article</item>
         <item quantity="other">%2$s people upvoted this article</item>
     </plurals>
-    <string name="export_content">Export</string>
     <string name="select_export_comments">Select comments</string>
     <string name="preview_export">Preview image</string>
-    <string name="export_order">Comments appear in the order selected</string>
+    <string name="export_order">Tap the count to reorder your selection</string>
     <string name="export_replies">View replies (%1$d)</string>
+    <string name="share_link">Share link</string>
+    <string name="share_this_comment">Share with this comment</string>
+    <string name="add_more_comments">Add comments</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="remove_comment">Remove</string>
+    <string name="back_to_edit">Edit selection</string>
+    <string name="voice_export_hint">Audio is omitted from images</string>
+    <string name="creating_image">Creating image…</string>
 </resources>

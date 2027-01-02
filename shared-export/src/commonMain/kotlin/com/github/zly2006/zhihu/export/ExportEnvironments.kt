@@ -23,7 +23,7 @@ import com.github.zly2006.zhihu.viewmodel.CollectionExportEnvironment
 
 /** 只借用当前账号；渲染与文件交付资源由每次导出操作创建并释放。 */
 @Composable
-expect fun rememberArticleExportEnvironment(): ArticleExportContentEnvironment
+expect fun rememberArticleExportEnvironment(loading: @Composable () -> Unit): ArticleExportContentEnvironment
 
 /** 独立导出 owner，不持有列表分页、过滤存储或通知状态。 */
 @Composable

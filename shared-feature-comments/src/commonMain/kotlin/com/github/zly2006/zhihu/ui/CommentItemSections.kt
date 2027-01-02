@@ -47,6 +47,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Report
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material3.LocalContentColor
@@ -273,6 +274,7 @@ private fun CommentItemMoreMenu(
     id: String,
     tagPrefix: String,
     deleteEnabled: Boolean,
+    onShare: (() -> Unit)?,
     onDelete: (() -> Unit)?,
     onReport: (() -> Unit)?,
     onViewContent: (() -> Unit)?,
@@ -282,7 +284,7 @@ private fun CommentItemMoreMenu(
         expanded = expanded,
         onExpand = { expanded = true },
         onDismissRequest = { expanded = false },
-        enabled = onDelete != null || onReport != null || onViewContent != null,
+        enabled = onShare != null || onDelete != null || onReport != null || onViewContent != null,
         contentDescription = CommentsStrings.moreActions,
         modifier = Modifier.testTag("${tagPrefix}_more_button_$id"),
         menuModifier = Modifier.testTag("${tagPrefix}_more_menu_$id"),
@@ -297,6 +299,16 @@ private fun CommentItemMoreMenu(
                 onClick = {
                     expanded = false
                     onViewContent()
+                },
+            )
+        }
+        if (onShare != null) {
+            AppDropdownMenuItem(
+                text = ContentStrings.shareThisComment,
+                icon = Icons.Filled.Share,
+                onClick = {
+                    expanded = false
+                    onShare()
                 },
             )
         }
@@ -339,6 +351,7 @@ internal fun CommentItemActions(
     onReport: (() -> Unit)?,
     tagPrefix: String = "comment",
     onViewContent: (() -> Unit)? = null,
+    onShare: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
     deleteEnabled: Boolean = true,
 ) {
@@ -372,7 +385,7 @@ internal fun CommentItemActions(
             modifier = if (maxWidth < minimumWidth) Modifier.horizontalScroll(rememberScrollState()) else Modifier,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CommentItemMoreMenu(id, tagPrefix, deleteEnabled, onDelete, onReport, onViewContent)
+            CommentItemMoreMenu(id, tagPrefix, deleteEnabled, onShare, onDelete, onReport, onViewContent)
             Spacer(Modifier.width(AppDimens.Space4))
             CommentActionPill(
                 onClick = { onLike?.invoke() },

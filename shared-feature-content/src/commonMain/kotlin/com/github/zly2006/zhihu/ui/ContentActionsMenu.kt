@@ -27,13 +27,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.GetApp
+import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Summarize
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,6 +50,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.github.zly2006.zhihu.data.DataHolder
 import com.github.zly2006.zhihu.i18n.ContentStrings
 import com.github.zly2006.zhihu.i18n.WidgetsStrings
 import com.github.zly2006.zhihu.navigation.NavDestination
@@ -65,6 +69,16 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
+internal sealed interface ContentExport {
+    data object Image : ContentExport
+
+    data object Markdown : ContentExport
+
+    data class Comments(
+        val initial: DataHolder.Comment? = null,
+    ) : ContentExport
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ContentActionsMenu(
@@ -72,7 +86,7 @@ internal fun ContentActionsMenu(
     tag: String,
     shareText: () -> String,
     onDismissRequest: () -> Unit,
-    onExportRequest: (() -> Unit)?,
+    onExportRequest: ((ContentExport) -> Unit)?,
     onRefreshRequest: (() -> Unit)?,
     refreshEnabled: Boolean,
     onSummaryRequest: (() -> Unit)? = null,
@@ -142,14 +156,23 @@ internal fun ContentActionsMenu(
                 .verticalScroll(scrollState)
                 .padding(AppDimens.Space8),
         ) {
-            MenuActionButton(Icons.Filled.Share, ContentStrings.share, requiresUserActivation = true) {
+            MenuActionButton(Icons.Filled.Share, ContentStrings.shareLink, requiresUserActivation = true) {
                 executeShareAction(ShareAction.Share, target, shareText())
             }
-            if (onExportRequest != null) {
-                MenuActionButton(Icons.Filled.GetApp, ContentStrings.exportContent, onClick = onExportRequest)
-            }
-            MenuActionButton(Icons.Filled.ContentCopy, ContentStrings.copyLink, requiresUserActivation = true) {
+            MenuActionButton(Icons.Filled.Link, ContentStrings.copyLink, requiresUserActivation = true) {
                 executeShareAction(ShareAction.CopyLink, target, shareText())
+            }
+            MenuActionButton(Icons.Filled.Image, ContentStrings.shareLongImage, enabled = onExportRequest != null) {
+                onExportRequest?.invoke(ContentExport.Image)
+            }
+            MenuActionButton(Icons.Filled.Forum, ContentStrings.exportImageWithComments, enabled = onExportRequest != null) {
+                onExportRequest?.invoke(ContentExport.Comments())
+            }
+            MenuActionButton(Icons.Filled.ContentCopy, ContentStrings.copyMarkdown, enabled = onExportRequest != null) {
+                onExportRequest?.invoke(ContentExport.Markdown)
+            }
+            if (onSummaryRequest != null || onRefreshRequest != null || onEditAnswer != null) {
+                HorizontalDivider(Modifier.padding(vertical = AppDimens.Space8))
             }
             if (onSummaryRequest != null) {
                 MenuActionButton(Icons.Filled.Summarize, ContentStrings.summarizeAction, onClick = onSummaryRequest)

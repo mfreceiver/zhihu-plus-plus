@@ -126,7 +126,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-private enum class ArticlePanel { Collection, Summary, Export }
+private sealed interface ArticlePanel {
+    data object Collection : ArticlePanel
+
+    data object Summary : ArticlePanel
+
+    data class Export(
+        val request: ContentExport,
+    ) : ArticlePanel
+}
 
 const val ARTICLE_AUTHOR_FOLLOW_TAG = "article_author_follow"
 
@@ -433,7 +441,7 @@ fun ArticleScreen(
                 showWebViewLimits = showWebViewLimits,
                 onWebViewLimitsVisibilityChange = { showWebViewLimits = it },
                 onShowSummaryDialog = { panel = ArticlePanel.Summary },
-                onShowExportDialog = { panel = ArticlePanel.Export },
+                onExportRequest = { panel = ArticlePanel.Export(it) },
                 onShowVoters = { showVoters = true },
                 markdownSearch = markdownSearch,
                 contentSearch = contentSearch,
@@ -679,6 +687,11 @@ fun ArticleScreen(
 
     CommentPanel(
         showComments = showComments,
+        onShareComment = if (viewModel.exportSourceContent != null) {
+            { panel = ArticlePanel.Export(ContentExport.Comments(it)) }
+        } else {
+            null
+        },
         onDismiss = { showComments = false },
         target = CommentPanelTarget(
             content = article,
@@ -715,13 +728,14 @@ fun ArticleScreen(
             },
         )
     }
-    if (panel == ArticlePanel.Export) {
+    (panel as? ArticlePanel.Export)?.let { export ->
         ExportDialogComponent(
+            request = export.request,
             target = article,
             content = viewModel.exportSourceContent,
             client = viewModel.httpClient,
             environment = environment,
-            onDismiss = { if (panel == ArticlePanel.Export) panel = null },
+            onDismiss = { if (panel === export) panel = null },
         )
     }
 }

@@ -35,9 +35,11 @@ import androidx.compose.ui.platform.LocalContext
 import com.github.zly2006.zhihu.account.ZhihuAccountClient
 import com.github.zly2006.zhihu.account.ZhihuLoginRequiredException
 import com.github.zly2006.zhihu.data.DataHolder
+import com.github.zly2006.zhihu.i18n.ContentStrings
 import com.github.zly2006.zhihu.i18n.DomainStrings
 import com.github.zly2006.zhihu.runtime.account.rememberZhihuAccountStore
 import com.github.zly2006.zhihu.runtime.platform.androidUserMessageSink
+import com.github.zly2006.zhihu.ui.components.AppSegmentedControl
 import com.github.zly2006.zhihu.util.AppLog
 import com.github.zly2006.zhihu.util.ArticleExportImageWidth
 import com.github.zly2006.zhihu.util.HttpStatusException
@@ -57,22 +59,33 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
-actual fun rememberArticleExportEnvironment(): ArticleExportContentEnvironment {
+actual fun rememberArticleExportEnvironment(loading: @Composable () -> Unit): ArticleExportContentEnvironment {
     val context = LocalContext.current
     val owner = rememberZhihuAccountStore().client
     val environment = remember(owner, context) { AndroidArticleExportEnvironment(context, owner) }
-    environment.preview?.let { preview ->
+    val preview = environment.preview
+    if (preview == null) {
+        loading()
+    } else {
         ImageExportPreview(
             session = preview.session,
             owner = owner,
             fileName = preview.fileName,
             savedMessage = preview.savedMessage,
             showSourceHint = false,
-            onDismiss = {
-                preview.session.requestClose {
-                    preview.result.complete(if (preview.session.hasSaved || preview.session.hasShared) ArticleImageExportResult.Delivered else ArticleImageExportResult.Cancelled)
-                }
+            onEdit = if (preview.includeComments) ({ preview.finish(ArticleImageExportResult.Edit) }) else null,
+            widthControl = {
+                AppSegmentedControl(
+                    options = listOf(ContentStrings.exportImageWidthNarrow, ContentStrings.exportImageWidthStandard, ContentStrings.exportImageWidthWide),
+                    selectedIndex = preview.width.ordinal,
+                    onSelect = { index ->
+                        val width = ArticleExportImageWidth.entries[index]
+                        if (width != preview.width) preview.finish(ArticleImageExportResult.Resize(width))
+                    },
+                    enabled = !preview.session.isDelivering,
+                )
             },
+            onDismiss = { preview.finish(ArticleImageExportResult.Close) },
         )
     }
     return environment
@@ -82,8 +95,14 @@ private class PendingImageExport(
     val session: ImageExportSession,
     val fileName: String,
     val savedMessage: String,
+    val includeComments: Boolean,
+    val width: ArticleExportImageWidth,
 ) {
     val result = CompletableDeferred<ArticleImageExportResult>()
+
+    fun finish(action: ArticleImageExportResult) {
+        session.requestClose { result.complete(action) }
+    }
 }
 
 private class AndroidArticleExportEnvironment(
@@ -198,11 +217,13 @@ private class AndroidArticleExportEnvironment(
                 ensureExportAccountActive()
                 val image = requireNotNull(captured)
                 captured = null
-                if (!session.attachBitmap(image)) return@withContext ArticleImageExportResult.Cancelled
+                if (!session.attachBitmap(image)) return@withContext ArticleImageExportResult.Close
                 val pending = PendingImageExport(
                     session,
                     buildArticleExportFileName(content, "jpg"),
                     if (includeComments) DomainStrings.imageCommentsSaved else DomainStrings.imageSaved,
+                    includeComments,
+                    width,
                 )
                 preview = pending
                 try {

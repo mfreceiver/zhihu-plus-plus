@@ -296,5 +296,4 @@
     <string name="voters_empty_response">赞同者信息为空</string>
     <string name="voters_failed">加载赞同者失败</string>
     <string name="export_pin">想法</string>
-    <string name="export_selected_comments">所选评论</string>
 </resources>

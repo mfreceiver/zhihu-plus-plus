@@ -18,7 +18,9 @@
 package com.github.zly2006.zhihu.ui.comments
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.github.zly2006.zhihu.data.DataHolder
 import com.github.zly2006.zhihu.navigation.NavDestination
 import com.github.zly2006.zhihu.util.SegmentHighlightSpan
 
@@ -41,13 +43,19 @@ val LocalCommentPanel = staticCompositionLocalOf<CommentPanelContent> {
     error("LocalCommentPanel is not provided")
 }
 
+/** 仅在当前正文可生成分享图时提供。 */
+val LocalCommentShare = staticCompositionLocalOf<((DataHolder.Comment) -> Unit)?> { null }
+
 /** 隐藏时仍保留组合，草稿和线程状态由原位评论宿主持有。 */
 @Composable
 fun CommentPanel(
     target: CommentPanelTarget,
     showComments: Boolean,
     onDismiss: () -> Unit,
+    onShareComment: ((DataHolder.Comment) -> Unit)? = null,
     rootHeader: (@Composable () -> Unit)? = null,
 ) {
-    LocalCommentPanel.current(target, showComments, onDismiss, rootHeader)
+    CompositionLocalProvider(LocalCommentShare provides onShareComment) {
+        LocalCommentPanel.current(target, showComments, onDismiss, rootHeader)
+    }
 }

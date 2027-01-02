@@ -113,12 +113,13 @@
     <string name="collection_created">收藏夹已创建</string>
     <string name="export_article">导出文章</string>
     <string name="export_image">导出为图片</string>
+    <string name="share_long_image">分享长图</string>
     <string name="export_image_width">图片宽度</string>
     <string name="export_image_width_narrow">窄</string>
     <string name="export_image_width_standard">标准</string>
     <string name="export_image_width_wide">宽</string>
     <string name="copy_markdown">复制 Markdown</string>
-    <string name="export_image_with_comments">导出图片（含评论）</string>
+    <string name="export_image_with_comments">带评论分享</string>
     <string name="exporting">导出中...</string>
     <string name="select_collection">选择收藏夹</string>
     <string name="activity">动态</string>
@@ -469,9 +470,17 @@
     <plurals name="article_upvotes">
         <item quantity="other">%2$s 人赞同了该文章</item>
     </plurals>
-    <string name="export_content">导出</string>
     <string name="select_export_comments">选择评论</string>
     <string name="preview_export">预览图片</string>
-    <string name="export_order">按勾选顺序拼接到正文下方</string>
+    <string name="export_order">按选择顺序排列，点已选数量可调整</string>
     <string name="export_replies">查看回复（%1$d）</string>
+    <string name="share_link">分享链接</string>
+    <string name="share_this_comment">带此评论分享</string>
+    <string name="add_more_comments">继续选评论</string>
+    <string name="move_up">上移</string>
+    <string name="move_down">下移</string>
+    <string name="remove_comment">移除</string>
+    <string name="back_to_edit">返回修改</string>
+    <string name="voice_export_hint">图片不包含语音</string>
+    <string name="creating_image">正在生成图片…</string>
 </resources>

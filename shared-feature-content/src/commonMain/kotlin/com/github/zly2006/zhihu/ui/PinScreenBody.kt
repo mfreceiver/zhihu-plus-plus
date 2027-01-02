@@ -109,6 +109,7 @@ internal fun PinScreenOverlays(
     pin: Pin,
     showComments: Boolean,
     isZhPlusAuthorContent: Boolean,
+    onShareComment: ((DataHolder.Comment) -> Unit)?,
     onCommentsDismiss: () -> Unit,
     showVoters: Boolean,
     likeCount: Int,
@@ -126,6 +127,7 @@ internal fun PinScreenOverlays(
     CommentPanel(
         showComments = showComments,
         onDismiss = onCommentsDismiss,
+        onShareComment = onShareComment,
         target = CommentPanelTarget(pin, isZhPlusAuthorContent = isZhPlusAuthorContent),
     )
 

@@ -301,5 +301,4 @@ Time for a break.</string>
     <string name="voters_empty_response">No voter information was returned.</string>
     <string name="voters_failed">Could not load the list of voters.</string>
     <string name="export_pin">Pin</string>
-    <string name="export_selected_comments">Selected comments</string>
 </resources>

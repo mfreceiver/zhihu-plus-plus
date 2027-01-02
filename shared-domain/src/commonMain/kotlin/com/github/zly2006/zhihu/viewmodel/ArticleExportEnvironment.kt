@@ -33,10 +33,15 @@ sealed interface ArticleExportResult {
     data object Cancelled : ArticleExportResult
 }
 
-/** 图片预览关闭时的结算结果；保存提示已在预览内发出，分享仅表示已调起系统面板。 */
-enum class ArticleImageExportResult {
-    Delivered,
-    Cancelled,
+/** 预览的下一步由用户决定，调起系统分享面板不代表发送成功。 */
+sealed interface ArticleImageExportResult {
+    data object Close : ArticleImageExportResult
+
+    data object Edit : ArticleImageExportResult
+
+    data class Resize(
+        val width: ArticleExportImageWidth,
+    ) : ArticleImageExportResult
 }
 
 enum class ArticleExportPermission {

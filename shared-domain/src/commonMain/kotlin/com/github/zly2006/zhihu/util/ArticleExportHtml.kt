@@ -86,7 +86,6 @@ data class ArticleExportData(
 data class ArticleExportComment(
     val authorName: String,
     val contentHtml: String,
-    val createdTimeText: String,
     val imageSources: List<String> = emptyList(),
 )
 
@@ -96,7 +95,6 @@ val DataHolder.Comment.exportByline: String
 fun prepareArticleExportComment(
     authorName: String,
     content: String,
-    createdTimeText: String,
 ): ArticleExportComment {
     val document = Ksoup.parseBodyFragment(content)
     val attachments = document.select("a.comment_img, a.comment_gif, a.comment_sticker")
@@ -111,14 +109,13 @@ fun prepareArticleExportComment(
     return ArticleExportComment(
         authorName = authorName,
         contentHtml = prepareArticleExportContentHtml(document.body().html()).trim(),
-        createdTimeText = createdTimeText,
         imageSources = imageSources,
     )
 }
 
 fun buildArticleExportCommentsHtml(comments: List<ArticleExportComment>): String {
     if (comments.isEmpty()) return ""
-    val heading = DomainStrings.exportSelectedComments
+    val heading = ContentStrings.comments
     return buildString {
         append("<div class='comments-title'>$heading</div>")
         comments.forEach { comment ->
@@ -137,7 +134,6 @@ fun buildArticleExportCommentsHtml(comments: List<ArticleExportComment>): String
                     <div class="comment-author">${escapeArticleExportHtml(comment.authorName)}</div>
                     <div class="comment-content">${prepareArticleExportContentHtml(comment.contentHtml)}</div>
                     $imageHtml
-                    <div class="comment-time">${escapeArticleExportHtml(comment.createdTimeText)}</div>
                 </div>
                 """.trimIndent(),
             )
@@ -350,9 +346,14 @@ fun renderArticleExportHtml(
         "{{bodyHtml}}" to bodyHtml,
         "{{extraSections}}" to extraHtml,
         "{{sourceFooter}}" to sourceFooterHtml,
-        "{{exportedDate}}" to footerPlaceholders.exportedDate,
-        "{{publishedDate}}" to footerPlaceholders.publishedDate,
-        "{{editedDate}}" to footerPlaceholders.editedDate,
+        "{{authorDate}}" to if (forImage && footerPlaceholders.publishedDate.isNotEmpty()) {
+            """<div class="export-footer-line">${footerPlaceholders.publishedDate}</div>"""
+        } else {
+            ""
+        },
+        "{{exportedDate}}" to if (forImage) "" else footerPlaceholders.exportedDate,
+        "{{publishedDate}}" to if (forImage) "" else footerPlaceholders.publishedDate,
+        "{{editedDate}}" to if (forImage) "" else footerPlaceholders.editedDate,
         "{{editedDateClass}}" to footerPlaceholders.editedDateClass,
     )
     // 只替换模板原有占位符，正文里的同名文本不能被再次当成模板执行。
@@ -416,6 +417,7 @@ fun renderExcerptExportHtml(
         "{{bodyHtml}}" to bodyHtml,
         "{{extraSections}}" to "",
         "{{sourceFooter}}" to footer,
+        "{{authorDate}}" to "",
         "{{exportedDate}}" to "",
         "{{publishedDate}}" to "",
         "{{editedDate}}" to "",

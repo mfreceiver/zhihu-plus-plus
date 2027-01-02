@@ -149,7 +149,7 @@ fun PinScreen(
         }
     }
 
-    var showExport by remember(screenData, pin.id) { mutableStateOf(false) }
+    var export by remember(screenData, pin.id, client) { mutableStateOf<ContentExport?>(null) }
     var showActionsMenu by remember(screenData) { mutableStateOf(false) }
     var showComments by rememberSaveable(pin.id) { mutableStateOf(false) }
     var showVoters by rememberSaveable(pin.id) { mutableStateOf(false) }
@@ -177,7 +177,7 @@ fun PinScreen(
         }
     }
     val voters = remember(screenData, pin.id) { VotersPageState("https://www.zhihu.com/api/v4/pins/${pin.id}/upvoters?limit=10&offset=0") }
-    val pageTurnActive = pinContent != null && !showComments && !showVoters && !showActionsMenu && !showExport
+    val pageTurnActive = pinContent != null && !showComments && !showVoters && !showActionsMenu && export == null
     val pageTurnTarget = rememberPageTurnTarget(
         scrollState = scrollState,
         enabled = pageTurnActive,
@@ -215,6 +215,7 @@ fun PinScreen(
     }
 
     val canRefresh = !isLoading && !likeChanging && pollVotingOptionId == null
+
     fun refreshPin() {
         if (canRefresh) coroutineScope.launch { screenData.load(paginationEnvironment, pin) }
     }
@@ -225,7 +226,7 @@ fun PinScreen(
             tag = "pin_actions_menu",
             shareText = { checkNotNull(getShareText(pin)) },
             onDismissRequest = { showActionsMenu = false },
-            onExportRequest = if (pinContent != null) ({ showExport = true }) else null,
+            onExportRequest = if (pinContent != null) ({ export = it }) else null,
             onRefreshRequest = ::refreshPin,
             refreshEnabled = canRefresh,
         )
@@ -357,19 +358,21 @@ fun PinScreen(
                 }
             }
 
-            if (showExport && screenData.contentClient === client) {
+            export?.takeIf { screenData.contentClient === client }?.let { request ->
                 ExportDialogComponent(
+                    request = request,
                     target = pin,
                     content = pinContent?.copy(likeCount = likeCount),
                     client = client,
                     environment = paginationEnvironment,
-                    onDismiss = { showExport = false },
+                    onDismiss = { export = null },
                 )
             }
             PinScreenOverlays(
                 pin = pin,
                 showComments = showComments,
                 isZhPlusAuthorContent = pinContent?.author?.id == DataHolder.ZH_PLUS_AUTHOR_USER_ID,
+                onShareComment = if (pinContent != null) ({ export = ContentExport.Comments(it) }) else null,
                 onCommentsDismiss = { showComments = false },
                 showVoters = showVoters,
                 likeCount = likeCount,

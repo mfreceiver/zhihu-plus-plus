@@ -134,7 +134,7 @@ internal fun ArticleMainContent(
     showWebViewLimits: Boolean,
     onWebViewLimitsVisibilityChange: (Boolean) -> Unit,
     onShowSummaryDialog: () -> Unit,
-    onShowExportDialog: () -> Unit,
+    onExportRequest: (ContentExport) -> Unit,
     onShowVoters: () -> Unit,
     markdownSearch: MarkdownSearchState,
     contentSearch: ArticleContentSearchState,
@@ -213,7 +213,7 @@ internal fun ArticleMainContent(
                 environment = environment,
                 onActionsMenuVisibilityChange = onActionsMenuVisibilityChange,
                 onShowSummaryDialog = onShowSummaryDialog,
-                onShowExportDialog = onShowExportDialog,
+                onExportRequest = onExportRequest,
             )
         }
 
@@ -458,7 +458,7 @@ private fun ArticleMainActionsMenu(
     environment: PageEnvironment,
     onActionsMenuVisibilityChange: (Boolean) -> Unit,
     onShowSummaryDialog: () -> Unit,
-    onShowExportDialog: () -> Unit,
+    onExportRequest: (ContentExport) -> Unit,
 ) {
     val navigator = LocalNavigator.current
     val accounts by rememberZhihuAccountStore().accountsState.collectAsState()
@@ -488,7 +488,7 @@ private fun ArticleMainActionsMenu(
             onShowSummaryDialog()
             viewModel.summary.request(environment)
         },
-        onExportRequest = onShowExportDialog,
+        onExportRequest = onExportRequest.takeIf { viewModel.exportSourceContent != null },
     )
 }
 

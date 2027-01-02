@@ -27,7 +27,6 @@ import com.github.zly2006.zhihu.util.ArticleExportImageWidth
 import com.github.zly2006.zhihu.util.buildArticleExportCommentsHtml
 import com.github.zly2006.zhihu.util.buildArticleExportData
 import com.github.zly2006.zhihu.util.exportByline
-import com.github.zly2006.zhihu.util.formatFullDateTime
 import com.github.zly2006.zhihu.util.prepareArticleExportComment
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
@@ -45,7 +44,7 @@ class ArticleExportController(
         environment: ArticleExportContentEnvironment,
         comments: List<DataHolder.Comment>,
         width: ArticleExportImageWidth,
-    ): Boolean {
+    ): ArticleImageExportResult {
         val includeComments = comments.isNotEmpty()
         return try {
             withExportAccount(environment, httpClient) {
@@ -56,7 +55,6 @@ class ArticleExportController(
                             prepareArticleExportComment(
                                 authorName = comment.exportByline,
                                 content = comment.content,
-                                createdTimeText = formatFullDateTime(comment.createdTime).dropLast(3),
                             )
                         },
                     )
@@ -68,7 +66,7 @@ class ArticleExportController(
                     extraSectionsHtml = commentsHtml,
                     includeComments = includeComments,
                     width = width,
-                ) == ArticleImageExportResult.Delivered
+                )
             }
         } catch (e: CancellationException) {
             throw e
@@ -77,7 +75,7 @@ class ArticleExportController(
             userMessages.showShortMessage(
                 if (includeComments) DomainStrings.imageCommentsExportFailed(e.message.orEmpty()) else DomainStrings.imageExportFailed(e.message.orEmpty()),
             )
-            false
+            ArticleImageExportResult.Edit
         }
     }
 

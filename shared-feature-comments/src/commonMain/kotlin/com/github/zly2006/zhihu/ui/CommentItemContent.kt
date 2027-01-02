@@ -70,6 +70,7 @@ import com.github.zly2006.zhihu.i18n.CommentsStrings
 import com.github.zly2006.zhihu.navigation.LocalNavigator
 import com.github.zly2006.zhihu.navigation.Person
 import com.github.zly2006.zhihu.theme.LocalAppSkinTokens
+import com.github.zly2006.zhihu.ui.comments.LocalCommentShare
 import com.github.zly2006.zhihu.ui.components.AppDimens
 import com.github.zly2006.zhihu.ui.components.AppIcon
 import com.github.zly2006.zhihu.ui.components.LocalFeedItemSurfaceColor
@@ -108,6 +109,11 @@ internal fun CommentItem(
     val navigator = LocalNavigator.current
     val openWebUrl = rememberWebViewUrlOpener()
     val commentData = comment.item
+    val (body, commentImages, commentStickers) = remember(commentData.content) { parseCommentBody(commentData.content) }
+    val share = LocalCommentShare.current
+    val canShareImage = share != null && !commentData.isDelete && remember(commentData.content) {
+        commentImages.isNotEmpty() || commentStickers.isNotEmpty() || body.text().isNotBlank() || body.selectFirst("img") != null
+    }
     val authorPerson =
         Person(
             id = commentData.author.id,
@@ -158,6 +164,7 @@ internal fun CommentItem(
         actions = {
             CommentItemActions(
                 id = commentData.id,
+                onShare = if (canShareImage) ({ share(commentData) }) else null,
                 onDelete = onDelete,
                 deleteEnabled = !readOnly,
                 onReport = { openWebUrl(reportUrl(commentData.id, "comment")) },
@@ -176,7 +183,6 @@ internal fun CommentItem(
             quotedSentence = quotedSentence,
             onNavigate = navigator.onNavigate,
         )
-        val (body, commentImages, commentStickers) = remember(commentData.content) { parseCommentBody(commentData.content) }
         val uriHandler by rememberUpdatedState(LocalUriHandler.current)
         val linkSkin = LocalAppSkinTokens.current
         val linkBackground = LocalFeedItemSurfaceColor.current
