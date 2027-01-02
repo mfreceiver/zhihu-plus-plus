@@ -26,17 +26,20 @@ import com.github.zly2006.zhihu.navigation.Article
 import com.github.zly2006.zhihu.navigation.ArticleType
 import com.github.zly2006.zhihu.platform.UserMessageSink
 import com.github.zly2006.zhihu.util.AppLog
+import com.github.zly2006.zhihu.util.raiseForStatus
 import io.ktor.client.call.body
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import kotlin.reflect.KMutableProperty0
 
 /**
@@ -58,9 +61,9 @@ internal class ArticleVoteController(
     private var votersTotal by votersTotalState
     private var votersSocialText by votersSocialTextState
 
-    fun toggleVoteUp(environment: ZhihuApiEnvironment, newState: VoteUpState) {
+    fun toggleVoteUp(environment: ZhihuApiEnvironment, newState: VoteUpState, successMessage: String? = null) =
         scope().launch {
-            try {
+            val count = try {
                 val endpoint = when (article.type) {
                     ArticleType.Answer -> "https://www.zhihu.com/api/v4/answers/${article.id}/voters"
                     ArticleType.Article -> "https://www.zhihu.com/api/v4/articles/${article.id}/voters"
@@ -73,23 +76,30 @@ internal class ArticleVoteController(
                             ArticleType.Article -> setBody(mapOf("voting" to if (newState == VoteUpState.Up) 1 else 0))
                         }
                         contentType(ContentType.Application.Json)
-                    }.body<JsonObject>()
-
-                voteUpState = newState
-                voteUpCount = response["voteup_count"]!!.jsonPrimitive.int
-                votersTotal = voteUpCount
-                if (article.type == ArticleType.Answer) {
-                    loadAnswerRelationshipEndorsement(environment)
-                    loadMoreVoters(environment, reset = true)
-                }
+                    }.raiseForStatus()
+                check(response.status.isSuccess()) { response.status.toString() }
+                val result = response.body<JsonObject>()
+                val error = result["error"]
+                val value = (result["voteup_count"] as? JsonPrimitive)?.intOrNull
+                check(value != null && value >= 0 && (error == null || error == JsonNull)) { DomainStrings.invalidResponse }
+                value
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 AppLog.e("ArticleViewModel", "Vote up failed", e)
                 userMessages.showShortMessage(DomainStrings.voteFailed(e.message.orEmpty()))
+                return@launch
+            }
+
+            voteUpState = newState
+            voteUpCount = count
+            votersTotal = count
+            if (successMessage != null) userMessages.showShortMessage(successMessage)
+            if (article.type == ArticleType.Answer) {
+                loadAnswerRelationshipEndorsement(environment)
+                loadMoreVoters(environment, reset = true)
             }
         }
-    }
 
     fun loadMoreVoters(environment: ZhihuApiEnvironment, reset: Boolean) {
         if (article.type != ArticleType.Answer) return

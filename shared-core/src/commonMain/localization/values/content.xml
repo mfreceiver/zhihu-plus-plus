@@ -58,6 +58,12 @@
     <string name="locating_match">Locating match…</string>
     <string name="locate_match_failed">Could not locate this match. Try again.</string>
     <string name="no_search_matches">No matches found</string>
+    <string name="double_tap_already_upvoted">You already upvoted this answer</string>
+    <string name="double_tap_comments_opened">Comments opened</string>
+    <string name="immersive_exited">Immersive mode is off</string>
+    <string name="double_tap_at_top">At the top of the answer</string>
+    <string name="double_tap_at_bottom">At the bottom of the answer</string>
+    <string name="double_tap_not_ready">The answer is still loading. Try again shortly.</string>
     <string name="double_tap_settings">Set answer double-tap action</string>
     <string name="double_tap_help">Choose the default action when you double-tap an answer. Your choice is saved immediately and can be changed later in Settings.</string>
     <string name="double_tap_none">Do nothing</string>

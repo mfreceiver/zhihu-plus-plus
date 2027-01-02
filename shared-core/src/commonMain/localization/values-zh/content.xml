@@ -58,6 +58,12 @@
     <string name="locating_match">正在定位…</string>
     <string name="locate_match_failed">未能定位此处，请重试</string>
     <string name="no_search_matches">未找到匹配内容</string>
+    <string name="double_tap_already_upvoted">你已赞同过这个回答</string>
+    <string name="double_tap_comments_opened">已打开评论区</string>
+    <string name="immersive_exited">已退出沉浸模式</string>
+    <string name="double_tap_at_top">已回到回答顶部</string>
+    <string name="double_tap_at_bottom">已到达回答底部</string>
+    <string name="double_tap_not_ready">回答还在加载，请稍后再试</string>
     <string name="double_tap_settings">设置双击回答动作</string>
     <string name="double_tap_help">选择以后双击回答时默认执行的动作。选择后会立即保存到设置，你也可以稍后在设置中修改。</string>
     <string name="double_tap_none">设为无操作</string>

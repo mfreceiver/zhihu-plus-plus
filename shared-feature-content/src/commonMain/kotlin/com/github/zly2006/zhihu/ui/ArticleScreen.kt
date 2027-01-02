@@ -314,9 +314,9 @@ fun ArticleScreen(
         )
     }
 
-    fun upVoteFromDoubleTap() {
-        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-        if (viewModel.voteUpState != VoteUpState.Up) onVote(VoteUpState.Up)
+    fun toggleImmersiveFromDoubleTap() {
+        isImmersiveMode = !isImmersiveMode
+        userMessages.showShortMessage(if (isImmersiveMode) ContentStrings.immersiveEntered else ContentStrings.immersiveExited)
     }
 
     fun performAnswerDoubleTapAction(action: AnswerDoubleTapAction) {
@@ -328,29 +328,36 @@ fun ArticleScreen(
             }
 
             AnswerDoubleTapAction.VoteUp -> {
-                upVoteFromDoubleTap()
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                viewModel.upvoteFromDoubleTap(environment)
             }
 
             AnswerDoubleTapAction.OpenComments -> {
                 hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
                 showComments = true
+                userMessages.showShortMessage(ContentStrings.doubleTapCommentsOpened)
             }
 
             AnswerDoubleTapAction.ToggleImmersive -> {
-                isImmersiveMode = !isImmersiveMode
+                toggleImmersiveFromDoubleTap()
             }
 
-            AnswerDoubleTapAction.JumpToTop -> {
+            AnswerDoubleTapAction.JumpToTop, AnswerDoubleTapAction.JumpToBottom -> {
                 coroutineScope.launch {
-                    scrollState.scrollTo(0)
-                }
-            }
-
-            AnswerDoubleTapAction.JumpToBottom -> {
-                coroutineScope.launch {
-                    if (latestEffectiveScrollMaxValue != Int.MAX_VALUE) {
-                        scrollState.scrollTo(latestEffectiveScrollMaxValue)
+                    val toTop = action == AnswerDoubleTapAction.JumpToTop
+                    val target = if (toTop) 0 else latestEffectiveScrollMaxValue
+                    if (target == Int.MAX_VALUE) {
+                        userMessages.showShortMessage(ContentStrings.doubleTapNotReady)
+                        return@launch
                     }
+                    scrollState.scrollTo(target)
+                    userMessages.showShortMessage(
+                        when {
+                            scrollState.value != target -> ContentStrings.doubleTapNotReady
+                            toTop -> ContentStrings.doubleTapAtTop
+                            else -> ContentStrings.doubleTapAtBottom
+                        },
+                    )
                 }
             }
         }
@@ -621,7 +628,7 @@ fun ArticleScreen(
                     if (fabClickCount > 0) {
                         delay(350)
                         if (fabClickCount >= 2) {
-                            isImmersiveMode = !isImmersiveMode
+                            toggleImmersiveFromDoubleTap()
                         } else {
                             if (showSkipButton) {
                                 answerNavigationState.navigateToNext()
@@ -722,13 +729,7 @@ fun ArticleScreen(
             onSelect = { action ->
                 showDoubleTapActionDialog = false
                 saveAnswerDoubleTapAction(action)
-                when (action) {
-                    AnswerDoubleTapAction.None, AnswerDoubleTapAction.Ask -> Unit
-                    AnswerDoubleTapAction.VoteUp -> upVoteFromDoubleTap()
-                    AnswerDoubleTapAction.OpenComments -> showComments = true
-                    AnswerDoubleTapAction.ToggleImmersive -> isImmersiveMode = !isImmersiveMode
-                    AnswerDoubleTapAction.JumpToTop, AnswerDoubleTapAction.JumpToBottom -> performAnswerDoubleTapAction(action)
-                }
+                if (action != AnswerDoubleTapAction.Ask) performAnswerDoubleTapAction(action)
                 userMessages.showMessage(ContentStrings.doubleTapActionSaved(action.label))
             },
         )

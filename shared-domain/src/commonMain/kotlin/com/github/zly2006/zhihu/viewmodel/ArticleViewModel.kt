@@ -38,6 +38,7 @@ import com.github.zly2006.zhihu.data.ZhihuCollection
 import com.github.zly2006.zhihu.data.classifyHttpFailure
 import com.github.zly2006.zhihu.data.fetchZhihuContentDetail
 import com.github.zly2006.zhihu.data.officialBadge
+import com.github.zly2006.zhihu.i18n.ContentStrings
 import com.github.zly2006.zhihu.i18n.DomainStrings
 import com.github.zly2006.zhihu.navigation.AnswerNavigator
 import com.github.zly2006.zhihu.navigation.Article
@@ -57,6 +58,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -665,6 +667,18 @@ class ArticleViewModel(
 
     fun toggleAuthorFollow(environment: ZhihuApiEnvironment) {
         authorFollowController.toggleAuthorFollow(environment)
+    }
+
+    private var doubleTapVote: Job? = null
+
+    /** 双击只赞同，不撤销。快速重复双击共享同一次请求的结果提示。 */
+    fun upvoteFromDoubleTap(environment: ZhihuApiEnvironment) {
+        if (doubleTapVote?.isActive == true) return
+        if (voteUpState == VoteUpState.Up) {
+            userMessages.showShortMessage(ContentStrings.doubleTapAlreadyUpvoted)
+            return
+        }
+        doubleTapVote = voteController.toggleVoteUp(environment, VoteUpState.Up, ContentStrings.upvoted)
     }
 
     fun toggleVoteUp(environment: ZhihuApiEnvironment, newState: VoteUpState) {
