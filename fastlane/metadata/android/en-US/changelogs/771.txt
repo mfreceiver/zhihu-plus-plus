@@ -1,0 +1,4 @@
+Phone and tablet layouts share one back stack. Resizing keeps your reading position. Back changes only the affected pane.
+Opening answers keeps each visit. Swiping replaces the current answer. Improved comment links and back gestures.
+Playback no longer pulls you away from other pages. Tap the expanded player title to return to the current item.
+Upgrading resets the previous temporary navigation stack. Accounts, settings and saved reading history are kept.
