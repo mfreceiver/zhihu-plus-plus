@@ -1,0 +1,2 @@
+The More menu for answers and articles now lists Share, Export, Copy link, Summarize and Refresh in that order. Edit answer stays at the bottom for your own answers.
+Immersive mode has been removed from this menu. You can still assign it to the double-tap gesture.
