@@ -50,12 +50,6 @@ import com.github.zly2006.zhihu.i18n.ContentStrings
 import com.github.zly2006.zhihu.markdown.rememberMarkdownSearchState
 import com.github.zly2006.zhihu.navigation.LocalNavigator
 import com.github.zly2006.zhihu.navigation.Pin
-import com.github.zly2006.zhihu.reading.ReadingPlaybackStatus
-import com.github.zly2006.zhihu.reading.hasReadableFields
-import com.github.zly2006.zhihu.reading.loadReadingPlaybackSpeed
-import com.github.zly2006.zhihu.reading.loadReadingPreferences
-import com.github.zly2006.zhihu.reading.rememberReadingPlayerController
-import com.github.zly2006.zhihu.reading.toReadingQueueItem
 import com.github.zly2006.zhihu.runtime.account.rememberZhihuAccountStore
 import com.github.zly2006.zhihu.runtime.environment.rememberPageEnvironment
 import com.github.zly2006.zhihu.runtime.platform.rememberSettingsStore
@@ -66,10 +60,8 @@ import com.github.zly2006.zhihu.ui.components.AppScaffold
 import com.github.zly2006.zhihu.ui.components.ExportDialogComponent
 import com.github.zly2006.zhihu.ui.components.PageTurnFab
 import com.github.zly2006.zhihu.ui.components.getShareText
-import com.github.zly2006.zhihu.ui.components.handleShareAction
 import com.github.zly2006.zhihu.ui.components.rememberAppPageTitleBarScrollState
 import com.github.zly2006.zhihu.ui.components.rememberPageTurnTarget
-import com.github.zly2006.zhihu.ui.components.rememberShareActionExecutor
 import com.github.zly2006.zhihu.ui.components.settingSkinIsMiuix
 import com.github.zly2006.zhihu.ui.navigation.LocalAppNavEntry
 import com.github.zly2006.zhihu.ui.state.AccountLaunchedEffect
@@ -87,10 +79,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.putJsonArray
 
 const val PIN_SCREEN_BACK_BUTTON_TAG = "pin_screen_back_button"
-
-const val PIN_SCREEN_SHARE_BUTTON_TAG = "pin_screen_share_button"
-
-const val PIN_SCREEN_READING_BUTTON_TAG = "pin_screen_reading_button"
 
 const val PIN_SCREEN_LOADING_TAG = "pin_screen_loading"
 
@@ -136,11 +124,6 @@ fun PinScreen(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     val settings = rememberSettingsStore()
-    val readingPreferences = loadReadingPreferences(settings)
-    val readingPlaybackSpeed = loadReadingPlaybackSpeed(settings)
-    val readingPlayer = rememberReadingPlayerController()
-    val readingPlayerState = readingPlayer?.state?.value
-    val executeShareAction = rememberShareActionExecutor()
     val navContext = LocalAppNavEntry.current?.context
     val screenData: PinScreenData = viewModel(key = "pin_${pin.id}") { PinScreenData { navContext?.consumeOpenFrom().orEmpty() } }
     val isLoading by screenData.isLoading
@@ -170,7 +153,7 @@ fun PinScreen(
     }
 
     var showExport by remember(screenData, pin.id) { mutableStateOf(false) }
-    var showShareDialog by remember { mutableStateOf(false) }
+    var showActionsMenu by remember(screenData) { mutableStateOf(false) }
     var showComments by rememberSaveable(pin.id) { mutableStateOf(false) }
     var showVoters by rememberSaveable(pin.id) { mutableStateOf(false) }
     val scrollState = rememberScrollState()
@@ -188,7 +171,7 @@ fun PinScreen(
         }
     }
     val voters = remember(screenData, pin.id) { VotersPageState("https://www.zhihu.com/api/v4/pins/${pin.id}/upvoters?limit=10&offset=0") }
-    val pageTurnActive = pinContent != null && !showComments && !showVoters && !showShareDialog && !showExport
+    val pageTurnActive = pinContent != null && !showComments && !showVoters && !showActionsMenu && !showExport
     val pageTurnTarget = rememberPageTurnTarget(
         scrollState = scrollState,
         enabled = pageTurnActive,
@@ -225,16 +208,30 @@ fun PinScreen(
         if (showVoters && voters.items.isEmpty()) loadMoreVoters(reset = true)
     }
 
+    val canRefresh = !isLoading && !likeChanging && pollVotingOptionId == null
+    fun refreshPin() {
+        if (canRefresh) coroutineScope.launch { screenData.load(paginationEnvironment, pin) }
+    }
+
+    if (showActionsMenu) {
+        ContentActionsMenu(
+            target = pin,
+            tag = "pin_actions_menu",
+            shareText = { checkNotNull(getShareText(pin)) },
+            onDismissRequest = { showActionsMenu = false },
+            onExportRequest = if (pinContent != null) ({ showExport = true }) else null,
+            onRefreshRequest = ::refreshPin,
+            refreshEnabled = canRefresh,
+        )
+    }
+
     val surface = if (settingSkinIsMiuix()) LocalAppSkinTokens.current.surface else MaterialTheme.colorScheme.background
     AppScaffold(
         modifier = Modifier.fillMaxSize().background(surface),
         containerColor = surface,
         topBar = {
-            val readingItem = pinContent?.toReadingQueueItem(pin)
-            val isCurrentReadingItem = readingItem != null && readingItem.key == readingPlayerState?.currentItem?.key
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 PinScreenTopBar(
-                    pin = pin,
                     pinContent = pinContent,
                     scrollState = pinTopBarScrollBehavior,
                     onBack = navigator.onNavigateBack,
@@ -244,26 +241,8 @@ fun PinScreen(
                             pinTopBarScrollBehavior.expand()
                         }
                     },
-                    readingItem = readingItem,
-                    isCurrentReadingItem = isCurrentReadingItem,
-                    readingEnabled = readingPlayer != null && readingItem?.hasReadableFields(readingPreferences) == true,
-                    readingStatus = readingPlayerState?.status ?: ReadingPlaybackStatus.Idle,
-                    isActivelyPlaying = readingPlayerState?.isActivelyPlaying == true,
-                    readingPlayer = readingPlayer,
-                    coroutineScope = coroutineScope,
-                    readingPreferences = readingPreferences,
-                    readingPlaybackSpeed = readingPlaybackSpeed,
-                    openedAnswerIdsProvider = paginationEnvironment::openedAnswerIds,
                     onSearchClick = if (searchSupported) contentSearch::show else null,
-                    onExportClick = { showExport = true },
-                    onShareClick = {
-                        val shareText = getShareText(pin)
-                        if (shareText != null) {
-                            handleShareAction(pin, settings, executeShareAction) {
-                                showShareDialog = true
-                            }
-                        }
-                    },
+                    onMoreClick = { showActionsMenu = true },
                 )
                 AnimatedVisibility(visible = searchSupported && contentSearch.visible) {
                     ArticleContentSearchPanel(contentSearch)
@@ -303,11 +282,7 @@ fun PinScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = innerPadding,
                 scrollState = scrollState,
-                onRefresh = {
-                    if (!isLoading && !likeChanging && pollVotingOptionId == null) {
-                        coroutineScope.launch { screenData.load(paginationEnvironment, pin) }
-                    }
-                },
+                onRefresh = ::refreshPin,
             ) { contentPadding ->
                 val searchState = markdownSearch.takeIf { searchSupported && contentSearch.visible }
                 val fallback = LocalBringIntoViewSpec.current
@@ -391,8 +366,6 @@ fun PinScreen(
                 showComments = showComments,
                 isZhPlusAuthorContent = pinContent?.author?.id == DataHolder.ZH_PLUS_AUTHOR_USER_ID,
                 onCommentsDismiss = { showComments = false },
-                showShareDialog = showShareDialog,
-                onShareDismiss = { showShareDialog = false },
                 showVoters = showVoters,
                 likeCount = likeCount,
                 voters = voters.items,

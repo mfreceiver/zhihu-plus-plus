@@ -456,7 +456,6 @@ fun ArticleScreen(
                 contentSearch = contentSearch,
                 topBarState = topBarState,
                 bottomBarState = bottomBarState,
-                sharedData = sharedData,
                 isImmersiveMode = isImmersiveMode,
                 scrollBehavior = scrollBehavior,
                 pageTurnTarget = pageTurnTarget,

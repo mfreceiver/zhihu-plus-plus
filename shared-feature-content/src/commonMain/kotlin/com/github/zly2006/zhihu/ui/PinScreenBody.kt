@@ -39,9 +39,7 @@ import com.github.zly2006.zhihu.ui.comments.CommentPanelTarget
 import com.github.zly2006.zhihu.ui.components.AppButton
 import com.github.zly2006.zhihu.ui.components.AppEmptyState
 import com.github.zly2006.zhihu.ui.components.AppSpinner
-import com.github.zly2006.zhihu.ui.components.ShareDialog
 import com.github.zly2006.zhihu.ui.components.VotersSheet
-import com.github.zly2006.zhihu.ui.components.getShareText
 import com.github.zly2006.zhihu.util.formatCompactCount
 
 @Composable
@@ -112,8 +110,6 @@ internal fun PinScreenOverlays(
     showComments: Boolean,
     isZhPlusAuthorContent: Boolean,
     onCommentsDismiss: () -> Unit,
-    showShareDialog: Boolean,
-    onShareDismiss: () -> Unit,
     showVoters: Boolean,
     likeCount: Int,
     voters: List<DataHolder.Author>,
@@ -132,16 +128,6 @@ internal fun PinScreenOverlays(
         onDismiss = onCommentsDismiss,
         target = CommentPanelTarget(pin, isZhPlusAuthorContent = isZhPlusAuthorContent),
     )
-
-    val shareText = getShareText(pin)
-    if (shareText != null) {
-        ShareDialog(
-            content = pin,
-            shareText = shareText,
-            showDialog = showShareDialog,
-            onDismissRequest = onShareDismiss,
-        )
-    }
 
     VotersSheet(
         show = showVoters,

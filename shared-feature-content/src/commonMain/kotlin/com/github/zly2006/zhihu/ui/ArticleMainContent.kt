@@ -37,12 +37,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +46,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,11 +69,13 @@ import com.github.zly2006.zhihu.markdown.RenderMarkdown
 import com.github.zly2006.zhihu.navigation.Account
 import com.github.zly2006.zhihu.navigation.Article
 import com.github.zly2006.zhihu.navigation.ArticleType
+import com.github.zly2006.zhihu.navigation.LocalNavigator
 import com.github.zly2006.zhihu.navigation.Navigator
 import com.github.zly2006.zhihu.navigation.Question
+import com.github.zly2006.zhihu.navigation.WriteAnswer
 import com.github.zly2006.zhihu.platform.UserMessageSink
+import com.github.zly2006.zhihu.runtime.account.rememberZhihuAccountStore
 import com.github.zly2006.zhihu.theme.AppSkinTokens
-import com.github.zly2006.zhihu.ui.article.ArticleActionsMenu
 import com.github.zly2006.zhihu.ui.article.ArticleBottomBarState
 import com.github.zly2006.zhihu.ui.article.ArticleContentSearchState
 import com.github.zly2006.zhihu.ui.article.ArticleTopBarState
@@ -84,8 +84,6 @@ import com.github.zly2006.zhihu.ui.components.AppButton
 import com.github.zly2006.zhihu.ui.components.AppDialog
 import com.github.zly2006.zhihu.ui.components.AppDimens
 import com.github.zly2006.zhihu.ui.components.AppEmptyState
-import com.github.zly2006.zhihu.ui.components.AppIcon
-import com.github.zly2006.zhihu.ui.components.AppIconButton
 import com.github.zly2006.zhihu.ui.components.AppPageTitleBar
 import com.github.zly2006.zhihu.ui.components.AppPageTitleBarScrollState
 import com.github.zly2006.zhihu.ui.components.AppScaffold
@@ -97,7 +95,6 @@ import com.github.zly2006.zhihu.ui.components.LocalSegmentSelectionTarget
 import com.github.zly2006.zhihu.ui.components.PageTurnTarget
 import com.github.zly2006.zhihu.ui.components.SegmentSelectionTarget
 import com.github.zly2006.zhihu.ui.components.SkeletonLayout
-import com.github.zly2006.zhihu.ui.components.appPageActionColor
 import com.github.zly2006.zhihu.ui.components.appPageTitleBarScroll
 import com.github.zly2006.zhihu.ui.components.pageTurnViewportWithGuide
 import com.github.zly2006.zhihu.ui.components.parseEmphasizedHtmlText
@@ -105,7 +102,6 @@ import com.github.zly2006.zhihu.ui.components.settingSkinIsMiuix
 import com.github.zly2006.zhihu.ui.components.usesFeedCards
 import com.github.zly2006.zhihu.util.ArticleExportSource
 import com.github.zly2006.zhihu.util.ExportContentType
-import com.github.zly2006.zhihu.viewmodel.ArticleAnswerSwitchData
 import com.github.zly2006.zhihu.viewmodel.ArticleViewModel
 import com.github.zly2006.zhihu.viewmodel.PageEnvironment
 import kotlinx.coroutines.launch
@@ -146,7 +142,6 @@ internal fun ArticleMainContent(
     contentSearch: ArticleContentSearchState,
     topBarState: ArticleTopBarState,
     bottomBarState: ArticleBottomBarState,
-    sharedData: ArticleAnswerSwitchData?,
     isImmersiveMode: Boolean,
     scrollBehavior: AppPageTitleBarScrollState,
     pageTurnTarget: PageTurnTarget,
@@ -213,16 +208,16 @@ internal fun ArticleMainContent(
                 onWebViewLimitsVisibilityChange = onWebViewLimitsVisibilityChange,
             )
         }
-        ArticleMainActionsMenu(
-            article = article,
-            viewModel = viewModel,
-            environment = environment,
-            sharedData = sharedData,
-            showActionsMenu = showActionsMenu,
-            onActionsMenuVisibilityChange = onActionsMenuVisibilityChange,
-            onShowSummaryDialog = onShowSummaryDialog,
-            onShowExportDialog = onShowExportDialog,
-        )
+        if (showActionsMenu) {
+            ArticleMainActionsMenu(
+                article = article,
+                viewModel = viewModel,
+                environment = environment,
+                onActionsMenuVisibilityChange = onActionsMenuVisibilityChange,
+                onShowSummaryDialog = onShowSummaryDialog,
+                onShowExportDialog = onShowExportDialog,
+            )
+        }
 
         CompositionLocalProvider(LocalBringIntoViewSpec provides articleBringIntoViewSpec) {
             @Composable
@@ -405,7 +400,6 @@ private fun ArticleMainTopBar(
     onWebViewLimitsVisibilityChange: (Boolean) -> Unit,
     onActionsMenuVisibilityChange: (Boolean) -> Unit,
 ) {
-    val actionColor = appPageActionColor()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -435,26 +429,14 @@ private fun ArticleMainTopBar(
                 scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             ),
             actions = {
-                AppIconButton(
-                    onClick = {
+                ContentTopBarActions(
+                    searchTag = "article_search",
+                    actionsTag = "article_actions_button",
+                    onSearchClick = {
                         if (legacyWebViewActive) onWebViewLimitsVisibilityChange(true) else contentSearch.show()
                     },
-                    modifier = Modifier.testTag("article_search"),
-                ) {
-                    AppIcon(
-                        Icons.Default.Search,
-                        contentDescription = ContentStrings.searchContent,
-                        modifier = Modifier.size(AppDimens.IconSizeMedium),
-                        tint = actionColor,
-                    )
-                }
-                AppIconButton(onClick = { onActionsMenuVisibilityChange(true) }, modifier = Modifier.testTag("article_actions_button")) {
-                    AppIcon(
-                        Icons.Filled.MoreVert,
-                        contentDescription = ContentStrings.moreOptions,
-                        tint = actionColor,
-                    )
-                }
+                    onMoreClick = { onActionsMenuVisibilityChange(true) },
+                )
             },
         )
         AnimatedVisibility(visible = contentSearch.visible) {
@@ -520,21 +502,34 @@ private fun ArticleMainActionsMenu(
     article: Article,
     viewModel: ArticleViewModel,
     environment: PageEnvironment,
-    sharedData: ArticleAnswerSwitchData?,
-    showActionsMenu: Boolean,
     onActionsMenuVisibilityChange: (Boolean) -> Unit,
     onShowSummaryDialog: () -> Unit,
     onShowExportDialog: () -> Unit,
 ) {
-    ArticleActionsMenu(
-        article = article,
-        viewModel = viewModel,
-        answerQueueFallbackProvider = sharedData?.navigator?.let { answerNavigator ->
-            { limit -> answerNavigator.remainingAnswersSnapshot(article.id, limit) }
-        },
-        showMenu = showActionsMenu,
+    val navigator = LocalNavigator.current
+    val accounts by rememberZhihuAccountStore().accountsState.collectAsState()
+    val canEditAnswer = article.type == ArticleType.Answer &&
+        viewModel.hasLoaded &&
+        viewModel.questionId > 0 &&
+        accounts.session.login &&
+        viewModel.authorId.isNotBlank() &&
+        accounts.session.profile?.id == viewModel.authorId
+    ContentActionsMenu(
+        target = article,
+        tag = "article_actions_menu",
+        shareText = { articleActionText(article, viewModel.questionId, viewModel.title, viewModel.authorName) },
         onDismissRequest = { onActionsMenuVisibilityChange(false) },
-        onRefreshRequest = { viewModel.loadArticle(environment, manual = true) },
+        refreshEnabled = !viewModel.isLoading && !viewModel.isLoadingFullContent,
+        onRefreshRequest = if (viewModel.httpClient != null) {
+            { viewModel.loadArticle(environment, manual = true) }
+        } else {
+            null
+        },
+        onEditAnswer = if (canEditAnswer) {
+            { navigator.onNavigate(WriteAnswer(questionId = viewModel.questionId, questionTitle = viewModel.title)) }
+        } else {
+            null
+        },
         onSummaryRequest = {
             onShowSummaryDialog()
             viewModel.summary.request(environment)
