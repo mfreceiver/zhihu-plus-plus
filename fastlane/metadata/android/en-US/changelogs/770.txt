@@ -1,0 +1,3 @@
+Search settings for “502” or “Debug logs” to copy the latest 100 entries or all buffered logs (up to 500) to the clipboard.
+Copied logs include HTTP 5xx and 502 counts for the selected entries. Server errors show the status and response time instead of being labeled as permission errors.
+These errors are recorded even with verbose logging off. Copy before restarting the app and check for personal information before sharing.
