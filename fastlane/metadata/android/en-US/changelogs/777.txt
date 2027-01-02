@@ -1,0 +1,3 @@
+Share a link or a long image, include comments, or copy Markdown from More on answers, articles and pins. You can also start from a comment’s More menu.
+Select comments and replies in full screen, sorted by top or newest. Tap the selection count to reorder or remove items.
+Adjust image width in preview and return to edit without losing your selection. Shared images show only the post’s publication time and label the section “Comments”.
