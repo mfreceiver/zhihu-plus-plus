@@ -117,7 +117,11 @@ actual fun rememberClipboardTextReader(): () -> String? {
     return remember(context) {
         {
             val text = try {
-                context.clipboardManager.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
+                context.clipboardManager.primaryClip
+                    ?.takeIf { it.itemCount > 0 }
+                    ?.getItemAt(0)
+                    ?.text
+                    ?.toString()
             } catch (_: SecurityException) {
                 null
             }

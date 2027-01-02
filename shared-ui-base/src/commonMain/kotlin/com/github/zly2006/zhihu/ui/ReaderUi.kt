@@ -119,7 +119,10 @@ fun articleWebUrl(article: Article, questionId: Long): String =
             val parentId = questionId.takeIf { it > 0 } ?: article.questionId
             if (parentId > 0) "https://www.zhihu.com/question/$parentId/answer/${article.id}" else "https://www.zhihu.com/answer/${article.id}"
         }
-        ArticleType.Article -> "https://zhuanlan.zhihu.com/p/${article.id}"
+
+        ArticleType.Article -> {
+            "https://zhuanlan.zhihu.com/p/${article.id}"
+        }
     }
 
 /** 仅 Android 支持状态栏沉浸控制；Desktop/iOS 不执行此效果。 */
