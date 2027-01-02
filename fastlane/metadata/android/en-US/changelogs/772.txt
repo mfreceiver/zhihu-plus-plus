@@ -1,0 +1,3 @@
+Answers, articles and pins now share the answer image layout. Export an image or copy Markdown from the menu. Select text to export just that excerpt as an image.
+Pick comments and replies in the order you want them to appear below the post. Preview the image before saving or sharing.
+Double-tap actions show feedback even in immersive mode. Upvotes are confirmed after the server responds, and repeated taps share one pending request.
