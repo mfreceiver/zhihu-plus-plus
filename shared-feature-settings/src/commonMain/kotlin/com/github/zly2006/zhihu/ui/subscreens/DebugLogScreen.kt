@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -75,6 +76,8 @@ import com.github.zly2006.zhihu.util.DebugLog
 import com.github.zly2006.zhihu.util.DebugLogEntry
 import com.github.zly2006.zhihu.util.formatFullDateTime
 
+private const val RECENT_LOG_COUNT = 100
+
 const val DEBUG_LOGS_BACK_BUTTON_TAG = "debug_logs_back_button"
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -93,16 +96,16 @@ fun DebugLogScreen() {
 
     val displayEntries = remember(entries) { entries.asReversed() }
 
-    val copyLogs: () -> Unit = {
-        if (entries.isNotEmpty()) {
-            val exported = DebugLog.formatForExport(
-                appVersion = appVersion,
-                platform = platformName,
-                list = entries,
-            )
-            copyText(SettingsStrings.debugLogsClipboardLabel, exported)
-            userMessages.showShortMessage(SettingsStrings.debugLogsCopied)
+    fun copyLogs(selected: List<DebugLogEntry>) {
+        if (selected.isEmpty()) return
+        val text = DebugLog.formatForExport(appVersion, platformName, selected)
+        try {
+            copyText(SettingsStrings.debugLogsClipboardLabel, text)
+        } catch (_: Exception) {
+            userMessages.showShortMessage(SettingsStrings.debugLogsCopyFailed)
+            return
         }
+        userMessages.showShortMessage(SettingsStrings.debugLogsCopied(selected.size))
     }
 
     AppScaffold(
@@ -122,7 +125,7 @@ fun DebugLogScreen() {
                     AppIconButton(
                         enabled = entries.isNotEmpty(),
                         modifier = Modifier.testTag("debug_logs_copy"),
-                        onClick = copyLogs,
+                        onClick = { copyLogs(entries) },
                     ) {
                         AppIcon(Icons.Default.ContentCopy, SettingsStrings.debugLogsCopy)
                     }
@@ -158,11 +161,18 @@ fun DebugLogScreen() {
                             settingKey = DEBUG_LOG_VERBOSE_PREFERENCE_KEY,
                         )
                         SettingItem(
+                            title = { Text(SettingsStrings.debugLogsCopyRecent(RECENT_LOG_COUNT)) },
+                            description = { Text(SettingsStrings.debugLogsRecentDescription) },
+                            icon = { AppIcon(Icons.Default.History, null) },
+                            enabled = entries.isNotEmpty(),
+                            onClick = { copyLogs(entries.takeLast(RECENT_LOG_COUNT)) },
+                        )
+                        SettingItem(
                             title = { Text(SettingsStrings.debugLogsCopy) },
                             description = { Text(SettingsStrings.debugLogsSummary(entries.size, DEBUG_LOG_MAX_ENTRIES)) },
                             icon = { AppIcon(Icons.Default.ContentCopy, null) },
                             enabled = entries.isNotEmpty(),
-                            onClick = copyLogs,
+                            onClick = { copyLogs(entries) },
                         )
                     }
                 }

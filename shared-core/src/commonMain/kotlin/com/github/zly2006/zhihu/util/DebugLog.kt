@@ -35,10 +35,11 @@ data class DebugLogEntry(
     val level: AppLogLevel,
     val tag: String,
     val message: String,
+    val httpStatus: Int? = null,
 )
 
 /**
- * 内存环形调试日志缓冲区，供设置页查看与复制排查信息。
+ * 内存环形调试日志缓冲区，供设置页查看、复制与导出排查信息。
  * 默认始终记录脱敏后的 WARN/ERROR 与异常 HTTP 请求，避免复现时无记录可查；
  * 打开详细模式后额外记录 DEBUG/INFO 与正常 HTTP 请求。
  */
@@ -63,6 +64,7 @@ object DebugLog {
         message: String,
         throwable: Throwable? = null,
         force: Boolean = false,
+        httpStatus: Int? = null,
     ) {
         if (!force && !verboseState.value && level.ordinal < AppLogLevel.Warn.ordinal) return
         try {
@@ -77,7 +79,16 @@ object DebugLog {
                 .let { if (it.length > DEBUG_LOG_MAX_ENTRY_CHARS) it.take(DEBUG_LOG_MAX_ENTRY_CHARS) + "…(truncated)" else it }
             val timestamp = Clock.System.now().toEpochMilliseconds()
             lock.withLock {
-                buffer.addLast(DebugLogEntry(id = nextId++, timestampMillis = timestamp, level = level, tag = tag, message = safeMessage))
+                buffer.addLast(
+                    DebugLogEntry(
+                        id = nextId++,
+                        timestampMillis = timestamp,
+                        level = level,
+                        tag = tag,
+                        message = safeMessage,
+                        httpStatus = httpStatus,
+                    ),
+                )
                 while (buffer.size > DEBUG_LOG_MAX_ENTRIES) {
                     buffer.removeFirst()
                 }
@@ -106,6 +117,7 @@ object DebugLog {
         appendLine("Platform: $platform")
         appendLine("Verbose: ${verboseState.value}")
         appendLine("Entries: ${list.size}/$DEBUG_LOG_MAX_ENTRIES")
+        appendLine("HTTP 5xx: ${list.count { it.httpStatus in 500..599 }} (502: ${list.count { it.httpStatus == 502 }})")
         appendLine("Exported: ${formatFullDateTime(now)}")
         appendLine("---")
         list.forEach { entry ->

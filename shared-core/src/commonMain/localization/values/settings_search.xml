@@ -542,6 +542,9 @@
         <item>answer invitations</item>
     </string-array>
     <string-array name="debug_logs">
+        <item>export logs</item>
+        <item>502</item>
+        <item>5xx</item>
         <item>debug logs</item>
         <item>debug log</item>
         <item>logs</item>

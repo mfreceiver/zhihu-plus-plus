@@ -550,6 +550,9 @@
         <item>回答邀请</item>
     </string-array>
     <string-array name="debug_logs">
+        <item>导出日志</item>
+        <item>502</item>
+        <item>5xx</item>
         <item>调试日志</item>
         <item>日志</item>
         <item>复制日志</item>

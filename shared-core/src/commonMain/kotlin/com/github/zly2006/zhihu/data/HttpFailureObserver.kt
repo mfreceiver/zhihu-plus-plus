@@ -144,12 +144,23 @@ internal fun HttpClientConfig<*>.installHttpFailureObserver(
         onResponse { response ->
             try {
                 val request = response.call.request
+                // 网关响应正文可能中途断开，先记下状态和收到响应头的耗时。
+                val status = response.status.value
+                if (status in 500..599) {
+                    val elapsedMs = (response.responseTime.timestamp - response.requestTime.timestamp).coerceAtLeast(0)
+                    DebugLog.record(
+                        level = AppLogLevel.Error,
+                        tag = "HTTP",
+                        message = "${request.method.value} ${request.url} -> $status kind=SERVER_ERROR (${elapsedMs}ms)",
+                        httpStatus = status,
+                    )
+                }
                 val record = HttpFailureRecord(
                     id = Uuid.random().toString(),
                     timestampMillis = Clock.System.now().toEpochMilliseconds(),
                     method = request.method.value,
                     url = request.url.toString(),
-                    status = response.status.value,
+                    status = status,
                     headers = request.headers.entries().associate { (name, values) -> name to values },
                     loggedIn = request.attributes.getOrNull(RequestSessionKey)?.loggedIn,
                     authenticatedRequest = request.headers[HttpHeaders.Authorization]?.isNotBlank() == true ||
@@ -167,15 +178,15 @@ internal fun HttpClientConfig<*>.installHttpFailureObserver(
                     null
                 }
                 val failure = classifyHttpFailure(record, response.headers[HttpHeaders.Location], body)
-                if (failure.status >= 400 || failure.kind != HttpFailureKind.FORBIDDEN) {
+                if (status !in 500..599 && (status >= 400 || failure.kind != HttpFailureKind.FORBIDDEN)) {
                     val flags = formatHttpDiagnosticHeaderFlags(request.headers)
                     val codePart = failure.errorCode?.let { " code=$it" }.orEmpty()
                     val detail = failure.forbiddenDisplayMessage()?.let { " msg=$it" }.orEmpty()
                     DebugLog.record(
-                        level = if (failure.status >= 500) AppLogLevel.Error else AppLogLevel.Warn,
+                        level = AppLogLevel.Warn,
                         tag = "HTTP",
                         message = "${request.method.value} ${request.url} -> ${failure.status} kind=${failure.kind.name}$codePart $flags$detail",
-                        force = true,
+                        httpStatus = status,
                     )
                 }
                 if (failure.status == 401 && failure.kind == HttpFailureKind.SESSION_EXPIRED && request.attributes.contains(RecoverableTicketRequest)) return@onResponse
